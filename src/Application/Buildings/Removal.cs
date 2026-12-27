@@ -11,7 +11,7 @@ namespace OpenSettlers.Application.Buildings;
 // waited); and the split of a road by a flag put on one of its nodes (docs/rules/roads.md#a-flag-on-a-road): Road_SplitAtFlag
 // 0x4662e2 with the walk Road_GatherSettlers 0x463a40 (Gather) and the join of the flag to each end flag, Road_LinkHalf 0x466719.
 // The split is the inverse of the join of a flag taken down (JoinRoads). **Not ported:** what the player's own block holds (the
-// per-player request words, the counts of the buildings), the boatmen of the water roads, and the click on the castle (the check
+// per-player request words, the counts of the buildings), the states of a boatman whose road goes (0x1a, 0x1b), and the click on the castle (the check
 // gives it class 0, so the click is refused). A military building (types 0xb, 0x15, 0x16) takes its knights home and runs the territory update (0x4617fd), and the
 // update's pass 0x45ed5f takes down what stands on a node that loses its owner (TakeDownLostNode); docs/rules/removal.md.
 

@@ -43,6 +43,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "grain-split-settings.txt",
         "grain-split.txt",
         "keeper-carry-out.txt",
+        "boatman-walks.txt",
         "land-road-walks.txt",
         "worker-request-ranks.txt",
         "military-capture.txt",

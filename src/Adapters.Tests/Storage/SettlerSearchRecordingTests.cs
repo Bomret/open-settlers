@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
+using static OpenSettlers.Adapters.Testing.RemovalGame;
 
 namespace OpenSettlers.Tests.Storage;
 
@@ -68,9 +70,6 @@ public sealed class SettlerSearchRecordingTests
             _ => throw new InvalidOperationException($"no building type for the code {code}"),
         };
 
-    static Job JobOf(int code) =>
-        code >= 22 ? new Knight(code - 22) : Job.Ported.Single(job => job.OriginalCode == code);
-
     // The game of a command up to its commands: the castle, the flags (those of the storages added where the list lacks them), the roads,
     // and what stand stands at the flags. With the setting tr= (a lake) each command is applied at once, the buildings stand before the
     // terrain is written (their sites touch the lake, and the harness stands them by hand), and the roads follow it.
@@ -115,7 +114,7 @@ public sealed class SettlerSearchRecordingTests
         }
 
         var flags = Points(parts[5]).ToList();
-        foreach (var entry in Stores(settings))
+        foreach (var entry in Stores(Setting(settings.Split('#'), "stores")))
         {
             var head = entry[0].Split(',').Select(int.Parse).ToArray();
             if (!flags.Any(flag => flag[0] == head[0] && flag[1] == head[1]))
@@ -195,80 +194,6 @@ public sealed class SettlerSearchRecordingTests
         return game;
     }
 
-    // The entries of the setting "stores=HEAD/STOCK/WAITING/SWITCHES;..." as their four fields.
-    static List<string[]> Stores(string settings)
-    {
-        var text = settings
-            .Split('#')
-            .FirstOrDefault(setting => setting.StartsWith("stores=", StringComparison.Ordinal));
-
-        return text is null
-            ? []
-            :
-            [
-                .. text["stores=".Length..]
-                    .Split(';')
-                    .Select(entry => entry.Split('/').Concat(["", "", "", ""]).Take(4).ToArray()),
-            ];
-    }
-
-    // The scenario setting stores: a storehouse at the flag of the entry with its item, its flag's storage mark, and a keeper inside, as the
-    // harness stands one (EmulateMapStart.standStore), then the stock (the entry plus one is the good's code) and the waiting settlers.
-    static void StandStores(Game game, string settings)
-    {
-        foreach (var entry in Stores(settings))
-        {
-            var head = entry[0].Split(',').Select(int.Parse).ToArray();
-            Huts.Place(game, head[0] - 1, head[1] - 1, BuildingType.Storehouse).Should().BeTrue();
-            var building = game.Buildings.Single(candidate => candidate.X == head[0] - 1 && candidate.Y == head[1] - 1);
-            var buildingSlot = Enumerable
-                .Range(0, game.Buildings.Count)
-                .Single(slot => game.Buildings[slot] == building);
-            var item = game.Storages.Allocate(0);
-            item.Anchor(buildingSlot, building.Flag);
-            building.AtWork = true;
-            building.FillLow = 0xff;
-            building.FillHigh = 0xff;
-            // The switches' first field is the flag's byte +0x42; without its bit 6 the flag is no storage's.
-            game.Flags[building.Flag].IsStorage =
-                entry[3].Length == 0 || (Convert.ToByte(entry[3].Split('.')[0], 16) & 0x40) != 0;
-            var keeper = ((SettlerTable)game.Settlers).Add(
-                new Settler(new CastleSettler(), 0, building.X, building.Y, 0, new BuiltCastle())
-            );
-            building.Worker = keeper;
-            building.WorkerInside = true;
-            foreach (var stock in entry[1].Split('+', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var pair = stock.Split('=').Select(int.Parse).ToArray();
-                item.Add(TestCatalog.GoodOf(pair[0] + 1), pair[1]);
-            }
-
-            foreach (var group in entry[2].Split('+', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var pair = group.Split('=').Select(int.Parse).ToArray();
-                for (var n = 0; n < pair[1]; n++)
-                {
-                    // The settler waits in the storage: it takes its turn in state 1 and enters the list; the count of settlers without a job is the
-                    // item's own (the entry through the door counts it, 0x43cc5f).
-                    ((SettlerTable)game.Settlers).Add(
-                        new Settler(
-                            JobOf(pair[0]),
-                            0,
-                            building.X,
-                            building.Y,
-                            0,
-                            new WaitsInCastle { Storage = item.Slot }
-                        )
-                    );
-                    if (pair[0] == 21)
-                    {
-                        item.JoblessCount++;
-                    }
-                }
-            }
-        }
-    }
-
     // The original's flag table numbers the castle's flag first and then the flags of the command in its order, those the stores add last; the
     // engine's numbering follows its own placement. The flags in the original's order, as their nodes.
     static List<(int X, int Y)> FlagOrder(string[] parts, string settings)
@@ -281,7 +206,7 @@ public sealed class SettlerSearchRecordingTests
             // The game of the verb remove numbers its flags one higher: its flag table has a dummy first.
             order.Insert(0, (-1, -1));
         }
-        foreach (var entry in Stores(settings))
+        foreach (var entry in Stores(Setting(settings.Split('#'), "stores")))
         {
             var head = entry[0].Split(',').Select(int.Parse).ToArray();
             if (!order.Contains((head[0], head[1])))
@@ -371,7 +296,7 @@ public sealed class SettlerSearchRecordingTests
             settings.Length > 1 ? "#" + settings[1] : "",
             started =>
             {
-                StandStores(started, settings.Length > 1 ? "#" + settings[1] : "");
+                StandStores(started, Setting(scenario.Command.Split('#'), "stores"));
                 if (parts[0] == "worker")
                 {
                     var hut = parts[7].Split(',').Select(int.Parse).ToArray();
@@ -526,7 +451,12 @@ public sealed class SettlerSearchRecordingTests
     // home:N:SEED:L:cx,cy:FLAGS:ROADS:SLOT[@x,y]:AT:PASSES: the settler of the slot is sent home as a take-down sends it.
     static void Home(Scenario scenario, string[] parts, string settings)
     {
-        var game = Start(parts, settings, started => StandStores(started, settings), out var map);
+        var game = Start(
+            parts,
+            settings,
+            started => StandStores(started, Setting(settings.Split('#'), "stores")),
+            out var map
+        );
         var who = parts[7].Split('@');
         var slot = int.Parse(who[0], CultureInfo.InvariantCulture);
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);

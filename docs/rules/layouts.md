@@ -38,6 +38,7 @@ takes one of job 21, which is a jobless settler, and makes him a carrier, as `0x
 | --- | --- | --- |
 | Woodcutter, stonecutter, forester, miller, fisher, farmer, butcher, baker, pig farmer, or boat builder in his building | the `buildings` entry of the type (below), the building's node | the entering of `Settler_Walk` (`0x4398ea`), which hands over to `Settler_PassDoor` (`0x43c96b`, then `0x43cf15`) |
 | Carrier waiting on his road | `{"job": "carrier", "state": "waiting-on-road", "x", "y", "direction"}`, a flag of the road and the direction the road leaves it | `Carrier_WaitAtEnd` (`0x43bc52`), after the road's entering in `Settler_Walk` (`0x4398ea`) |
+| Boatman waiting on his water road | `{"job": "boatman", "state": "waiting-on-road", "x", "y", "direction"}`, as for the carrier | the same routines |
 
 The miller is a settler without a job that the castle makes the miller (the request names no tool), walked in as the forester is; his start routine `0x43d33d` then asks for grain ([Milling](milling.md)). The baker is made the same way, and his start routine `0x43d3d9` asks for flour ([Baking](baking.md)). The pig farmer is made and walked in the same way; his start routine `0x43d179` asks for grain too and sets the pigs the farm holds to one ([Pig farming](pig-farming.md)). The boat builder is made of a settler without a job and a hammer where no boat builder waits, walked in as the farmer is, and his start routine `0x43d475` then asks for planks ([The boat builder](boat-builder.md)). The woodcutter is in state 4 at the hut's node, with the step through the door just taken. The timer holds the step's
 time. The target holds the part of it that the door's speed leaves. The stamp holds the clock, and the mode is 255.
@@ -68,6 +69,11 @@ carrier or carrier on the way, and land roads join it to the castle. The settler
 - The low byte of the stamp, which is that direction less 6.
 - The mode, which is that direction, and the target, which is that flag's slot.
 - No settler word on the node.
+
+**The boatman.** The entry names a water road, and the settler takes the carrier's fields with job 1. He is a waiting
+boatman of the castle, else one of its settlers without a job together with one boat of its stock
+([Carriers](carriers.md#the-boatman)). A boatman on a land road and a carrier on a water road are refused with the entry named,
+and so is a boatman the castle cannot give.
 
 Both ends of the road count one carrier in the low nibble of their road bytes, and bit 7 is clear (`0x4398ea`). A good
 at either end of the road then sends him on at his next turn (`0x42ff81`).
@@ -111,7 +117,7 @@ still built. The original has no such start.
 The names are the stable names of the jobs (`Job.Named`). They are the same on the install and on the basic content set. These
 jobs have a name:
 
-- `carrier`, `digger`, `builder`, and `woodcutter`;
+- `carrier`, `boatman`, `digger`, `builder`, and `woodcutter`;
 - `sawmiller`, `stonecutter`, `forester`, and `fisher`;
 - `pig-farmer`, `butcher`, `farmer`, and `miller`;
 - `baker` and `jobless`;
@@ -260,5 +266,5 @@ Some settlers have no entry state here. These are every other state of a settler
 `LayoutEntryReader.cs` reads the castle entry's `computer` key into `Layout.Setup` (`PlayerSetup.Computer`), which the game start carries to `PlayerBlocks`. `LayoutEntryReader.cs` reads the `buildings`, `settlers`, and `goods` keys. It reads the castle entry's `stock` and `settlers` too. They travel on the castle's command (`Command.Stock` and `Command.Settlers`) to `PlaceCastleHandler` and `CastleRoster.CreateCastleSettlers`. `Game.PlaceFinishedBuilding` stands the finished building
 (`BuildingPlacement.PlaceFinished`). For a building of a job whose rules module declares `CanStandInHut` (a woodcutter, a stonecutter, a forester, a miller, a fisher, a farmer, a butcher, a baker, or a pig farmer; `WalkBehavior.StandsWorker`) the entry then calls `WalkBehavior.StandWorkerInHut` (`Game.Walks`), the entry state of
 the settler in his hut.
-`CarrierBehavior.PlaceCarrierOnRoad` and `GoodsTransport.PlaceGood` are the carrier's and the good's. A settler for a road that the layout has not built before it fails the
+`CarrierBehavior.PlaceCarrierOnRoad` (the carrier and the boatman) and `GoodsTransport.PlaceGood` are the road's settler's and the good's. A settler for a road that the layout has not built before it fails the
 load with the entry named. A good on a flag that does not stand fails it the same way.

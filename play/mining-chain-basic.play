@@ -28,8 +28,8 @@
 # for it waits.
 # Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
 # stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
-# Re-pinned when the basic set's boat builder became a ported job: the digest mixes a 0 for each unported job's empty waiting list, and a ported
-# job with no original code is mixed only while a settler waits as it, so the boat builder's 0 is gone, with nobody waiting
+# Re-pinned when the basic set's boat builder and boatman became ported jobs: the digest mixes a 0 for each unported job's empty waiting list, and
+# a ported job with no original code is mixed only while a settler waits as it, so their two 0s are gone, with nobody waiting
 # (docs/agents/verification.md, "Pinned digests after a change").
 expect seed = 4455544685788647
 expect size = 1
@@ -232,4 +232,4 @@ list knight-made
 # knights from the spare pairs, so 11 knights stand when the forge starts (one before), the forge's sword and shield make the 12th, and the settlers' bytes, the
 # supply, and the generator's draws move, and with them the nodes the geologists sign. The pin before this one was
 # already stale on the scope's tip, which the start stock did not cause.
-expect digest = 66f441c1adedee3e
+expect digest = 67814b74ab98083e

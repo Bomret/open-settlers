@@ -16,9 +16,10 @@ public sealed class CarrierRoster : ICastleRoster
     bool ICastleRoster.ReachesStorage(int start, int far) => true;
 
     // The storage of the rig is flag 0: a road's request reaches it from the end that is flag 0, or else from the far end.
-    (int Slot, int End)? ICastleRoster.TakeCarrier(int start, int far, bool layout)
+    (int Slot, int End)? ICastleRoster.TakeCarrier(int start, int far, bool layout, bool water)
     {
-        Job job = Waiting.ContainsKey(new Carrier()) ? new Carrier() : new Jobless();
+        Job roadJob = water ? new Boatman() : new Carrier();
+        var job = Waiting.ContainsKey(roadJob) ? roadJob : new Jobless();
         if (!Waiting.Remove(job, out var slot))
         {
             return null;

@@ -1434,7 +1434,7 @@ public sealed class OpenSettlersSourceTests
         using var folder = new ContentFolder();
         var source = folder.Load();
 
-        source.Draw(Settler(new UnportedJob(1), new Dying())).Should().BeNull();
+        source.Draw(Settler(new UnportedJob(28), new Dying())).Should().BeNull();
     }
 
     [TestMethod]

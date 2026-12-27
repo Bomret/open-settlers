@@ -9,8 +9,8 @@
 # of the script held through that change.
 # Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
 # stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
-# Re-pinned when the basic set's boat builder became a ported job: the digest mixes a 0 for each unported job's empty waiting list, and a ported
-# job with no original code is mixed only while a settler waits as it, so the boat builder's 0 is gone, with nobody waiting
+# Re-pinned when the basic set's boat builder and boatman became ported jobs: the digest mixes a 0 for each unported job's empty waiting list, and
+# a ported job with no original code is mixed only while a settler waits as it, so their two 0s are gone, with nobody waiting
 # (docs/agents/verification.md, "Pinned digests after a change").
 expect seed = 1234567812345634
 expect size = 1
@@ -70,4 +70,4 @@ list sites
 dump sites
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
-expect digest = f8a604f5915f74c5
+expect digest = 730a601daad14825

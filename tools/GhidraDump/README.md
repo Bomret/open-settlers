@@ -239,7 +239,8 @@ of the item) where they changed, beside `st=` for the castle's item at slot 0, s
 The setting `tr=X0,Y0,X1,Y1,VALUE;...` writes the terrain byte VALUE (the lower triangle in the low nibble, decimal) to every node of the rectangle
 after the castle and before the flags and the roads, so that a scenario draws a lake and water roads. It applies to the verbs that build their
 world with `startWorld`, such as `home`, `worker`, `airoad`, and `remove`. The setting `boatmen=coming` (the verbs `home`, `worker`, and `remove`)
-marks both ends of every water road of ROADS as expecting its carrier, so that no flag asks for a boatman.
+marks both ends of every water road of ROADS as expecting its carrier, so that no flag asks for a boatman. A waiting boatman that the
+setting `castle=` enters takes no place in the castle's list of waiting boatmen, so a scenario records him from a storehouse.
 
 The setting `down=PASS@X,Y;...` (the verbs `home` and `supply`) takes the building at the node X,Y down with `Building_Remove` (`0x4617fd`) before the pass PASS, after the settler was sent home where PASS is its `AT`.
 The setting `switch=PASS@X,Y,A;...` (the verbs `home`, `worker`, `wood`, and `goods`) presses the storage panel's button A (195 to 200, as the click `u@x,y,A` of `remove`) on the storage whose building stands on the node X,Y before the pass PASS. Each press prints the line `EMU switch=PASS@X,Y,A item1=.. f42=.. f44=..`: byte 1 of the storage's item and the bytes `+0x42` and `+0x44` of its flag after the press, in hexadecimal. A command whose verb does not apply it ends with an error.

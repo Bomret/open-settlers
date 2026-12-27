@@ -11,8 +11,8 @@
 # became the project's own invented values (content/basic/rules/buildings.jsonc, StandInRules) instead of the History Edition's table: the weight counter the digest
 # mixes and the threshold decay it feeds changed, and every node and tick check of the script still held. It was re-pinned, with the nodes and ticks, when a storage's keeper
 # began to carry each handed-out good to the flag (docs/rules/storehouse.md, "The keeper"), so a good reaches the flag after its hand-out, and the layout took a seed of a richer start stock.
-# Re-pinned when the basic set's boat builder became a ported job: the digest mixes a 0 for each unported job's empty waiting list, and a ported
-# job with no original code is mixed only while a settler waits as it, so the boat builder's 0 is gone, with nobody waiting
+# Re-pinned when the basic set's boat builder and boatman became ported jobs: the digest mixes a 0 for each unported job's empty waiting list, and
+# a ported job with no original code is mixed only while a settler waits as it, so their two 0s are gone, with nobody waiting
 # (docs/agents/verification.md, "Pinned digests after a change"). Re-pinned when the boat builder took the number 3 in the computer opponent's
 # numbering (OpponentNumbering): its survey scores goal 3, whose list the digest mixes; every node and tick check of the script held.
 wait 0.3
@@ -66,4 +66,4 @@ expect far.knights >= 1
 shot late 22 8 8
 list late
 dump late
-expect digest = 0514bcee9a3dc227
+expect digest = a2cb1f1cec341ea7

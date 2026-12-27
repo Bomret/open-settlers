@@ -329,6 +329,33 @@ public sealed class SettlerFiguresTests
         Figures().Draws(map, [carrier], 40)[0].Node!.Column.Should().Be(13);
     }
 
+    // The boatman has no figure of his own yet: his terms name the carrier, on the road and waiting on the water.
+    [TestMethod]
+    public void ABoatmanIsDrawnByTheCarriersFigure()
+    {
+        var map = MapWithRoad(RoadSet.Of(0).With(3), lakeMark: true);
+        var waiting = Carrier(mode: 7, state: 0x42);
+        var walker = Walker(7, 0);
+
+        var terms = Figures()
+            .Draws(
+                map,
+                [
+                    new Settler(new Boatman(), 0, waiting.X, waiting.Y, 0, waiting.Activity),
+                    new Settler(new Boatman(), 0, walker.X, walker.Y, 0, walker.Activity)
+                    {
+                        Frame = walker.Frame,
+                        Timer = walker.Timer,
+                        Stamp = 0,
+                    },
+                ],
+                40
+            );
+
+        terms.Should().HaveCount(6);
+        terms.Should().OnlyContain(term => term.Job == new Carrier());
+    }
+
     // A node with the lake mark draws the fixed figure word 0x203 with no offsets (0x44d77e): the term says so and the position
     // is the node's.
     [TestMethod]

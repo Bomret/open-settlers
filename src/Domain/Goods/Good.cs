@@ -49,7 +49,8 @@ public readonly record struct Good
 
     /// <summary>
     /// The boat: the boat builder carries it out to his flag, good 9 (the byte 11 of the step out, <c>0x432de3</c>,
-    /// <c>docs/rules/boat-builder.md</c>).
+    /// <c>docs/rules/boat-builder.md</c>). A road's request makes a boatman of a settler without a job and a boat of the same storage
+    /// (<c>0x42b4bc</c>, <c>docs/rules/carriers.md</c>, "The boatman").
     /// </summary>
     public static Good Boat => new() { Name = "boat" };
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Application.Storage;
 using OpenSettlers.Application.Testing;
 using OpenSettlers.Domain;
 using OpenSettlers.Domain.Testing;
@@ -27,7 +28,7 @@ public static class RemovalGame
         ConverterParity? converter = null,
         GameStart? setup = null,
         bool settlerDummy = false,
-        string? terrain = null
+        IReadOnlyList<string>? settings = null
     )
     {
         var game = GameFactory.Create(
@@ -72,8 +73,22 @@ public static class RemovalGame
         // change: each is applied at once.
         game.ApplyCommands();
         converter?.TakeUp(game);
-        WriteTerrain(game.Map, terrain ?? "");
-        foreach (var flag in Points(parts[5]))
+        // The harness writes the castle's storage, then the terrain, the flags (a storage's added where the list lacks it), and the storages, and
+        // the verb draws the roads after that. It writes a building without judging its site, which the engine's placement does, and a
+        // building's flag beside written water is no site: the storages and huts stand here before the terrain.
+        WriteCastle(game, Setting(settings, "castle"));
+        var terrain = Setting(settings, "tr");
+        var flags = Points(parts[5]);
+        foreach (var entry in Stores(Setting(settings, "stores")))
+        {
+            var head = entry[0].Split(',').Select(int.Parse).ToArray();
+            if (!flags.Any(flag => flag[0] == head[0] && flag[1] == head[1]))
+            {
+                flags.Add([head[0], head[1]]);
+            }
+        }
+
+        foreach (var flag in flags)
         {
             game.Enqueue(
                 new Command
@@ -86,6 +101,14 @@ public static class RemovalGame
                 }
             );
             game.ApplyCommands();
+        }
+
+        StandStores(game, Setting(settings, "stores"));
+        if (terrain is not null)
+        {
+            game.ApplyCommands();
+            StandHuts(game, parts[7]);
+            WriteTerrain(game.Map, terrain);
         }
 
         foreach (var road in parts[6].Split(';').Where(text => text.Length > 0).Select(text => text.Split(',')))
@@ -103,16 +126,135 @@ public static class RemovalGame
             );
         }
 
+        if (Setting(settings, "boatmen") == "coming")
+        {
+            game.ApplyCommands();
+            ExpectBoatmen(game);
+        }
+
         // The finished huts stand as a layout's finished-building entry leaves them, after the roads.
         game.ApplyCommands();
-        foreach (var hut in Points(parts[7]))
+        if (terrain is null)
+        {
+            StandHuts(game, parts[7]);
+        }
+
+        return game;
+    }
+
+    /// <summary>The value of the scenario setting <paramref name="name"/> among the command's "#" settings, or null.</summary>
+    public static string? Setting(IReadOnlyList<string>? settings, string name) =>
+        settings
+            ?.FirstOrDefault(setting => setting.StartsWith(name + "=", StringComparison.Ordinal))
+            ?[(name.Length + 1)..];
+
+    /// <summary>
+    /// The entries of the scenario setting <c>stores=HEAD/STOCK/WAITING/SWITCHES;...</c> as their four fields.
+    /// </summary>
+    public static List<string[]> Stores(string? entries) =>
+        entries is null
+            ? []
+            : [.. entries.Split(';').Select(entry => entry.Split('/').Concat(["", "", "", ""]).Take(4).ToArray())];
+
+    /// <summary>
+    /// The scenario setting <c>stores=</c>: a storehouse at the flag of the entry with its item, its flag's storage mark, and a keeper inside,
+    /// as the harness stands one (EmulateMapStart.standStore), then the stock (the entry plus one is the good's code) and the waiting settlers.
+    /// </summary>
+    public static void StandStores(Game game, string? stores)
+    {
+        foreach (var entry in Stores(stores))
+        {
+            var head = entry[0].Split(',').Select(int.Parse).ToArray();
+            Huts.Place(game, head[0] - 1, head[1] - 1, BuildingType.Storehouse).Should().BeTrue();
+            var building = game.Buildings.Single(candidate => candidate.X == head[0] - 1 && candidate.Y == head[1] - 1);
+            var buildingSlot = Enumerable
+                .Range(0, game.Buildings.Count)
+                .Single(slot => game.Buildings[slot] == building);
+            var item = game.Storages.Allocate(0);
+            item.Anchor(buildingSlot, building.Flag);
+            building.AtWork = true;
+            building.FillLow = 0xff;
+            building.FillHigh = 0xff;
+            // The switches' first field is the flag's byte +0x42; without its bit 6 the flag is no storage's.
+            game.Flags[building.Flag].IsStorage =
+                entry[3].Length == 0 || (Convert.ToByte(entry[3].Split('.')[0], 16) & 0x40) != 0;
+            var keeper = ((SettlerTable)game.Settlers).Add(
+                new Settler(new CastleSettler(), 0, building.X, building.Y, 0, new BuiltCastle())
+            );
+            building.Worker = keeper;
+            building.WorkerInside = true;
+            Fill(game, item, building.X, building.Y, entry[1], entry[2]);
+        }
+    }
+
+    // The command's HUTS: the finished building of type T north-west of each flag x,y.
+    static void StandHuts(Game game, string huts)
+    {
+        foreach (var hut in Points(huts))
         {
             Huts.Place(game, hut[0] - 1, hut[1] - 1, TestCatalog.BuildingOf(hut[2]))
                 .Should()
                 .BeTrue(because: "the fixture's hut has its site");
         }
+    }
 
-        return game;
+    // The scenario setting castle=STOCK/WAITING: the stock and the waiting settlers of player 0's castle, as a stores entry names them.
+    static void WriteCastle(Game game, string? castle)
+    {
+        if (castle is null)
+        {
+            return;
+        }
+
+        var fields = castle.Split('/');
+        var item = game.Storages.Of(0);
+        var building = game.Buildings[item.BuildingSlot];
+        Fill(game, item, building.X, building.Y, fields[0], fields[1]);
+    }
+
+    // STOCK is ENTRY=COUNT+... and WAITING is JOB=COUNT+...: a waiting settler takes its turn in state 1 and enters the list; the count of
+    // settlers without a job is the item's own (the entry through the door counts it, 0x43cc5f).
+    static void Fill(Game game, StorageItem item, int x, int y, string stock, string waiting)
+    {
+        foreach (var good in stock.Split('+', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pair = good.Split('=').Select(int.Parse).ToArray();
+            item.Add(TestCatalog.GoodOf(pair[0] + 1), pair[1]);
+        }
+
+        foreach (var group in waiting.Split('+', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pair = group.Split('=').Select(int.Parse).ToArray();
+            for (var n = 0; n < pair[1]; n++)
+            {
+                ((SettlerTable)game.Settlers).Add(
+                    new Settler(JobOf(pair[0]), 0, x, y, 0, new WaitsInCastle { Storage = item.Slot })
+                );
+                if (pair[0] == 21)
+                {
+                    item.JoblessCount++;
+                }
+            }
+        }
+    }
+
+    /// <summary>The job of an original job number.</summary>
+    public static Job JobOf(int code) =>
+        code >= 22 ? new Knight(code - 22) : Job.Ported.Single(job => job.OriginalCode == code);
+
+    // The scenario setting boatmen=coming: both ends of every water road expect their boatman, so that no flag asks for one.
+    static void ExpectBoatmen(Game game)
+    {
+        for (var slot = 0; slot < game.Flags.Count; slot++)
+        {
+            for (var direction = 0; direction < 6; direction++)
+            {
+                if (game.Network.RoadAt(slot, direction) is { Water: true })
+                {
+                    game.Flags[slot].Side(direction).ExpectCarrier();
+                }
+            }
+        }
     }
 
     /// <summary>

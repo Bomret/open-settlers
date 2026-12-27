@@ -853,22 +853,24 @@ public sealed class CastleRoster(
 
     // The settler a road's request takes (0x42b455, docs/rules/carriers.md, "The request"). The search starts at both ends of the road and takes
     // the first storage whose list holds a settler of job 0, else makes a carrier of one of job 21 (no tool). The end is the start the storage's
-    // flag was reached from, 0 or 1. The storage counts the settler as sent out where the request sends him.
-    (int Slot, int End)? ICastleRoster.TakeCarrier(int start, int far, bool layout)
+    // flag was reached from, 0 or 1. The storage counts the settler as sent out where the request sends him. A water road's request (0x42b4bc)
+    // takes a settler of job 1 the same way, and makes one only where the storage holds a boat too, which leaves the stock.
+    (int Slot, int End)? ICastleRoster.TakeCarrier(int start, int far, bool layout, bool water)
     {
         // A request reads the lists of waiting settlers, and a layout stands the carrier before the castle's settlers took their first turn.
         int Held(StorageItem item, Job job) => layout ? CastleSettler(item, job) : item.Waiting(job) ?? -1;
+        Job roadJob = water ? new Boatman() : new Carrier();
         var found = _search.Find(
             [start, far],
-            item => Held(item, new Carrier()) >= 0,
-            item => Held(item, new Jobless()) >= 0
+            item => Held(item, roadJob) >= 0,
+            item => Held(item, new Jobless()) >= 0 && (!water || item.Count(Good.Boat) > 0)
         );
         if (found is not var (item, origin, made))
         {
             return null;
         }
 
-        Job job = made ? new Jobless() : new Carrier();
+        var job = made ? new Jobless() : roadJob;
         var slot = Held(item, job);
         if (item.Waiting(job) == slot)
         {
@@ -878,6 +880,10 @@ public sealed class CastleRoster(
         if (made)
         {
             item.JoblessCount--;
+            if (water)
+            {
+                item.Take(Good.Boat);
+            }
         }
 
         if (!layout)

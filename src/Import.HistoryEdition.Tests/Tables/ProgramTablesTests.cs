@@ -1949,7 +1949,7 @@ public sealed class ProgramTablesTests
 
     [TestMethod]
     [DataRow(30)]
-    [DataRow(1)]
+    [DataRow(28)]
     public void AHandlerThatAsksForAJobTheCatalogLacksIsRefused(int job)
     {
         var address = ProgramTablesImporter.WorkerRequestAddresses[0].Address;
@@ -1985,7 +1985,7 @@ public sealed class ProgramTablesTests
         tables.Catalog.Require(new Woodcutter()).OriginalCode.Should().Be(5);
         tables.Catalog.Require(new CastleSettler()).OriginalCode.Should().Be(4);
         tables.Catalog.Require(new Knight(2)).OriginalCode.Should().Be(24);
-        tables.Catalog.EntryOf(new UnportedJob(1)).Should().BeNull();
+        tables.Catalog.EntryOf(new UnportedJob(28)).Should().BeNull();
     }
 
     [TestMethod]

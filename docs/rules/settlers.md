@@ -156,10 +156,9 @@ water separates from a storage is not lost: it walks free and searches until it 
 
 **In the engine.** `RoadNetwork.LandNeighbour` answers the flag at the other end of a land road. `RoadNetwork.Route`,
 `StorageSearch`, `WalkHomeBehavior`, and `ComputerRoads` walk those alone. `WalkBehavior` gives up the walk's purpose where
-no route leads on. **Not ported:** the boatman and the request for one (`0x42b4bc`). The original asks for a boatman at each
-flag pass of a water road, and a request that fails sets bit 7 of the flag's status, so that flag asks for no other carrier
-in that pass. The engine asks for nothing at a water road. The recordings of this section therefore mark both ends of each
-water road as expecting its boatman (the harness setting `boatmen=coming`).
+no route leads on. A flag pass asks for the boatman of a water road ([The boatman](carriers.md#the-boatman)). The recordings of
+this section mark both ends of each water road as expecting its boatman (the harness setting `boatmen=coming`), so that no flag
+asks for one in them.
 
 ## The walk
 
@@ -470,7 +469,7 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   `0x46385b` a settler on a road that goes away (state `0x19`), and a carrier that waited next to a flag takes state `0x44` and then `0x19`.
   **Emulated:** a carrier and a worker go home from the states `0x44` and `0x19` and `0x1c`.
 
-**Not ported:** the boatman's state `0x1a` (`0x4350f8`; the boatman is not ported), the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, and the chain of
+**Not ported:** the boatman's state `0x1a` (`0x4350f8`), the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, and the chain of
 blocked settlers. **Confirmed** by the `walk-home`, `dismissed`, and `dismissed-with-log` recordings: the
 state `0x19` is drawn (the frame `0x52` picks the sequence) and the state `0x1c` is not. **Inferred:** the second and third rings of the random search and its last phase without end (no run
 reaches them: the scenarios find a node in the first ring), the ring masks of those phases are read from the code only.
