@@ -23,7 +23,7 @@
     "bread": { "counts": "low", "handover": "low", "resource1": "none", "priority": 23, "request": { "class": 0, "word": "first" } }, // Food: the mines ask for it.
     "log": { "counts": "high", "handover": "high", "resource1": "none", "priority": 24, "request": { "class": 1, "word": "first" } }, // The sawmill and the charcoal burner ask for logs.
     "plank": { "counts": "low", "handover": "low", "resource1": "none", "priority": 26, "request": { "class": 2, "word": "first" } }, // Building sites ask: the most wanted good.
-    "boat": { "counts": "high", "handover": "high", "resource1": "none", "priority": 3, "request": "storage" }, // Nothing builds or uses boats yet.
+    "boat": { "counts": "high", "handover": "high", "resource1": "none", "priority": 3, "request": "storage" }, // A boat builder makes boats; nothing uses them yet.
     "stone": { "counts": "high", "handover": "high", "resource1": "none", "priority": 25, "request": { "class": 3, "word": "second" } }, // Sites ask in the second word, apart from planks.
     "iron-ore": { "counts": "high", "handover": "high", "resource1": "none", "priority": 7, "request": { "class": 0, "word": "second" } }, // The iron smelter asks for ore in the second word.
     "iron": { "counts": "high", "handover": "high", "resource1": "none", "priority": 8, "request": { "class": 2, "word": "second" } }, // The toolmaker and the weaponsmith ask for iron in the second word.

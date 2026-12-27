@@ -34,6 +34,29 @@ the two nibbles of the building's fill byte 8, and 0 where that sum is 8 or more
 emergency program, the branch at `0x42e4a4`). It does so while the worker is inside, and on the turn of a request that failed or that made
 its worker ([Construction](construction.md#what-a-request-leaves)).
 
+The low nibble of byte 8 counts the planks on their way and the high nibble the planks on site. The word starts at `0x0ccb`
+([Distribution settings](distribution.md#the-words)), so the rank of an empty house starts at 12. A storage's hand-out serves only a rank
+above 15 ([Materials](construction-materials.md)), so at the start values no storage sends a boat builder a plank. A plank with no
+destination that travels the roads can still reach him, and the player can raise the setting.
+
+## The work
+
+State `0x29` (`0x432c01`, entry `0x29` of the table `0x42fca1`) runs the work. Byte 11 of the settler counts its stroke, 0 while he waits.
+
+- **Waiting.** With no plank on site (the high nibble of the building's byte 8) he does nothing. With one he takes it, sets the building's
+  byte 9, the progress of the boat, to 0 and byte 11 to 1, writes his slot into the node's settler word, and starts the frame `0x92` with
+  the timer at `0x9f`.
+- **Working.** The time since his stamp comes off the timer. Where it runs out, byte 11 rises by one. While byte 11 is below 9 the
+  progress rises by one, he shows the frame `0x91`, and `0x580` is added to the timer, again and again until the timer is no longer
+  behind. So one plank makes seven steps of progress.
+- **The boat leaves.** At byte 11 of 9 he looks at the node of the house's flag. With a settler on it, byte 11 goes back to 8 and the
+  timer to 0, so he tries again on a later turn, and the boat stays at its last step. With the node free the progress goes to 0, the node's
+  settler word is cleared, and he steps out (`0x43e1d0`) with the good 9, the boat, and no destination. He lays it on the flag and goes back
+  in, and the roads take it to a storage as they take a tool. A full flag makes him wait at the door as any worker does.
+
+No progress is kept from one plank to the next. The work counts no boat for the player. Taking the house down clears byte 9 with the other
+fill bytes ([Removal](removal.md#taking-a-building-down)).
+
 ## The worker's start
 
 The start routine of job 17 at `0x43d475` (entry `0x11` of the table `0x43ca54`) runs where the worker's step through the door ends:
@@ -47,6 +70,10 @@ He arrives home by the generic branch of the free walk (`0x4385ab`, entry 17 of 
 
 ## Drawing
 
+The draw of the finished house (`0x44e64b`) draws the object 174. Where byte 9 is not 0 it then draws the sprite of the good 174 plus
+byte 9, so the entries 495 to 501, 6 pixels right of the house's column and 13 below its row: 10 pixels left of and 5 below where the house
+itself is drawn. The boat depends on byte 9 alone.
+
 The figure handler of job 17 at `0x440151` (stub 17 of `0x43f744`) adds `0x4e00` to the figure byte below `0x80`, `0x5000` in state 5 with
 byte 15 `0xd`, and `0x4e80` from `0x80`. The frames `0x84` and `0x85` request the sound `0x24`. The site and the house are drawn as every
 building's are ([Construction](construction.md)).
@@ -56,10 +83,14 @@ building's are ([Construction](construction.md)).
 - The type is `BuildingType.BoatBuilder` and the job `BoatBuilder`, entries of the content catalog of both sets.
   `BuildingTables` and `ProgramTablesImporter` (`src/Import.HistoryEdition/`) read the type from the program, and `BoatBuilderTables` the
   figure adds. The basic set gives its own values (`content/basic/rules/buildings.jsonc`).
-- `BoatBuilderRules.Start` (`src/Application/Jobs/`) ports the start routine. The worker waits in the activity `MakesBoats`.
+- `BoatBuilderRules` (`src/Application/Jobs/`) ports the start routine, the handler's rank, and state `0x29`. The worker's activity is
+  `MakesBoats`, and the progress is `Building.BoatProgress`, which the exporter writes as byte 9 and the digest holds.
+- The map view draws the boat as its own term (`BoatDraw`) from the progress. The History Edition source draws the program's sprite, and a
+  set in the content format grows its boat's good image ([Content format](../content-format.md)).
 - A layout stands a finished boat builder with its worker, taken from the castle as a request takes him ([Layouts](layouts.md)).
-- The tests replay the original's runs: `src/Adapters.Tests/Buildings/construction-boat-builder.txt`, the `boat-builder` scenarios of
-  `src/Adapters.Tests/Storage/settler-searches.txt`, and the draws in `src/Import.HistoryEdition.Tests/`.
-- **Not ported:** the rank of the flag's request for planks, which stays 0, so the player's `boat-builder-planks` setting has no reader;
-  the worker's work on a boat; and the sound.
+- The tests replay the original's runs: `src/Adapters.Tests/Jobs/boat-builder-walks.txt` (the work, the rank, the flag, and the
+  storages), `src/Adapters.Tests/Buildings/boat-builder-removals.txt`, `src/Adapters.Tests/Buildings/construction-boat-builder.txt`, the
+  `boat-builder` scenarios of `src/Adapters.Tests/Storage/settler-searches.txt`, and the draws in `src/Import.HistoryEdition.Tests/`
+  (`boat-draws.txt` for the boat). `play/boat-builder-boat.play` shows the work on both sets.
+- **Not ported:** the sound.
 - The computer player's goal 3 names no building type ([Computer build task](computer-build.md)).

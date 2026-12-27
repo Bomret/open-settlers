@@ -245,6 +245,27 @@ public sealed class BoatBuilderWalkTests
         }
     }
 
+    // The digest holds the boat's progress (the building's byte 9), and two games of one command give one digest.
+    [TestMethod]
+    public void TwoRunsOfTheBoatBuildersWorkGiveOneDigestAndTheBoatsProgressIsPartOfIt()
+    {
+        var command = Load("two-planks").Command;
+        var (first, second) = (Start(command), Start(command));
+        var house = first.Game.Buildings.Single(b => b.Type == BuildingType.BoatBuilder);
+        for (var pass = 0; house.BoatProgress < 3 && pass < 3000; pass++)
+        {
+            Act(first, command, pass);
+            Act(second, command, pass);
+            first.Game.Tick();
+            second.Game.Tick();
+        }
+
+        house.BoatProgress.Should().Be(3);
+        first.Game.Digest().Should().Be(second.Game.Digest());
+        house.BoatProgress = 4;
+        first.Game.Digest().Should().NotBe(second.Game.Digest());
+    }
+
     [TestMethod]
     [DataRow("two-planks")]
     [DataRow("rank-falls")]

@@ -1,0 +1,48 @@
+# A finished boat builder makes a boat of each of the two planks the castle holds (docs/rules/boat-builder.md): the player raises the planks' rank,
+# the carrier brings the planks, the boat grows beside the house, the worker lays it on the flag, and the carrier takes it into the castle, whose
+# stock and panel show it. It runs on the install and on the basic set:
+#   sh tools/play-run.sh boat-builder-boat --layout layouts/boat-builder-boat.jsonc --content "$SIEDLER_DIR" --fps 10
+#   sh tools/play-run.sh boat-builder-boat --layout layouts/boat-builder-boat.jsonc --content content/basic --fps 10
+# The History Edition starts the rank of the boat builder's planks at 12, and a storage hands out only above 15, so the script raises it first.
+set-setting boat-builder-planks 50
+wait 0.3
+name hut 13 10 building
+expect stock:boat = 0
+expect stock:plank = 2
+
+# The flag asks for planks, and the carrier brings both.
+fast-forward until stock:plank = 0 max 60000
+wait 0.3
+name worker 13 10 settler
+shot waits 13 10 2 4
+
+# He takes a plank, holds the house's node, and works: byte 11 counts the strokes and the boat grows beside the house.
+fast-forward until ticks >= 400 max 60000
+wait 0.3
+expect worker.mode > 0
+shot growing-first 13 10 2 4
+fast-forward until ticks >= 900 max 60000
+wait 0.3
+shot growing-half 13 10 2 4
+fast-forward until ticks >= 1400 max 60000
+wait 0.3
+expect worker.mode = 8
+shot growing-last 13 10 2 4
+
+# He carries the boat out and lays it on the flag; the carrier takes it into the castle. Then he starts the second boat from no progress.
+fast-forward until flag-goods:14,11 = 1 max 60000
+wait 0.3
+list on-flag
+shot on-flag 13 10 2 4
+fast-forward until stock:boat >= 1 max 60000
+wait 0.3
+dump first-boat
+
+# After the second boat no plank is left: he waits inside, and the house shows no boat.
+fast-forward until stock:boat >= 2 max 60000
+wait 0.3
+expect worker.mode = 0
+shot done 13 10 2 4
+click-tile 10 10
+wait 0.3
+shot castle-panel
