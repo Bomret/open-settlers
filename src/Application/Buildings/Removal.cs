@@ -429,9 +429,8 @@ public sealed class Removal(
     // that carries a good counts it lost. It then looks for the nearest flag on the way home (state 0x19, a boatman
     // who is not walking to the road 0x1a).
     // The lost good and the walk to the road are emulated with a boatman (boatman-removals.txt, click-carrying and
-    // castle-coming), and a knight on his way to a building (military-removals.txt, knight-road-gone). **Inferred:** a
-    // worker on its way to a building at a flag is read from the code; no emulator or debugger run reaches this
-    // (docs/milestones/m3-first-loop.md).
+    // castle-coming), a knight on his way to a building with a knight (military-removals.txt, knight-road-gone), and a
+    // worker on its way to a building with a worker (land-road-walks.txt, worker-on-road).
     void Dismiss(int slot)
     {
         var settler = settlers[slot];

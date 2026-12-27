@@ -74,8 +74,9 @@ carrier waits next to the flag at the pass 785 of the chain game. It goes home t
 (`src/Adapters.Tests/Transport/boatman-removals.txt`): a good carried at the click is counted lost (`click-carrying`,
 the sawmill's fill byte). A settler in state 2 with a road direction is dismissed (`castle-coming`). **Emulated** with a
 knight on his way to a guard hut: he is dismissed and the hut's byte 8 goes down by one (`knight-road-gone`,
-`src/Adapters.Tests/Buildings/military-removals.txt`). **Not run (inferred):** a worker on his way in state 2 with the
-mode `0xff`.
+`src/Adapters.Tests/Buildings/military-removals.txt`). **Emulated** with a worker on his way to a hut, in state 2 with
+the mode `0xff`: he is dismissed and takes state `0x19`, and the hut's worker mark (byte 5 bit 7) is cleared. The hut's
+byte 8 stays (`worker-on-road` and `worker-on-road-late`, `src/Adapters.Tests/Transport/land-road-walks.txt`).
 
 ## Taking a flag down
 
