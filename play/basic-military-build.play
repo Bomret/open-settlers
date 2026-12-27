@@ -20,8 +20,9 @@
 # reach the flags and the buildings, with the turns and the generator's draws that follow them.
 # Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
 # stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
-# The pinned digest holds the storages' waiting lists, in which the basic set's boat builder, a ported job with no original code,
-# stands under its name (docs/agents/verification.md, "Pinned digests after a change").
+# Re-pinned when the basic set's boat builder became a ported job: the digest mixes a 0 for each unported job's empty waiting list, and a ported
+# job with no original code is mixed only while a settler waits as it, so the boat builder's 0 is gone, with nobody waiting
+# (docs/agents/verification.md, "Pinned digests after a change").
 expect seed = 1234567812345634
 expect size = 1
 # The castle wants 3 defenders from the start and posts its three knights as such, and a fresh game has no settler without a job for the

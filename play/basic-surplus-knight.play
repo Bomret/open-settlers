@@ -8,8 +8,9 @@
 # 2 pixels for each knight inside a guard hut and 1 for each in a watchtower, so the hut's mark (2 knights, then 1) stands 2 pixels, and the tower's (3 knights, then 1) 2 pixels, lower in the -after shot.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
-# The pinned digest holds the storages' waiting lists, in which the basic set's boat builder, a ported job with no original code,
-# stands under its name (docs/agents/verification.md, "Pinned digests after a change").
+# Re-pinned when the basic set's boat builder became a ported job: the digest mixes a 0 for each unported job's empty waiting list, and a ported
+# job with no original code is mixed only while a settler waits as it, so the boat builder's 0 is gone, with nobody waiting
+# (docs/agents/verification.md, "Pinned digests after a change").
 wait 0.3
 name hut 12 14 guard-hut
 expect hut.distance = 0

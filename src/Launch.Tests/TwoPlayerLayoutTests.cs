@@ -85,7 +85,8 @@ public sealed class TwoPlayerLayoutTests
         }
 
         // Re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); the checks above held unchanged. Re-pinned
-        // when a waiting settler's storage became the slot of its storage item: player 1's castle takes the slot 1.
-        game.Digest().Should().Be(18090597482845423060UL, because: "the layout and the basic set give one game");
+        // when a waiting settler's storage became the slot of its storage item: player 1's castle takes the slot 1. Re-pinned when
+        // the basic set's boat builder became a ported job: the digest mixes no 0 for its empty waiting list (GameDigest.MixWaiting).
+        game.Digest().Should().Be(4226022482504027764UL, because: "the layout and the basic set give one game");
     }
 }
