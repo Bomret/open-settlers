@@ -111,6 +111,14 @@ public static class CommandKind
     /// </summary>
     public const int SetSwitch = 12;
 
+    /// <summary>
+    /// Lead the roads that pass around the flag on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>) through it, as the computer player
+    /// does after a flag it placed (<c>0x4655d4</c>, <c>docs/rules/computer-roads.md</c>, "The follow-up of a placed flag"): a road that runs between
+    /// two neighbors of the flag goes by the flag and is split there. No control of a person sends it. Refused, with no change, for a node that
+    /// holds no flag of the player's and where no road passes around the flag.
+    /// </summary>
+    public const int TakeInRoads = 13;
+
     /// <summary>Whether the command of this kind aims at a node of the map (<see cref="Command.X"/>, <see cref="Command.Y"/>).</summary>
     public static bool TargetsNode(int kind) => kind is not (SetSetting or Recruit);
 
@@ -129,5 +137,6 @@ public static class CommandKind
         Attack,
         Recruit,
         SetSwitch,
+        TakeInRoads,
     ];
 }

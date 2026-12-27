@@ -145,7 +145,8 @@
 //                            each the click handler's routine on a node: f:x,y the remove click
 //                            0x4615cf (a flag by 0x462153, a building by 0x4617fd, anything else refused), x:x,y[,1] the take-down of the building on the
 //                            node by 0x4617fd (with 1, bit 6 of byte 5 set first; the word +0x16e of the verb's castle stays 0, which names no settler) with no click handler (the castle's, as the capture of a castle runs it), r:x,y the road click
-//                            0x462d88 (road take-down 0x462e1d), p:x,y the flag button 0x442244 (a flag put on a node of a road splits the road: docs/rules/roads.md), b:x,y[,T] the building placement 0x449a63 (object code 2, or the object code of the type T by the size table 0x42d307) after the check, c:x,y only the classification 0x44b6e6 (the class at +0x100 and
+//                            0x462d88 (road take-down 0x462e1d), p:x,y the flag button 0x442244 (a flag put on a node of a road splits the road: docs/rules/roads.md), a:x,y the computer player's follow-up of a placed flag 0x4655d4 (a road that passes around the flag
+//                            is led through it: docs/rules/computer-roads.md; the line says TAKEN or NONE), b:x,y[,T] the building placement 0x449a63 (object code 2, or the object code of the type T by the size table 0x42d307) after the check, c:x,y only the classification 0x44b6e6 (the class at +0x100 and
 //                            +0x101 of the player), s:0,0 the classification of every tile of the territory, v:0,0 the same with the height the
 //                            evaluator leaves (the word at +0x102), and l:x,y,H the heights of
 //                            the node and its six neighbours set to H (the ground a digger leaves a large site), and k:G,N the castle
@@ -5130,6 +5131,17 @@ public class EmulateMapStart extends GhidraScript {
                         }
 
                         println("EMU " + label + " click=l@" + x + "," + y + " class=0 sound=-1 level=" + level);
+                        continue;
+                    }
+                    if (kind.equals("a")) {
+                        // a@x,y the follow-up of a placed flag, 0x4655d4, which the computer player runs after a flag it put
+                        // (p@x,y puts it): a road that passes around the flag is led through it (0x465d55).
+                        call(0x4655d4);
+                        boolean none = emu.readRegister("SF").intValue() != 0;
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + " class=0 sound=-1 " + (none ? "NONE" : "TAKEN")
+                                + difference(seen, now, width, height));
+                        seen = now;
                         continue;
                     }
                     if (kind.equals("b")) {
