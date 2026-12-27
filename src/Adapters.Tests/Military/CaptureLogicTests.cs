@@ -9,7 +9,7 @@ namespace OpenSettlers.Tests.Military;
 
 // The capture of a building whose list of knights is empty (docs/rules/military-fight.md, "The capture"), in a made-up world: the castle of
 // player 0 at 10,10 on flat grass and a guard hut of player 1 at 24,20 (the layout of SecondPartyTests). A knight of player 0 stands on the
-// hut's flag in state 0x34. The program's own numbers are compared in CaptureEmulatorTests; these tests hold what no recording reaches alone.
+// hut's flag in state 0x34. The program's own numbers are compared in CaptureEmulatorTests; these tests hold what no recording reaches alone, or without the install.
 [TestClass]
 public sealed class CaptureLogicTests
 {
@@ -45,6 +45,13 @@ public sealed class CaptureLogicTests
     {
         var game = World(Enemy(HutX, HutY) + extra);
         var hut = game.Buildings[1];
+
+        return (game, hut, Attack(game, hut, 0));
+    }
+
+    // Empties the hut's list and stands an attacker of the player on its flag; the attacker's slot.
+    static int Attack(Game game, Building hut, int player)
+    {
         foreach (var slot in hut.Knights)
         {
             game.Settlers[slot].Activity = new RawState { StateCode = 0 };
@@ -52,7 +59,7 @@ public sealed class CaptureLogicTests
 
         hut.Knights.Clear();
         var flag = game.Flags[hut.Flag];
-        var attacker = game.StandKnight(flag.X, flag.Y, 0);
+        var attacker = game.StandKnight(flag.X, flag.Y, player);
         game.Settlers[attacker].Activity = new AtEnemyFlag
         {
             Trip = new Trip
@@ -63,7 +70,7 @@ public sealed class CaptureLogicTests
             },
         };
 
-        return (game, hut, attacker);
+        return attacker;
     }
 
     static void Run(Game game, int ticks)
@@ -697,4 +704,53 @@ public sealed class CaptureLogicTests
         EmulatorFixture.Load("computer-capture-list.txt").Single(scenario => scenario.Name == name).Lines.Single()[
             "clist"
         ];
+
+    // The emulator's capture of a hut with a water road dismisses the road's boatman, who rows ashore (state 0x44, then
+    // 0x1a): capture-waiting in Transport/boatman-removals.txt, which BoatmanRemovalTests replays with the install. This
+    // holds the boatman's state without it.
+    [TestMethod]
+    public void ACaptureSendsTheBoatmanOfAWaterRoadAshore()
+    {
+        var game = World("""{"type": "guard-hut", "x": 12, "y": 12}""");
+        for (var x = 13; x < 17; x++)
+        {
+            game.Map.At(x, 12).Upper = game.Map.At(x, 12).Lower = new Terrain { Code = 0 };
+            game.Map.At(x, 13).Upper = game.Map.At(x, 13).Lower = new Terrain { Code = 0 };
+        }
+
+        foreach (
+            var (kind, x, directions) in new[]
+            {
+                (CommandKind.PlaceFlag, 17, null),
+                (CommandKind.BuildRoad, 13, new int[4]),
+                // The boatman needs a land road to the castle, his storage.
+                (CommandKind.BuildRoad, 13, new[] { 3, 4, 5 }),
+            }
+        )
+        {
+            game.Enqueue(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = kind,
+                    X = x,
+                    Y = 13,
+                    Directions = directions,
+                }
+            );
+            game.ApplyCommands();
+        }
+
+        game.PlaceCarrierOnRoad(13, 13, 0, boatman: true).Should().BeNull();
+        var boatman = game.Settlers.Single(settler => settler.Job is Boatman);
+        Attack(game, game.Buildings[1], 1);
+
+        for (var tick = 0; tick < 700 && boatman.Activity is not SeeksShore; tick++)
+        {
+            game.Tick();
+        }
+
+        boatman.Activity.Should().BeOfType<SeeksShore>();
+    }
 }
