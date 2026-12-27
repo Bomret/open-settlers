@@ -251,6 +251,8 @@ public sealed class BoatBuilderWalkTests
     [DataRow("rank-nothing")]
     [DataRow("flag-full")]
     [DataRow("flag-settler")]
+    [DataRow("storage-nearest")]
+    [DataRow("storage-emptied")]
     public void TheBoatBuilderWorksAsTheOriginalsPassesRunHim(string name)
     {
         var scenario = Load(name);
