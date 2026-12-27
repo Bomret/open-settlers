@@ -53,7 +53,8 @@ public static class RoadBuilding
     /// leaves the map as it was. A road that ends short of a flag gives <see cref="RoadStatus.Open"/> and leaves the
     /// map as it was. A road whose last step reaches a flag and passes the commit gives
     /// <see cref="RoadStatus.Complete"/>; with <paramref name="keep"/> the road's bits stay in the map, otherwise they
-    /// are taken back too. A direction after the road reached a flag is refused.
+    /// are taken back too. A direction after the road reached a flag is refused. With <paramref name="flagAtEnd"/> the node of the last
+    /// direction counts as a flag, which judges a road before its far flag is placed; <paramref name="keep"/> stays false then.
     /// </summary>
     internal static (RoadStatus Status, Road? Road) Walk(
         RuleTables tables,
@@ -63,7 +64,8 @@ public static class RoadBuilding
         IReadOnlyList<int> directions,
         bool keep,
         Action<int, int, int>? atEnd = null,
-        int player = 0
+        int player = 0,
+        bool flagAtEnd = false
     )
     {
         var start = map.Index(startX, startY);
@@ -138,7 +140,8 @@ public static class RoadBuilding
                 continue;
             }
 
-            var reachesFlag = map.At(to).Object.Kind == MapObjectKind.Flag;
+            var reachesFlag =
+                map.At(to).Object.Kind == MapObjectKind.Flag || (flagAtEnd && steps.Count == directions.Count - 1);
             if (!map.At(to).Roads.IsEmpty && !reachesFlag)
             {
                 // A node that holds a road already, and no flag: refused. The Road button never sets view flag bit 3 (docs/rules/roads.md).

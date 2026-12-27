@@ -10,10 +10,14 @@ namespace OpenSettlers.Application.Transport;
 public sealed class RoadPlanner(RuleTables tables, Map map, PlayerBlocks players, int player)
 {
     /// <summary>The road is refused, still open, or reaching a flag and accepted; refused before the castle stands.</summary>
-    public RoadStatus Check(int x, int y, IReadOnlyList<int> directions) =>
+    /// <param name="x">The column of the flag the road starts at.</param>
+    /// <param name="y">The row of that flag.</param>
+    /// <param name="directions">The direction of each step.</param>
+    /// <param name="flagAtEnd">Whether the last step is judged as reaching a flag, for a road whose far flag is not placed yet.</param>
+    public RoadStatus Check(int x, int y, IReadOnlyList<int> directions, bool flagAtEnd = false) =>
         !players.HasCastle(player)
             ? RoadStatus.Refused
-            : RoadBuilding.Walk(tables, map, x, y, directions, keep: false, player: player).Status;
+            : RoadBuilding.Walk(tables, map, x, y, directions, keep: false, player: player, flagAtEnd: flagAtEnd).Status;
 
     /// <summary>The road the directions draw from the flag on the node, with the status of the drawing; no road before the castle stands.</summary>
     public (RoadStatus Status, Road? Road) Plan(int x, int y, IReadOnlyList<int> directions) =>
