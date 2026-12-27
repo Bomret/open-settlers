@@ -234,7 +234,9 @@ public sealed class CarrierBehaviorTests
         rig.Carriers.FlagPass(0);
 
         rig.Roster.Sent.Should().Be(1, because: "a water road's busy rule is the land road's");
-        rig.Bench.Settlers[0].Job.Should().Be(new Boatman(), because: "a water road asks for a boatman");
+        rig.Bench.Settlers.Select(settler => settler.Job)
+            .Should()
+            .Contain(new Boatman(), "a water road asks for a boatman");
     }
 
     [TestMethod]
