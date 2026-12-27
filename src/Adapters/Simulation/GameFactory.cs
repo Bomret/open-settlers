@@ -485,6 +485,20 @@ public static class GameFactory
         return network.Roads.Count > count;
     }
 
+    /// <summary>
+    /// Whether the road rules allow the player's road from the flag at (x, y) to a flag that is not placed yet, so that flag and road come
+    /// together or not at all.
+    /// </summary>
+    internal static bool RoadAllowed(
+        RuleTables tables,
+        Map map,
+        PlayerBlocks players,
+        int player,
+        int x,
+        int y,
+        IReadOnlyList<int> directions
+    ) => new RoadPlanner(tables, map, players, player).Check(x, y, directions, flagAtEnd: true) == RoadStatus.Complete;
+
     // The build task (0x469a7a): its placement sends the player's commands through the game's sink, which exists once the game does, and its road search
     // sends a flag where the road ends at a new one, then the road.
     static ComputerBuildTask BuildTask(
@@ -502,10 +516,8 @@ public static class GameFactory
         // The road search is built at its first placement, as the roads-and-flags task builds its own: the rule tables of a game whose computer
         // player never places may hold no avoidance shapes.
         var roads = new Lazy<ComputerRoads>(() => new ComputerRoads(tables, map, buildings, network, flags));
-        // The road rules judge a road whose far flag is not placed yet, so that flag and road come together or not at all.
         bool Allows(int player, int x, int y, IReadOnlyList<int> directions) =>
-            new RoadPlanner(tables, map, players, player).Check(x, y, directions, flagAtEnd: true)
-            == RoadStatus.Complete;
+            RoadAllowed(tables, map, players, player, x, y, directions);
 
         var placement = new ComputerPlacement(
             players,

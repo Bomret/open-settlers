@@ -81,9 +81,8 @@ public sealed class ComputerRoadCommandsTests
         kinds.Should().Equal(CommandKind.PlaceFlag);
     }
 
-    // The road rules judge the road before its far flag goes out: a water road from the flag at 14,11 over three steps to a node without a flag.
-    [TestMethod]
-    public void ARoadWhoseFarFlagIsNotPlacedYetIsJudgedByTheRoadRules()
+    // A strip of water three steps long east of the flag of player 1, a computer player, at 14,11: the fourth step runs over land.
+    static Game BesideAWaterStrip()
     {
         static string Strip(int row) => Grid('g', (row, new string('g', 14) + "www" + new string('g', 15)));
         var layout = Layout
@@ -92,7 +91,8 @@ public sealed class ComputerRoadCommandsTests
                     terrain: Strip(10),
                     lower: Strip(11),
                     extra: """
-                    "castle": {"x": 10, "y": 10}, "flags": [{"x": 14, "y": 11}],
+                    "castle": {"x": 10, "y": 10, "player": 1, "computer": {"character": 3, "intelligence": 40}},
+                    "flags": [{"x": 14, "y": 11, "player": 1}],
                     """
                 ),
                 "test.jsonc"
@@ -100,10 +100,62 @@ public sealed class ComputerRoadCommandsTests
             .Layout!;
         var game = NewGame(layout);
         layout.Apply(game).Should().BeNull();
-        var planner = new RoadPlanner(game.Tables, game.Map, game.Players, 0);
+
+        return game;
+    }
+
+    // The road rules judge the road before its far flag goes out: a water road from the flag at 14,11 over three steps to a node without a flag.
+    [TestMethod]
+    public void ARoadWhoseFarFlagIsNotPlacedYetIsJudgedByTheRoadRules()
+    {
+        var game = BesideAWaterStrip();
+        var planner = new RoadPlanner(game.Tables, game.Map, game.Players, 1);
 
         planner.Check(14, 11, [0, 0, 0]).Should().Be(RoadStatus.Open);
         planner.Check(14, 11, [0, 0, 0], flagAtEnd: true).Should().Be(RoadStatus.Complete);
-        planner.Check(14, 11, [0, 0, 0, 3], flagAtEnd: true).Should().NotBe(RoadStatus.Complete);
+        planner
+            .Check(14, 11, [0, 0, 0, 0], flagAtEnd: true)
+            .Should()
+            .Be(RoadStatus.Refused, because: "a road with one step beside land and the rest over water is no road");
+    }
+
+    // The judgment and the sink of the game: a road of three water steps gets its end flag, and one that goes on over land gets none.
+    [TestMethod]
+    [DataRow(3, true)]
+    [DataRow(4, false)]
+    public void TheGamePlacesTheEndFlagOnlyWithARoadTheRoadRulesAllow(int steps, bool allowed)
+    {
+        var game = BesideAWaterStrip();
+        var before = (Flags: game.Flags.Count(flag => !flag.IsFree), Roads: game.Network.Roads.Count, game.Digest());
+
+        var built = GameFactory.BuildRoad(
+            game.Network,
+            game.Sink.Send,
+            (player, x, y, directions) =>
+                GameFactory.RoadAllowed(game.Tables, game.Map, game.Players, player, x, y, directions),
+            1,
+            14,
+            11,
+            new RoadPlan
+            {
+                Directions = [.. Enumerable.Repeat(0, steps)],
+                EndX = 14 + steps,
+                EndY = 11,
+                EndsAtNewFlag = true,
+                Score = 3,
+            }
+        );
+
+        built.Should().Be(allowed);
+        var after = (Flags: game.Flags.Count(flag => !flag.IsFree), Roads: game.Network.Roads.Count, game.Digest());
+        if (allowed)
+        {
+            after.Flags.Should().Be(before.Flags + 1);
+            after.Roads.Should().Be(before.Roads + 1);
+        }
+        else
+        {
+            after.Should().Be(before, because: "a refused road places no flag and changes nothing");
+        }
     }
 }
