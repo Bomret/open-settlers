@@ -640,6 +640,14 @@ public sealed class ProgramTablesTests
         Add(ProgramTablesImporter.BoatBuilderWalkAddress, 0x2200);
         Add(ProgramTablesImporter.BoatBuilderCarryingAddress, 0x2240);
         Add(ProgramTablesImporter.BoatBuilderWorkAddress, 0x2280);
+        var boatmanStub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Boatman.Number;
+        Write(
+            boatmanStub,
+            [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.BoatmanHandlerAddress - (boatmanStub + 5))]
+        );
+        Load(ProgramTablesImporter.BoatmanCarriedLoadAddress, ProgramTablesImporter.BoatmanCarriedAddress);
+        Add(ProgramTablesImporter.BoatmanLandAddress, 0x0100);
+        Add(ProgramTablesImporter.BoatmanRowsAddress, 0x0200);
         var toolmakerStub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Toolmaker.Number;
         Write(
             toolmakerStub,
@@ -1048,6 +1056,18 @@ public sealed class ProgramTablesTests
         ((int)ProgramTablesImporter.Import(exe).Figures.Carried[7])
             .Should()
             .Be(0x2a00, because: "the word of good 7 at the address plus 2 * 7");
+    }
+
+    [TestMethod]
+    public void TheBoatmansFigureAddsAreFoundByTheirAddresses()
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.BoatmanCarriedAddress) + 15] = 0x2a);
+
+        var adds = ProgramTablesImporter.Import(exe).Get<BoatmanFigureAdds>(new Boatman());
+
+        ((int)adds.Land).Should().Be(0x0100);
+        ((int)adds.Rows).Should().Be(0x0200);
+        ((int)adds.Carried[7]).Should().Be(0x2a00, because: "the word of good 7 at the address plus 2 * 7");
     }
 
     [TestMethod]
