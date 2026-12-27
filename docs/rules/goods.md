@@ -225,7 +225,7 @@ The port reads the ranks from the routine's instructions in the install's progra
 from source. It checks that every step starts with the load of a constant and that the ranks are 1 to 26 each once; an install
 whose program fails either check is refused with a message naming the transport priority table, so the game never runs with
 every rank 0. `Game` gives the goods 0 and 27 to 31 the rank 0. **Not ported:** the player's panel that reorders the ranks, and
-one table per player (the engine runs one player).
+one table per player: every player of the engine reads the same ranks.
 
 ## The delivery into the castle
 

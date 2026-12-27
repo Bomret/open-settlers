@@ -111,6 +111,5 @@ The nodes round the first building of the mission are given to the party before 
   only through the removal of an occupied military building ([Removal](removal.md#taking-a-military-building-down)).
 - `Territory.Give` gives a node nobody owns to a player and counts it, for the nodes a second party's first building takes. A layout's
   second party creates its knights in `Garrison` and raises `PlayerBlocks`.
-- **Not ported:** the player's other counts of settlers that `0x41f2d2` raises, and the settlers' own cap by owned nodes.
 - **Engine departure:** the digest holds the owned-node counts only where a count differs from the nodes the map holds for the player, because the
   owners are in the digest already.

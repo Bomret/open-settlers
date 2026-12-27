@@ -218,5 +218,5 @@ Departures:
 - The table's slot count from the program's memory (`+0x25c`) is not held.
 - **Inferred:** a try that makes no settler, because the cap bars it or the table is full, makes no knight either, so an owed
   knight stays owed. The decompiled code of `0x428a75` leaves open what the knight test reads after such a try.
-- The player's 27 counts of settlers by kind, its count of knights at `+0x11a`, and the resets
-  of the player's counters at `0xffff0000` are not held.
+- Of the player's 27 counts of settlers by kind, the engine holds only the knights by level (`-0xe` to `-6`, `PlayerBlocks.KnightsAt`).
+  The resets of `+0x112` and `+0x11a` at `0xffff0000` are not held.
