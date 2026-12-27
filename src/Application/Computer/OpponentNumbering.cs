@@ -19,9 +19,6 @@ public sealed class OpponentNumbering(Func<BuildingType, int?> building, Func<st
     /// <summary>The number of the castle among the original's building types, goal 24.</summary>
     const int CastleNumber = 0x18;
 
-    /// <summary>The number of the boat builder among the original's building types.</summary>
-    const int BoatBuilderNumber = 3;
-
     // The good numbers of the original, 1 to 26 (the stock word of the good with the number n is the word n - 1). The boat has no engine name
     // of its own: it is a good only the catalog names.
     static readonly string[] Goods =
@@ -57,11 +54,9 @@ public sealed class OpponentNumbering(Func<BuildingType, int?> building, Func<st
     /// <summary>The numbering of the game: the original's numbers of the engine's stable types and goods.</summary>
     public static OpponentNumbering Original { get; } = new(OriginalBuilding, OriginalGood);
 
-    // The goal of the type, which is its number, the castle's 24, and the boat builder's 3, whose goal names no type.
+    // The goal of the type, which is its number, and the castle's 24.
     static int? OriginalBuilding(BuildingType type) =>
-        type == BuildingType.Castle ? CastleNumber
-        : type == BuildingType.BoatBuilder ? BoatBuilderNumber
-        : BuildGoals.GoalOf(type);
+        type == BuildingType.Castle ? CastleNumber : BuildGoals.GoalOf(type);
 
     static int? OriginalGood(string name) => Array.IndexOf(Goods, name) is >= 0 and var index ? index + 1 : null;
 

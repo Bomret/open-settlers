@@ -18,15 +18,11 @@ public sealed class ComputerPlacementTests
 {
     const string Recording = "computer-placement.txt";
 
-    // The goal of a scenario: the engine has no building type for the boat builder's goal 3, so the placement of that goal builds nothing.
     internal static int GoalOf(EmulatorFixture.Scenario scenario) =>
         int.Parse(scenario.Command.Split(':')[13], CultureInfo.InvariantCulture);
 
     public static IEnumerable<object[]> Cases =>
-        EmulatorFixture
-            .Load(Recording)
-            .Where(scenario => GoalOf(scenario) != 3)
-            .Select(scenario => new object[] { scenario.Name });
+        EmulatorFixture.Load(Recording).Select(scenario => new object[] { scenario.Name });
 
     static int Hex(string word) => int.Parse(word, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 
@@ -82,6 +78,20 @@ public sealed class ComputerPlacementTests
         }
     }
 
+    [TestMethod]
+    public void TheRecordedPlacementOfGoalThreeBuildsABoatBuilder()
+    {
+        var name = EmulatorFixture.Load(Recording).Single(scenario => GoalOf(scenario) == 3).Name;
+
+        var (_, _, _, _, sent) = Replay(name);
+
+        sent.Where(command => command.Kind == CommandKind.PlaceBuilding)
+            .Should()
+            .ContainSingle()
+            .Which.Building.Should()
+            .Be(BuildingType.BoatBuilder);
+    }
+
     // The recorded placement runs against the recorded world, the game answering each command with accept (all applied by default) and each road
     // search by the recording's outcomes.
     internal static (
@@ -90,7 +100,12 @@ public sealed class ComputerPlacementTests
         OpponentFields Fields,
         GoalLists Goals,
         List<Command> Sent
-    ) Replay(string name, Func<Command, bool>? accept = null, bool freeSiteRoads = true)
+    ) Replay(
+        string name,
+        Func<Command, bool>? accept = null,
+        bool freeSiteRoads = true,
+        ContentCatalog? catalog = null
+    )
     {
         var scenario = EmulatorFixture.Load(Recording).Single(candidate => candidate.Name == name);
         var arguments = scenario.Command.Split(':');
@@ -112,7 +127,7 @@ public sealed class ComputerPlacementTests
                 objectCounters: new ObjectCounterTable(Convert.FromHexString(Table(final, "table"))),
                 objectSizes: Convert.FromHexString(Table(final, "sizes"))
             )
-            .WithCatalog(RingSearchesTests.Catalog());
+            .WithCatalog(catalog ?? RingSearchesTests.Catalog());
         var players = new PlayerBlocks(
             new Dictionary<MilitarySetting, int>(),
             new GameStart

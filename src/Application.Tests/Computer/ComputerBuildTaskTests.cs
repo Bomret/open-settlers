@@ -97,9 +97,48 @@ public sealed class ComputerBuildTaskTests
         task.Available(2).Should().BeTrue("a content set with no original codes builds the woodcutter");
         task.Available(4).Should().BeFalse("the catalog holds no stonecutter");
         task.Available(10).Should().BeTrue("the catalog holds a storehouse, which a player's placement builds");
-        task.Available(3).Should().BeFalse("goal 3 has no engine type");
+        task.Available(3).Should().BeFalse("the catalog holds no boat builder");
         task.Available(24).Should().BeTrue();
         task.Available(25).Should().BeTrue();
+    }
+
+    [TestMethod]
+    public void AComputerPlayerCountsItsBoatBuildersAndSitesAsGoalThree()
+    {
+        var (task, _, buildings, _, _) = Task();
+        buildings.Add(new Building(BuildingType.BoatBuilder, 0, 0, 0, constructing: false) { Player = 1 });
+        buildings.Add(new Building(BuildingType.BoatBuilder, 0, 0, 0, constructing: true) { Player = 1 });
+
+        var words = task.WordsOf(1);
+
+        words[2 + (2 * 3)].Should().Be(1, because: "one finished boat builder");
+        words[0x30 + (2 * 3)].Should().Be(1, because: "one boat builder's site");
+    }
+
+    // The words of a player whose largest need is goal 3: a settler without a job and a hammer for the worker, no boat in stock, and the goal's timer high.
+    static void NeedsABoatBuilder(OpponentFields fields)
+    {
+        fields.Waiting[21] = 3;
+        fields.Stock[16] = 1;
+        fields.GoalTimers[2] = ushort.MaxValue;
+    }
+
+    [TestMethod]
+    [DataRow(true, new[] { 3 }, DisplayName = "the set has the boat builder")]
+    [DataRow(false, new int[0], DisplayName = "the set lacks the boat builder")]
+    public void TheTaskPlacesGoalThreeWhereTheSetHasTheBoatBuilder(bool hasBoatBuilder, int[] expected)
+    {
+        var (task, players, _, placed, _) = Task(
+            catalog: CodelessCatalog(
+                hasBoatBuilder ? [BuildingType.Woodcutter, BuildingType.BoatBuilder] : [BuildingType.Woodcutter]
+            )
+        );
+        NeedsABoatBuilder(players.FieldsOf(1)!);
+        players.FieldsOf(1)!.BuildThreshold = 1000;
+
+        task.Run(1);
+
+        placed.Select(entry => entry.Goal).Should().Equal(expected);
     }
 
     [TestMethod]
