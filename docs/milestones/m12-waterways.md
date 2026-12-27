@@ -4,7 +4,7 @@ Goal and done condition: [roadmap, M12](../roadmap.md#m12-waterways). Marks:
 [Leads](AGENTS.md#leads).
 
 The boat chain has four parts: the boat builder (building type 3, job 17), the boat as a good, the water road,
-and the boatman (job 1). The engine ports the boat builder's house and its worker's start.
+and the boatman (job 1). The engine ports the boat builder's house, its worker's start, and his work on a boat.
 
 ## The boat builder
 
