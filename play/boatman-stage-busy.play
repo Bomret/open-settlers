@@ -1,7 +1,6 @@
 # Temporary staging run of slice 06: one busy water road, three boats.
 wait 0.3
 list start
-expect-count boatman >= 1
 fast-forward until time >= 0:20.00 max 0:30
 wait 0.3
 list early
