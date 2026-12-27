@@ -72,6 +72,11 @@
       CopyToOutputDirectory="PreserveNewest"
     />
     <None
+      Include="..\Application.Tests\Jobs\boat-builder-emergency.txt"
+      Link="boat-builder-emergency.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
       Include="..\Application.Tests\Computer\computer-phases.txt"
       Link="computer-phases.txt"
       CopyToOutputDirectory="PreserveNewest"

@@ -355,13 +355,15 @@ public static class RemovalGame
         var bytes = new List<byte>();
         bytes.AddRange(BitConverter.GetBytes((building.Y * 2 * width + building.X) * 4));
         bytes.AddRange([
-            (byte)(BuildingEncoder.TypeIndex(building, TestCatalog.Default) << 2),
+            (byte)(BuildingEncoder.TypeIndex(building, TestCatalog.Default) << 2 | building.Player),
             (byte)BuildingEncoder.Status(building),
         ]);
         bytes.AddRange(BitConverter.GetBytes((ushort)(building.Flag + 1)));
         bytes.AddRange(BitConverter.GetBytes((ushort)BuildingEncoder.Fill(building)));
         bytes.AddRange(BitConverter.GetBytes((ushort)BuildingEncoder.Worker(building)));
-        bytes.AddRange(BitConverter.GetBytes(BuildingEncoder.ProgressWord(building)));
+        // A building that is under attack holds bit 0 of byte 12, which a launch sets (0x44b279).
+        var progress = BuildingEncoder.ProgressWord(building);
+        bytes.AddRange(BitConverter.GetBytes((ushort)(building.UnderAttack ? progress | 1 : progress)));
         if (building.Site is { } site)
         {
             // A building site holds its target height at 14 and the planks and stones it needs at 16 and 17 (0x449a63); taken down it

@@ -61,7 +61,9 @@ timer 0, state `0x19`, and the mode 0. The boatman, job 1, takes state `0x1a` wi
 turn.
 
 A capture takes down roads by the same walk: `0x430c5b` and `0x430985` call `Road_TakeDown` (`0x462e1d`), so its settlers are
-dismissed as here (**confirmed** by the addresses; no recording of a capture holds a water road).
+dismissed as here. **Emulated** with a water road: in the games `capture-carrying` and `capture-waiting` a knight of another
+player captures the guard hut whose flag holds two water roads, and their boatmen take state `0x1a`, come ashore, and walk to the
+castle; the good a boatman carries is counted lost once (`src/Adapters.Tests/Transport/boatman-removals.txt`).
 
 **Emulated:** the games `road-with-log` (a carrier that waits next to the flag, at the pass 785 of the chain game; it goes home
 through the states `0x44`, `0x19`, `0x10`, and 2 with the mode `0xfe`) and `road-waiting` match the settlers' 16 bytes, the flag

@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
+using OpenSettlers.Domain.Settlers;
 using static OpenSettlers.Adapters.Testing.RemovalGame;
 using static OpenSettlers.Testing.EmulatorFixture;
 
@@ -499,6 +500,36 @@ static class RemovalReplay
                             .BeTrue(because: $"{name}: the hut at the flag {node[0]},{node[1]} has its site");
                     }
 
+                    if (click.Kind == 'q')
+                    {
+                        // q@x,y,L: a knight of player 1 stands on the flag as an attacker does, and the building north-west of the
+                        // flag holds no knight. The verb empties the items of the knights it takes out, so no line compares them.
+                        var target = game.Buildings.Single(building =>
+                            !building.IsFree && building.X == node[0] - 1 && building.Y == node[1] - 1
+                        );
+                        foreach (var slot in target.Knights)
+                        {
+                            game.Settlers[slot].Activity = new RawState { StateCode = 0 };
+                            line.Remove($"s{slot}");
+                            settlers.Remove(slot);
+                        }
+
+                        target.Knights.Clear();
+                        target.UnderAttack = true;
+                        var attacker = game.Settlers[game.StandKnight(node[0], node[1], 1)];
+                        attacker.Timer = 0;
+                        attacker.Stamp = 0;
+                        attacker.Activity = new AtEnemyFlag
+                        {
+                            Trip = new Trip
+                            {
+                                Remaining = new Vector(0, 0),
+                                Purpose = new Attacks(),
+                                Memory = 0x34,
+                            },
+                        };
+                    }
+
                     if (click.Kind == 'x')
                     {
                         // x@x,y: the take-down of the castle by the capture's routine (0x4617fd), which no command gives.
@@ -507,7 +538,7 @@ static class RemovalReplay
                         game.TakeCastleDown(0).Should().BeTrue(because: $"{name}: the castle stands");
                     }
 
-                    if (click.Kind is not ('a' or 'd' or 'h' or 'g' or 'x'))
+                    if (click.Kind is not ('a' or 'd' or 'h' or 'g' or 'x' or 'q'))
                     {
                         game.RemovalCommandAt(node[0], node[1])
                             .Should()
@@ -546,7 +577,7 @@ static class RemovalReplay
                     {
                         game.Digest().Should().Be(digest, because: $"{name}: a refused click changes nothing");
                     }
-                    else if (click.Kind is not ('h' or 'x'))
+                    else if (click.Kind is not ('h' or 'x' or 'q'))
                     {
                         game.Digest()
                             .Should()

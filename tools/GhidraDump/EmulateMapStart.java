@@ -154,7 +154,8 @@
 //                            (a distribution setting written as the panels' click does, with O in decimal, 328 for +0x148), and y:x,y,S the
 //                            worker's word (+0xa) of the building on the node x,y set to the settler slot S (a worker written by hand). The sound
 //                            requests of the routines are skipped, and the line says which one was asked (8 flag, 0x4c building,
-//                            2 road, 4 refusal). PUTS (PASS,FLAG,PLACE,GOOD,DEST;...) lay a good on a place of the flag of that slot
+//                            2 road, 4 refusal). q:x,y,L stands a knight of player 1 of the level L on the flag x,y as an attacker of the verb
+//                            capture, so that a capture can meet the flags, roads, and boatmen of this game. PUTS (PASS,FLAG,PLACE,GOOD,DEST;...) lay a good on a place of the flag of that slot
 //                            before that pass, as goods does, with the destination word DEST. SETS (PASS,X,Y,CODE;...) write an object
 //                            code into a node's object byte before that pass, as the SET field of goods does (a field ripe in the farmer's reach). A line per click and per pass lists
 //                            what changed: the map bytes of flags, object, link, and the waiting carrier's mark (record B byte 1,
@@ -5091,6 +5092,15 @@ public class EmulateMapStart extends GhidraScript {
                         seen = now;
                         continue;
                     }
+                    if (kind.equals("q")) {
+                        // q@x,y,L a knight of player 1 of the level L (0 to 4) comes to stand on the flag x,y, in state 0x34 as an
+                        // attacker of the verb capture does, and takes its turns in the passes (docs/rules/military-fight.md, "The capture").
+                        attackerOnFlag(x, y, Integer.parseInt(xy[2]), width, height);
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + " class=0 sound=-1" + difference(seen, now, width, height));
+                        seen = now;
+                        continue;
+                    }
                     if (kind.equals("h")) {
                         // h@x,y,T stands a finished building of the type T north-west of the flag x,y, as HUTS does before the first
                         // pass, but before this pass: a hut on a flag that a road reaches, which the territory lets the road reach.
@@ -5201,6 +5211,32 @@ public class EmulateMapStart extends GhidraScript {
             println("EMU " + label + " pass=" + pass + " phase=" + phase + " clock=" + clock + difference(seen, now, width, height));
             seen = now;
         }
+    }
+
+    /**
+     * The click q of the verb remove: marks player 1 in the game with the counts and settings the second party starts with (secondParty),
+     * without land or buildings, takes the knights out of the building north-west of the flag x,y, as the verb capture does with its
+     * target, marks it as attacked (bit 0 of byte 12, which the launch sets at 0x44b279), and stands a knight of player 1 on that flag in
+     * state 0x34.
+     */
+    private void attackerOnFlag(int x, int y, int level, int width, int height) throws Exception {
+        long player1 = PLAYERS + 0x3000;
+        emu.writeMemory(toAddr(player1 + 2), new byte[] {(byte) (emu.readMemory(toAddr(player1 + 2), 1)[0] | 1)});
+        putWord(player1, 1);
+        putInt(player1 + 0x112, 7);
+        putInt(player1 + 0x116, 0x1d);
+        putInt(player1 - 4, 0x44444444L);
+        // The weight table that the capture (0x4305c8) reads, as the verb capture points the state at it.
+        putInt(STATE + 0xdc, 0x41e615L);
+        int bits = getWord(STATE + 0x30);
+        long layerA = getInt(STATE + MAP_BUFFER);
+        int layerB = getWord(STATE + 0x36);
+        long building = ((((long) (y + height - 1) % height) << bits) + (x + width - 1) % width) * 4;
+        long item = TABLES + 0x20000 + 0x12L * getWord(layerA + layerB + building);
+        trimKnights(item, 0, false);
+        emu.writeMemory(toAddr(item + 0xc), new byte[] {(byte) (emu.readMemory(toAddr(item + 0xc), 1)[0] | 1)});
+        long flag = (((long) y << bits) + x) * 4;
+        putWord(layerA + layerB + flag + 2, newKnight(1, level, flag, 0, 0, 0x34));
     }
 
     /** home:N:SEED:L:cx,cy:FLAGS:ROADS:SLOT[@x,y]:AT:PASSES[:STATE,MODE[:WATCH]]: see the header. */

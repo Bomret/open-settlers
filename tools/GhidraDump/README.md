@@ -280,6 +280,11 @@ python3 -I tools/GhidraDump/emulate.py --game "$SIEDLER_DIR" \
   "remove:1:1234,5678,9ABC:0:15,25:19,26;19,1:16,26,0501;19,26,321212223::99999:1400::600,3,0,7,0#castle=8=1/"
 ```
 
+To capture a building of this game, the click `q@x,y,L` of the verb `remove` takes the knights out of the building north-west of the flag
+x,y and stands a knight of player 1 of the level L (0 to 4) on that flag, as an attacker of the verb `capture` stands. The verb `capture`
+takes no roads, so a capture that meets a water road and its boatman is recorded this way
+(`src/Adapters.Tests/Transport/boatman-removals.txt`, `capture-carrying` and `capture-waiting`).
+
 ### The boat builder
 
 A boat builder (type 3) that a command stands as a finished building holds its flag pointer at `+0xe`, so its handler ranks the flag's

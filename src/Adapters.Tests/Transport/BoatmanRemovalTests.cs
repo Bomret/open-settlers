@@ -9,7 +9,7 @@ using OpenSettlers.Domain.Settlers;
 
 namespace OpenSettlers.Tests.Transport;
 
-// A water road that is taken down, lost, or split against the emulator (boatman-removals.txt, the verb remove of
+// A water road that is taken down, lost, captured, or split against the emulator (boatman-removals.txt, the verb remove of
 // tools/GhidraDump/emulate.py): the boatman's way ashore (states 0x1a and 0x1b), the goods of the road, and a flag put on it.
 [TestClass]
 [TestCategory(Needs.Install)]
@@ -216,90 +216,6 @@ public sealed class BoatmanRemovalTests
                 .Select(word => game.Flags[mill.Flag].RequestOf(word))
                 .Single(request => request.Asks is not null)
                 .Rank;
-
-        void Ticks(int count)
-        {
-            for (var pass = 0; pass < count; pass++)
-            {
-                game.Tick();
-            }
-        }
-    }
-
-    // The game of the scenario lost-carrying, where the boatman of the water road from the guard hut's flag to the sawmill's
-    // carries a gold bar, which counts against the gold of the game once it is lost. In place of the scenario's take-down, a
-    // knight of player 1 captures the hut, which holds no knight. No recording of a capture holds a water road.
-    [TestMethod]
-    public void ACaptureSendsACarryingBoatmanAshoreAndToTheCastle()
-    {
-        var game = GameOf("lost-carrying", out _);
-        var gold = TestCatalog.GoodOf(14);
-        Ticks(700);
-        Apply(CommandKind.PlaceFlag, 19, 4);
-        Ticks(1);
-        RemovalGame.Stand(game, 18, 3, BuildingType.Sawmill).Should().BeTrue();
-        Ticks(1);
-        Apply(CommandKind.BuildRoad, 19, 1, [1, 2, 2, 3]);
-        Ticks(598);
-        var hut = game.Buildings.Single(building => building.Type == BuildingType.GuardHut);
-        // The capture comes about 320 passes after the knight stands on the flag. The bar goes from the sawmill's flag to the
-        // hut's, where the knight stands, so the boatman still holds it then.
-        var attacker = game.StandKnight(19, 1, 1);
-        game.Settlers[attacker].Activity = new AtEnemyFlag
-        {
-            Trip = new Trip
-            {
-                Remaining = new Vector(0, 0),
-                Purpose = new Attacks(),
-                Memory = 0x34,
-            },
-        };
-        game.LayGood(3, 0, gold, destination: 2);
-        for (var pass = 0; pass < 600 && Carrier() is null; pass++)
-        {
-            game.Tick();
-        }
-
-        var boatman = Carrier()!;
-        boatman.Should().NotBeNull(because: "a boatman holds the bar before the capture");
-        var total = game.Map.Resource1Total;
-        for (var pass = 0; pass < 600 && boatman.Activity is not SeeksShore; pass++)
-        {
-            game.Tick();
-        }
-
-        (hut.Player, total - game.Map.Resource1Total)
-            .Should()
-            .Be((1, 1), because: "the bar is lost with the flag's roads, once");
-        WalkingActivity.LoadOf(boatman.Activity).Should().BeNull();
-        game.Map.At(boatman.X, boatman.Y).LakeMark.Should().BeTrue(because: "his road went while he was on the water");
-        for (var pass = 0; pass < 5000 && boatman.Activity is not WaitsInCastle; pass++)
-        {
-            game.Tick();
-        }
-
-        boatman.Activity.Should().BeOfType<WaitsInCastle>(because: "he comes ashore and walks to the castle");
-
-        void Apply(int kind, int x, int y, int[]? directions = null)
-        {
-            game.Enqueue(
-                new Command
-                {
-                    Tick = game.TickCount,
-                    Player = 0,
-                    Kind = kind,
-                    X = x,
-                    Y = y,
-                    Directions = directions,
-                }
-            );
-            game.ApplyCommands();
-        }
-
-        Settler? Carrier() =>
-            game.Settlers.SingleOrDefault(settler =>
-                settler.Job is Boatman && WalkingActivity.LoadOf(settler.Activity)?.Good == gold
-            );
 
         void Ticks(int count)
         {

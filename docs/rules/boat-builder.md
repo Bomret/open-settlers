@@ -89,7 +89,8 @@ building's are ([Construction](construction.md)).
   set in the content format grows its boat's good image ([Content format](../content-format.md)).
 - A layout stands a finished boat builder with its worker, taken from the castle as a request takes him ([Layouts](layouts.md)).
 - The tests replay the original's runs: `src/Adapters.Tests/Jobs/boat-builder-walks.txt` (the work, the rank, the flag, and the
-  storages), `src/Adapters.Tests/Buildings/boat-builder-removals.txt`, `src/Adapters.Tests/Buildings/construction-boat-builder.txt`, the
+  storages), `src/Application.Tests/Jobs/boat-builder-emergency.txt` (the rank under the plank shortage),
+  `src/Adapters.Tests/Buildings/boat-builder-removals.txt`, `src/Adapters.Tests/Buildings/construction-boat-builder.txt`, the
   `boat-builder` scenarios of `src/Adapters.Tests/Storage/settler-searches.txt`, and the draws in `src/Import.HistoryEdition.Tests/`
   (`boat-draws.txt` for the boat). `play/boat-builder-boat.play` shows the work on both sets.
 - **Not ported:** the sound.

@@ -130,7 +130,7 @@ is on (byte `+5` of a flag item).
 
 **Status:** confirmed (`0x46385b`, `0x4350f8`, `0x4349a0`), **emulated** (`src/Adapters.Tests/Transport/boatman-removals.txt`)
 for the remove click, a lost node, and a fallen castle, with the boatman on his way, rowing empty, rowing with a good,
-waiting, and handing over.
+waiting, and handing over, and for a capture, with the boatman rowing with a good and without one.
 
 A road goes by the remove click, a lost node, a capture, or a fallen castle
 ([Removal](removal.md#taking-a-road-down)). A boatman who walks to it (state 2) takes state `0x19` as a carrier does. A boatman
@@ -159,7 +159,7 @@ The scenario itself ends where his vector is used up. The engine gives him state
 where the node it leads to has the lake mark and is free. He searches or draws once more and so comes to land. **Inferred:** a
 lake wider than the 32 nodes a draw covers, in every direction from him, would keep him on it.
 
-A capture dismisses through the same walk, so it does the same to him (**confirmed** by address). In the engine the state
+A capture dismisses through the same walk, so it does the same to him (**confirmed**, **emulated**). In the engine the state
 `0x1a` is `SeeksShore` (`WalkHomeBehavior`) and the state `0x1b` is `RowsToShore` (`HutWork`).
 
 ## The carrier's walk
