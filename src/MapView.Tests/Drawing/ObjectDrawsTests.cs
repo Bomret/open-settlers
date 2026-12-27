@@ -224,8 +224,11 @@ public sealed class ObjectDrawsTests
         watch.Changed(game).Should().BeFalse(because: "nothing drawn changed");
         game.Tick();
         castle.BoatProgress = 1;
+        var digest = game.Digest();
 
         watch.Changed(game).Should().BeTrue();
+        ObjectDraws.Of(game.Map, buildings: game.Buildings).Should().NotBeEmpty();
+        game.Digest().Should().Be(digest, because: "drawing reads the game and writes nothing (INV-0016)");
     }
 
     // Player 1 places its castle first (building slot 0), then player 0 places its own at the first node the placement accepts.
