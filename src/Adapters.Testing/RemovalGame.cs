@@ -26,7 +26,8 @@ public static class RemovalGame
         bool handsOutGoods = false,
         ConverterParity? converter = null,
         GameStart? setup = null,
-        bool settlerDummy = false
+        bool settlerDummy = false,
+        string? terrain = null
     )
     {
         var game = GameFactory.Create(
@@ -71,6 +72,20 @@ public static class RemovalGame
         // change: each is applied at once.
         game.ApplyCommands();
         converter?.TakeUp(game);
+        // The scenario setting tr=X0,Y0,X1,Y1,VALUE;...: terrain written after the castle and before the flags and the roads.
+        foreach (var rectangle in Points(terrain ?? ""))
+        {
+            for (var y = rectangle[1]; y <= rectangle[3]; y++)
+            {
+                for (var x = rectangle[0]; x <= rectangle[2]; x++)
+                {
+                    ref var node = ref game.Map.At(x, y);
+                    node.Upper = new Terrain { Code = rectangle[4] >> 4 };
+                    node.Lower = new Terrain { Code = rectangle[4] & 15 };
+                }
+            }
+        }
+
         foreach (var flag in Points(parts[5]))
         {
             game.Enqueue(
