@@ -810,7 +810,7 @@ public class PlayRunWrapperTests
         var (status, stdout, _) = Run(Repro, new Dictionary<string, string?> { ["FAKE_HIDDEN_DRAWN"] = "1" });
 
         status.Should().Be(5, because: stdout);
-        stdout.Should().Contain("repro: the window was never hidden");
+        stdout.Should().Contain("repro: the window was never hidden").And.Contain("unlock the screen");
         stdout.Contains("repro: match").Should().BeFalse();
         LogLines.Single().Split('\t')[11..].Should().Equal(["exit=5", "repro-never-hidden"]);
     }
