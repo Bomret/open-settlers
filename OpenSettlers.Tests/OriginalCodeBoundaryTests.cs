@@ -84,11 +84,6 @@ public sealed class OriginalCodeBoundaryTests
             "UnportedJob declares, validates, and hashes its own raw field, the one thing it holds"
         ),
         new(
-            @"^src/Domain/Jobs/UnportedJob\.cs$",
-            @"^public override bool ArrivesHomeGenerically => !\(Raw is 14 or 20 or >= 22\);$",
-            "a stand-in for a job with no catalog entry and no stable name, where the number is all there is to go by; it pins the table at 0x437dfb and retires when the job is ported (INV-0014, Statement)"
-        ),
-        new(
             @"^src/Domain/World/Terrain\.cs$",
             @"^public static Terrain Higher\(Terrain a, Terrain b\) => a\.Code >= b\.Code \? a : b;$",
             "a terrain code is no original code of the catalog"
@@ -428,17 +423,14 @@ public sealed class OriginalCodeBoundaryTests
     }
 
     [TestMethod]
-    public void ABareJobNumberIsReportedAnywhereAndTheUnportedJobRuleIsTheOneAllowedException()
+    public void ABareJobNumberIsReportedInTheUnportedJobsFileToo()
     {
         const string Source =
             "class U\n{\n    public override bool ArrivesHomeGenerically => !(Raw is 14 or 20 or >= 22);\n}";
 
-        var (inPlace, used) = Classify(Violations("src/Domain/Jobs/UnportedJob.cs", Source), AllowList);
-        var (elsewhere, _) = Classify(Violations("src/Domain/Jobs/Planted.cs", Source), AllowList);
+        var (violations, _) = Classify(Violations("src/Domain/Jobs/UnportedJob.cs", Source), AllowList);
 
-        inPlace.Should().BeEmpty();
-        used.Should().HaveCount(1);
-        elsewhere.Should().Equal(["src/Domain/Jobs/Planted.cs:3: job number read"]);
+        violations.Should().Equal(["src/Domain/Jobs/UnportedJob.cs:3: job number read"]);
     }
 
     [TestMethod]
