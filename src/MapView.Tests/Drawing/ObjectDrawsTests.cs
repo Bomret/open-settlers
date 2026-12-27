@@ -210,6 +210,24 @@ public sealed class ObjectDrawsTests
         moves.Should().BeGreaterThan(1);
     }
 
+    // A stroke raises the progress of a boat with no object changing, so the watch reads it: here a tick runs and the progress moves alone.
+    [TestMethod]
+    public void TheObjectLayerWatchReportsTheGrowthOfABoat()
+    {
+        var (_, game) = CastleWorld();
+        var castle = game.Buildings[0];
+        var watch = new ObjectLayerWatch();
+        game.Tick();
+        watch.Changed(game);
+
+        game.Tick();
+        watch.Changed(game).Should().BeFalse(because: "nothing drawn changed");
+        game.Tick();
+        castle.BoatProgress = 1;
+
+        watch.Changed(game).Should().BeTrue();
+    }
+
     // Player 1 places its castle first (building slot 0), then player 0 places its own at the first node the placement accepts.
     static (Map Map, Game Game) TwoCastleWorld()
     {
@@ -1014,6 +1032,43 @@ public sealed class ObjectDrawsTests
                     Phase = 1,
                 },
             ]);
+    }
+
+    // The stub 0x44e64b draws the boat from byte 9 of a finished boat builder alone, 10 pixels left of and 5 below where it draws the house
+    // (the emulator verb draw, boat-draws.txt).
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(4)]
+    [DataRow(7)]
+    public void ABoatBuilderShowsItsGrowingBoatRightAfterTheHouseAndDrawingKeepsItsProgress(int progress)
+    {
+        var building = new Building(BuildingType.BoatBuilder, 16, 2, 1) { BoatProgress = progress };
+        var (x, y) = Camera.NodePosition(16, 2);
+        y -= MadeMap().At(16, 2).Height * TerrainTriangles.HeightStep;
+
+        var draws = ObjectDraws.Of(MadeMap(), buildings: [building]);
+        var house = draws.FindIndex(draw => draw is BuildingDraw);
+
+        draws[house + 1]
+            .Should()
+            .Be(
+                new BoatDraw
+                {
+                    Row = 2,
+                    X = x - 10,
+                    Y = y + 5,
+                    Progress = progress,
+                }
+            );
+        building.BoatProgress.Should().Be(progress);
+    }
+
+    [TestMethod]
+    public void ABoatBuilderWithoutProgressShowsNoBoat()
+    {
+        var building = new Building(BuildingType.BoatBuilder, 16, 2, 1);
+
+        ObjectDraws.Of(MadeMap(), buildings: [building]).OfType<BoatDraw>().Should().BeEmpty();
     }
 
     // The cross an attackable building shows (INV-0016: judged from the building's own state): another player's finished, occupied military
