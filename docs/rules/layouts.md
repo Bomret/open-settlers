@@ -259,12 +259,12 @@ mission start writes (occupation 4 on every line), so its building wants its ful
 
 ## Not supported
 
-Some settlers have no entry state here. These are every other state of a settler and every other job: mid-walk, mid-cut, and in a building other than the woodcutter's hut, the stonecutter's, the forester's, the fisher's, the farm, or the butcher's shop, and a woodcutter, a stonecutter, a forester, a fisher, a farmer, or a butcher apart from his finished-building entry. The file reader refuses the entry.
+Some settlers have no entry state here. These are every other state of a settler and every other job: mid-walk, mid-cut, and in a building other than the woodcutter's hut, the stonecutter's, the forester's, the mill, the fisher's, the farm, the butcher's shop, the bakery, the pig farm, or the boat builder's, and a woodcutter, a stonecutter, a forester, a miller, a fisher, a farmer, a butcher, a baker, a pig farmer, or a boat builder apart from his finished-building entry. The file reader refuses the entry.
 
 ## In the engine
 
 `LayoutEntryReader.cs` reads the castle entry's `computer` key into `Layout.Setup` (`PlayerSetup.Computer`), which the game start carries to `PlayerBlocks`. `LayoutEntryReader.cs` reads the `buildings`, `settlers`, and `goods` keys. It reads the castle entry's `stock` and `settlers` too. They travel on the castle's command (`Command.Stock` and `Command.Settlers`) to `PlaceCastleHandler` and `CastleRoster.CreateCastleSettlers`. `Game.PlaceFinishedBuilding` stands the finished building
-(`BuildingPlacement.PlaceFinished`). For a building of a job whose rules module declares `CanStandInHut` (a woodcutter, a stonecutter, a forester, a miller, a fisher, a farmer, a butcher, a baker, or a pig farmer; `WalkBehavior.StandsWorker`) the entry then calls `WalkBehavior.StandWorkerInHut` (`Game.Walks`), the entry state of
+(`BuildingPlacement.PlaceFinished`). For a building of a job whose rules module declares `CanStandInHut` (a woodcutter, a stonecutter, a forester, a miller, a fisher, a farmer, a butcher, a baker, a pig farmer, or a boat builder; `WalkBehavior.StandsWorker`) the entry then calls `WalkBehavior.StandWorkerInHut` (`Game.Walks`), the entry state of
 the settler in his hut.
 `CarrierBehavior.PlaceCarrierOnRoad` (the carrier and the boatman) and `GoodsTransport.PlaceGood` are the road's settler's and the good's. A settler for a road that the layout has not built before it fails the
 load with the entry named. A good on a flag that does not stand fails it the same way.

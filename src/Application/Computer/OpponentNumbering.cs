@@ -19,8 +19,7 @@ public sealed class OpponentNumbering(Func<BuildingType, int?> building, Func<st
     /// <summary>The number of the castle among the original's building types, goal 24.</summary>
     const int CastleNumber = 0x18;
 
-    // The good numbers of the original, 1 to 26 (the stock word of the good with the number n is the word n - 1). The boat has no engine name
-    // of its own: it is a good only the catalog names.
+    // The good numbers of the original, 1 to 26 (the stock word of the good with the number n is the word n - 1).
     static readonly string[] Goods =
     [
         Good.Fish.Name,
@@ -31,7 +30,7 @@ public sealed class OpponentNumbering(Func<BuildingType, int?> building, Func<st
         Good.Bread.Name,
         Good.Log.Name,
         Good.Plank.Name,
-        "boat",
+        Good.Boat.Name,
         Good.Stone.Name,
         Good.IronOre.Name,
         Good.Iron.Name,
