@@ -64,7 +64,8 @@ key, for example these:
 - `TerrainKey`: `terrain/<code>/<upper|lower>`;
 - `RoadKey`: a road strip by direction and height difference;
 - `ObjectKey`: `object/<code>`;
-- `GoodKey`: `good/<stable name>`;
+- `GoodKey`: `good/<stable name>`. The boat that grows beside a boat builder's house is the image of `good/boat`, shown from
+  its bottom by one eighth of its height for each step of its progress;
 - `SettlerKey`: `settler/<job>/<kind>`;
 - `FlameKey`, `MarkerKey`, and `MarkKey`: flames, build markers, and enemy marks.
 
