@@ -56,6 +56,9 @@ does not go next to another flag, or on a tree or a stone. A flag on a node of a
 that meet at the new flag. The carrier of the old road keeps one half, and the other half waits for a carrier
 to come from a storage.
 
+A node of a water road takes a flag only at the shore. A node with water all around takes none. The flag splits the water
+road into two water roads. The boatman stays with one half, and the other half asks for a boatman of its own.
+
 ### Road
 
 A road goes from a flag to a flag, one node per click.
@@ -79,6 +82,48 @@ the new road at the flag.
 
 Escape, a right click, a click on the Road button, another button, or a new map drops a road that is not finished.
 Nothing of it is left on the map. Escape also turns the Road button off.
+
+### Water roads
+
+The Road button also draws a water road. Click a flag at a shore, then one node per step over the water, then a flag at a
+shore. Every step of a water road has water on both sides. A road that runs partly over land and partly over water is
+refused. Only a boatman walks and rows a water road, and only goods travel over it. Settlers reach the far shore by land.
+
+A water road needs a boatman, and a boatman needs a boat ([The boatman](rules/carriers.md#the-boatman)). The road asks for
+him as a land road asks for a carrier. A boatman who waits in a storage comes first. Otherwise a storage that holds a boat
+and a settler without a job makes him one, and it holds one boat less. A water road stays without a boatman while one of
+these is true:
+
+- No road on land leads from either of its two flags to a storage.
+- No storage that the search reaches has a waiting boatman.
+- No such storage holds both a boat and a settler without a job. A boat in one storage and the settler in another do not count.
+
+The road asks again from time to time. The game runs on, and goods take another way or wait.
+
+When a water road is taken down, its boatman rows to the shore, walks to a storage, and waits there as a boatman. The boat
+does not return to the stock. His next water road takes no boat.
+
+#### From a new game to a water road
+
+1. Start the game view. Enter the seed `1554513368166385` in the seed field and press Enter. Keep the size `1: 32 x 32`.
+   A lake lies at the left edge of the view. The view wraps, so its other part shows at the right edge.
+2. With no button on, place the castle on the meadow north of that lake, with its flag six rows above the north shore. In
+   the view the new game opens with, that site is near the left edge, about a third of the way down. Drag the map so that
+   the castle is near the middle.
+3. Press Boat builder and click the fourth node left of the castle. Press Road, click the castle's flag, then the four
+   nodes to its left, up to the boat builder's flag.
+4. Press Settings, scroll the list down to `boat-builder-planks`, and press its "+" button twice. Press Settings again to
+   close the list.
+5. Press Flag. Put a flag on the north shore, six rows down and left of the castle's flag. Put a second flag on the shore,
+   three nodes to the right of the first.
+6. Press Road. Click the castle's flag, then each node on the way down and left, up to the first shore flag.
+7. Click the first shore flag, then the two nodes over the water to its right, then the second shore flag. This road is the
+   water road.
+8. Press Speed to make the game run faster, and wait until the boat builder's house stands and it has made a boat. The
+   boat goes to the castle. A boatman then comes out of the castle, walks to the shore, and takes his boat onto the water
+   road. While no water road asks for a boatman, the boats stay in stock, and the castle's panel lists them.
+
+Build help shows where a flag fits, on the shore too.
 
 ### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, the mining buttons, and Boat builder
 
@@ -109,13 +154,16 @@ A finished mine, smelter, toolmaker, or weaponsmith asks your storages for its w
 A finished storehouse asks your storages for a carrier, who becomes its keeper ([Storehouse](rules/storehouse.md#the-keeper)).
 A finished boat builder asks your storages for a boat builder, else makes one of a settler without a job with a hammer
 ([The boat builder](rules/boat-builder.md)).
+It then asks for planks and makes one boat of each, which travels to your storages. At the start of a game its planks rank
+too low for a storage to send one: raise `boat-builder-planks` in the Settings list by two steps.
 A miner eats the food the mine is sent and digs its deposit ([Mining](rules/mining.md)). The smelter workers make iron or gold from coal and ore
 ([Smelting](rules/smelting.md)). The toolmaker makes a tool from a plank and iron ([Toolmaking](rules/toolmaking.md)). The weaponsmith makes swords and shields from coal and iron
 ([Weaponsmithing](rules/weaponsmithing.md)).
 
 ### Remove
 
-A click takes down what stands on the node: a flag, a building, or the road through the node. The castle and its
+A click takes down what stands on the node: a flag, a building, or the road through the node. A flag with a water road
+cannot be taken down. Take the water road down with a click on one of its nodes. The castle and its
 flag cannot be taken down. A building or a building site that is taken down burns: it stays drawn with flames over it until
 the burn frees its node.
 

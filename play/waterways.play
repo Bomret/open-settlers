@@ -1,0 +1,139 @@
+# A game with waterways on layouts/waterways.jsonc, played through the game view's controls (docs/rules/boat-builder.md and docs/rules/carriers.md,
+# "The boatman"). The computer player lays a water road of its own first, and its boatman carries a log. Then a person builds a boat builder with its
+# button, raises its planks in the Settings list, and draws a water road with the Road button: the castle's two boats of the boat builder give one
+# to a boatman, who carries grain over the lake to the mill. A second water road with no road on land at either end gets no boatman, although a
+# boat waits. A flag on a shore node splits the first water road, and the half that has a land road asks for the second boat. The other half is
+# then taken down under its boatman, who rows to the shore and walks into the castle. The digest of two runs is checked with --repro:
+#   sh tools/play-run.sh waterways --layout layouts/waterways.jsonc --content "$SIEDLER_DIR" --fps 10 --repro
+# play/waterways-basic.play is the same play on the basic set.
+wait 0.3
+
+# The computer player's water road, of player 1.
+fast-forward boatman carrying max 2000
+wait 0.3
+name theirs 17 7 boatman
+expect theirs.player = 1
+expect theirs.carrying = log
+shot opponent 18 8 5 2
+
+# The boat builder and its road, then its planks' rank in the Settings list: the start rank is below what a storage serves.
+button Boat builder
+click-tile 12 8
+button Boat builder
+# The road ends on the site's flag, which stands from the next tick on. A road drawn before it would be dropped with no message.
+wait 0.3
+button Road
+click-tile 11 11
+click-tile 12 11
+click-tile 12 10
+click-tile 13 10
+click-tile 13 9
+button Road
+wait 0.3
+expect-count boat-builder = 1
+name hut 12 8 boat-builder
+expect hut.constructing = true
+button Settings
+press-setting boat-builder-planks +
+press-setting boat-builder-planks +
+wait 1
+button Settings
+
+# Three planks build the house and the other two become two boats.
+fast-forward until stock:boat >= 2 max 60000
+wait 0.3
+name home 10 10 castle
+expect hut.constructing = false
+expect planks = 0
+expect home.stock:boat = 2
+shot boats 11 9 4 2
+
+# The water road of player 0, over the nodes of the lake to the far shore. It asks for a boatman, who takes one boat.
+button Road
+click-tile 8 9
+click-tile 7 9
+click-tile 7 8
+click-tile 7 7
+click-tile 7 6
+click-tile 8 6
+click-tile 7 5
+click-tile 6 5
+click-tile 6 6
+click-tile 6 7
+click-tile 5 7
+button Road
+wait 0.3
+expect-at 7 7 road
+fast-forward until count boatman = 2 max 4000
+wait 0.3
+expect stock:boat = 1
+
+# The boatman carries grain to the mill's side; it then waits at the far shore's flag.
+fast-forward until ticks >= 8150 max 60000
+wait 0.3
+name rower 6 5 boatman
+expect rower.player = 0
+expect rower.carrying = grain
+list carried
+shot carried 7 7 5 2
+fast-forward until ticks >= 8300 max 60000
+wait 0.3
+name far 5 7 flag
+expect far.goods = grain
+# The game ticks no more after a fast-forward until the next shot: without this one the clicks below would change nothing.
+shot far 5 7 2 4
+
+# A water road whose two flags have no road on land: it stays without a boatman, although a boat waits in the castle.
+button Flag
+click-tile 5 4
+click-tile 8 4
+button Flag
+wait 0.3
+button Road
+click-tile 5 4
+click-tile 6 4
+click-tile 7 4
+click-tile 8 4
+button Road
+wait 0.3
+expect-at 6 4 road
+fast-forward until ticks >= 11500 max 60000
+wait 0.3
+expect stock:boat = 1
+expect-count boatman = 2
+expect stock:flour >= 10
+list unserved
+shot unserved 8 7 6 2
+
+# A flag on a shore node splits the water road. The half with a road on land gets a boatman of its own for the second boat.
+button Flag
+click-tile 8 6
+button Flag
+wait 0.3
+expect-at 8 6 flag
+fast-forward until count boatman = 3 max 4000
+wait 0.3
+expect stock:boat = 0
+fast-forward until ticks >= 13000 max 60000
+wait 0.3
+list split
+shot split 7 7 5 2
+
+# The half from the castle's shore goes. Its boatman looks for the shore, rows there, and walks into the castle, and no boat returns to the stock.
+name ashore 7 8 boatman
+button Remove
+click-tile 7 8
+button Remove
+wait 0.3
+expect-event ashore dismiss
+list removed
+shot removed 7 7 5 2
+fast-forward until ticks >= 14500 max 60000
+wait 0.3
+expect ashore.state = 0x01
+expect ashore.x = 10
+expect ashore.y = 10
+expect-at 10 10 boatman
+shot ashore 7 7 5 2
+expect stock:boat = 0
+dump end
