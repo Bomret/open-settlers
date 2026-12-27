@@ -1,6 +1,7 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
+using OpenSettlers.Testing;
 
 namespace OpenSettlers.Tests.Buildings;
 
@@ -93,5 +94,65 @@ public sealed class BoatBuilderTests
         ConstructionWorld.Run(game, 100);
 
         ConstructionWorld.OfJob(game, Worker).Should().HaveCount(1);
+    }
+
+    [TestMethod]
+    public void ALayoutStandsAFinishedBoatBuilderWithItsWorker()
+    {
+        var game = Applied("boat-builder", 13, 10, out var refusal);
+
+        refusal.Should().BeNull();
+        game.Buildings[1].Type.Should().Be(BuildingType.BoatBuilder);
+        game.Buildings[1].WorkerInside.Should().BeTrue();
+        var worker = game.Settlers[game.Buildings[1].Worker!.Value];
+        worker.Job.Should().Be(Worker);
+        (((int, int))((worker.X, worker.Y))).Should().Be((13, 10));
+    }
+
+    [TestMethod]
+    public void ALayoutsBoatBuilderOnATakenNodeIsRefusedNamingTheEntryWithNoBuilding()
+    {
+        var game = Applied("boat-builder", 10, 10, out var refusal);
+
+        refusal.Should().StartWith("test.jsonc: buildings[0]: ");
+        game.Buildings.Should().HaveCount(1);
+        ConstructionWorld.OfJob(game, Worker).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void ALayoutsBoatBuilderIsRefusedByASetWithoutTheType()
+    {
+        var tables = ConstructionTables.Tables();
+        var without = new ContentCatalog(
+            tables.Catalog.Goods,
+            tables.Catalog.Buildings.Where(entry => entry.Name != BuildingType.BoatBuilder.Name),
+            tables.Catalog.Jobs
+        );
+
+        var game = Applied("boat-builder", 13, 10, out var refusal, tables.WithCatalog(without));
+
+        refusal.Should().StartWith("test.jsonc: buildings[0]: the building type").And.Contain("boat-builder");
+        refusal.Should().Contain("is no stable name");
+        game.Buildings.Should().HaveCount(1);
+    }
+
+    static Game Applied(string type, int x, int y, out string? refusal, RuleTables? tables = null)
+    {
+        var read = Layout.Read(
+            LayoutText.Text(
+                extra: "\n\"castle\": {\"x\": 10, \"y\": 10, \"stock\": {\""
+                    + Tool.Name
+                    + "\": 1}},\n\"flags\": [{\"x\": 14, \"y\": 11}],\n"
+                    + "\"roads\": [{\"x\": 11, \"y\": 11, \"directions\": [0, 0, 0]}],\n"
+                    + $"\"buildings\": [{{\"type\": \"{type}\", \"x\": {x}, \"y\": {y}}}],"
+            ),
+            "test.jsonc"
+        );
+        read.Problems.Should().BeEmpty();
+        var layout = read.Layout!;
+        var game = GameFactory.Create(tables ?? ConstructionTables.Tables(), layout.BuildMap(), setup: layout.Setup);
+        refusal = layout.Apply(game);
+
+        return game;
     }
 }
