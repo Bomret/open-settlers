@@ -1,0 +1,40 @@
+# A storehouse that refuses settlers still gives one to a request (docs/rules/storehouse.md, "The searches"), on the basic content set, with no install: the
+# game of layouts/storehouse-game.jsonc. A person builds a storehouse at 6,10, and settlers the supply makes wait in it. With its settlers switch set to refuse,
+# a flag set on the road to the castle splits it, and the half at the storehouse's flag takes its carrier from the storehouse. Run it with no install:
+#   sh tools/play-run.sh basic-storehouse-refuses-settlers --layout layouts/storehouse-game.jsonc --content content/basic --fps 10
+wait 0.3
+fast-forward until ticks >= 3000 max 20000
+wait 0.3
+button Storehouse
+click-tile 6 10
+button Storehouse
+fast-forward until ticks >= 3010 max 20000
+wait 0.3
+button Road
+click-tile 11 11
+click-tile 10 11
+click-tile 9 11
+click-tile 8 11
+click-tile 7 11
+button Road
+fast-forward until ticks >= 15000 max 40000
+wait 0.3
+name store 6 10 storehouse
+expect store.constructing = false
+expect store.waiting >= 1
+# The castle's settlers switch set to empty out sends its two waiting carriers to the storehouse, which then holds them.
+set-switch 10 10 settlers empty-out
+fast-forward until ticks >= 17000 max 40000
+set-switch 6 10 settlers refuse
+wait 0.3
+list before
+expect store.waiting = 69
+button Flag
+click-tile 9 11
+button Flag
+fast-forward until ticks >= 17600 max 40000
+wait 0.3
+list after
+expect store.waiting = 68
+expect-count carrier >= 1
+shot refusing 6 10 6 4
