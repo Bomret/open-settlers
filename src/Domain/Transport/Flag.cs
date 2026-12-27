@@ -33,7 +33,7 @@ public sealed class Flag(int x, int y, int player = 0)
 
     /// <summary>
     /// Whether the flag is a storage's: its keeper marked it with the class bytes <c>+0x42</c> and <c>+0x44</c> (bit 6 of <c>+0x42</c>, which the
-    /// computer player reads; <c>docs/rules/storehouse.md</c>, "The keeper"). Setting it writes both marks as the keeper's start and the castle's
+    /// requests of the settlers (<c>0x42be63</c>, <c>0x42b455</c>) and the computer player read; <c>docs/rules/storehouse.md</c>, "The keeper"). Setting it writes both marks as the keeper's start and the castle's
     /// placement do (<c>0xc0</c> and <c>0x80</c>): the flag accepts goods and settlers. Clearing it clears them (the take-down, <c>0x4617fd</c>).
     /// Setting it where it is set already changes nothing, so a storage's refusing switch stays.
     /// </summary>
@@ -60,8 +60,9 @@ public sealed class Flag(int x, int y, int player = 0)
     public bool AcceptsGoods { get; set; }
 
     /// <summary>
-    /// Whether the storage's flag takes settlers (bit 7 of the flag's byte <c>+0x42</c>): the requests of the settlers and the walk home find the
-    /// flag of a storage that has it (<c>0x42be63</c>, <c>0x42b455</c>, <c>0x45d09b</c>). The storage's settlers switch clears it.
+    /// Whether the storage's flag takes settlers (bit 7 of the flag's byte <c>+0x42</c>): the walk home picks the flag of a storage that has it
+    /// (<c>0x45d09b</c>). The storage's settlers switch clears it. The requests of the settlers do not read it: they find a storage by
+    /// <see cref="IsStorage"/>.
     /// </summary>
     public bool AcceptsSettlers { get; set; }
 

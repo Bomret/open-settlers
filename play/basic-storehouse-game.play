@@ -11,6 +11,9 @@
 # reach the flags and the buildings, with the turns and the generator's draws that follow them.
 # Re-pinned for the empty-out through the slots (docs/rules/storehouse.md, "The switches"): the castle takes a good out of its stock only while a slot is free, and the
 # keeper carries it out. Moved parts: the stock and the slots of the emptying castle, and the ticks at which its goods reach the flags.
+# Re-pinned for the emptied settler's step out (docs/rules/storehouse.md, "The switches"): an emptied settler leaves a free door in the turn the storage sends
+# him out. Moved parts: the ticks at which the emptying storehouse's settlers leave, with their bytes, and the generator's draws that follow them, the fights'
+# included. The person attacks at tick 26400, a tick from which the two knights win under both content sets.
 wait 0.3
 fast-forward until ticks >= 3000 max 20000
 wait 0.3
@@ -91,7 +94,7 @@ set-setting third-line-kept 0
 wait 0.3
 set-setting front-line-kept 0
 wait 0.3
-fast-forward until ticks >= 26100 max 40000
+fast-forward until ticks >= 26400 max 40000
 wait 0.5
 name tower 16 12 watchtower
 expect tower.knights = 3
@@ -100,7 +103,7 @@ expect target.attackable >= 1
 expect-count castle = 2
 button Attack
 click-tile 24 12
-fast-forward until ticks >= 26130 max 40000
+fast-forward until ticks >= 26430 max 40000
 wait 0.3
 expect target.under-attack = true
 expect-event target attack-launched
@@ -120,5 +123,5 @@ wait 0.3
 expect-count storehouse = 0
 expect-count castle = 1
 # The digest of the game after the storehouse's build, its switches, its take-down, the castle's capture, and the loss of the second party's storehouse with its land.
-expect digest = f337c927c5cfaf11
+expect digest = d8a7b2299640bbe2
 dump end
