@@ -70,7 +70,12 @@ public sealed class BoatBuilderTests
         worker.Activity.IsDrawn.Should().BeFalse(because: "he waits inside");
         var request = game.Flags[game.Buildings[1].Flag].RequestOf(RequestWord.First);
         request.Asks.Should().Be(ConstructionTables.PlankClass);
-        request.Rank.Should().Be(0, because: "the rank of the request for planks is not ported");
+        request
+            .Rank.Should()
+            .Be(
+                game.SettingsOf(0).Rank(DistributionSetting.BoatBuilderPlanks),
+                because: "an empty house asks with the player's start rank"
+            );
     }
 
     [TestMethod]

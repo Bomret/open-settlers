@@ -41,10 +41,12 @@ public sealed class ObjectLayerWatch
             }
         }
 
-        // A site and the castle under construction are drawn by their progress word (SiteStages, ObjectDraws), which the builder's
-        // blows and the castle's first settler move with no object changing. A building that stands leaves the hash.
+        // The boat beside a boat builder's house is drawn by its progress, which the strokes move with no object changing. A site
+        // and the castle under construction are drawn by their progress word (SiteStages, ObjectDraws), which the builder's blows and
+        // the castle's first settler move with no object changing. The progress word of a building that stands leaves the hash.
         foreach (var building in game.Buildings)
         {
+            hash = Fnv1a.Add(hash, (ulong)building.BoatProgress);
             if (building.Constructing)
             {
                 hash = Fnv1a.Add(hash, building.Progress);

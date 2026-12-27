@@ -70,6 +70,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "storehouse-supply.txt",
         "storehouse-takedowns.txt",
         "toolmaker-removals.txt",
+        "boat-builder-removals.txt",
         "weaponsmith-removals.txt",
         "worker-tools.txt",
     ];

@@ -1,7 +1,7 @@
 # Expected values for the boat builder's site and for the finished building's request for its worker (docs/rules/boat-builder.md),
 # captured from the original program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb construct, in the form of
 # construction-builder.txt (see its header for the checkpoint lines). The click w@330,0 sets the player word of the boat builder's
-# planks to 0, so the handler's rank of the request for planks, which the engine does not port, is 0 in the original as well.
+# planks to 0, so the handler's rank of the request for planks is 0. The replay writes the same word into the engine.
 # A line holds what changed of the castle's keeper (s1), the worker (s5), the builder (s15), the site (b2), the four
 # request bytes of its flag (f2), and the castle's stock of hammers and pliers (tools=), and the generator where the line holds any.
 # Once the building stands, b2 is cut after the progress word: the bytes behind it keep what the site held. Not production code: no routine of the program is transcribed here, only values the program produced.

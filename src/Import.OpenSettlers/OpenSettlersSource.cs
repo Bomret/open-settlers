@@ -565,6 +565,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
             or Mines
             or Smelts
             or MakesTools
+            or MakesBoats
             or MakesWeapons
             or Fishes
             or Bakes
@@ -765,6 +766,10 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <inheritdoc />
     public ObjectDrawing? Draw(GoodAtFlag draw) => DrawingOf(draw.Good);
 
+    // A set holds no image of a boat under construction, so its boat's good image grows from the bottom by an eighth of its height for each
+    // step of the progress (the fraction is in 65536ths).
+    const int BoatStepShift = 13;
+
     // The drawing of the good's stable name, or null for a good the set has no image for.
     ObjectDrawing? DrawingOf(Good good) => _goods.GetValueOrDefault(good.Name);
 
@@ -864,6 +869,10 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <inheritdoc />
     public ObjectImage? Draw(FlameDraw flame) =>
         _flameImages[(int)flame.Size * FlamePhases + (flame.Phase & (FlamePhases - 1))];
+
+    /// <inheritdoc />
+    public ObjectImage? Draw(BoatDraw boat) =>
+        DrawingOf(Good.Boat) is { Image: { } image } ? image.Grown(boat.Progress << BoatStepShift) : null;
 
     /// <inheritdoc />
     public ObjectImage? Draw(DistanceMarkDraw mark) =>

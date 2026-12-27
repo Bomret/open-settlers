@@ -222,6 +222,9 @@ public static class EventType
     /// <summary>A toolmaker's turn in the toolmaker's building: a plank and an iron taken out of the building's fill, a stroke of the work, or the wait for both.</summary>
     public const string MakesTools = "makes-tools";
 
+    /// <summary>A boat builder's turn in his building: a plank taken out of the building's fill, a stroke of the work, or the wait for a plank.</summary>
+    public const string MakesBoats = "makes-boats";
+
     /// <summary>A weaponsmith's turn in his building: a coal and an iron taken out of the building's fill, a stroke of the work, or the wait for both.</summary>
     public const string MakesWeapons = "makes-weapons";
 
@@ -446,6 +449,7 @@ public static class EventType
         MineEmpty,
         Smelts,
         MakesTools,
+        MakesBoats,
         MakesWeapons,
         Bakes,
         Butchers,

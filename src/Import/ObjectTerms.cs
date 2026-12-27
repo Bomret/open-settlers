@@ -103,6 +103,20 @@ public sealed record AttackCrossDraw : ObjectTerm
         source.Draw(this) is { } image ? new ObjectDrawing { Image = image, Shadow = null } : null;
 }
 
+/// <summary>
+/// The boat a boat builder's house holds, drawn beside the house from its progress alone (<c>0x44e64b</c>,
+/// <c>docs/rules/boat-builder.md</c>, "The drawing"). <c>X</c> and <c>Y</c> already hold the boat's place. A source draws it with no shadow.
+/// </summary>
+public sealed record BoatDraw : ObjectTerm
+{
+    /// <summary>The progress of the boat, 1 to 7.</summary>
+    public required int Progress { get; init; }
+
+    /// <inheritdoc />
+    public override ObjectDrawing? Ask(IGraphicsSource source) =>
+        source.Draw(this) is { } image ? new ObjectDrawing { Image = image, Shadow = null } : null;
+}
+
 /// <summary>A good lying at a place of a flag; <c>X</c> and <c>Y</c> already hold the place's offset from the flag.</summary>
 public sealed record GoodAtFlag : ObjectTerm
 {

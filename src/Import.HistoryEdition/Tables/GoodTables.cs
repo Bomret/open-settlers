@@ -70,7 +70,7 @@ static class GoodTables
         new(
             9,
             "boat",
-            "class 0xff, storage (row 9 of 0x464117); no routine read puts or asks it; drawn as a boat hull on a flag (entry 329); the install's manual has a boat builder make boats from planks; inferred, docs/rules/food-buildings.md"
+            "class 0xff, storage (row 9 of 0x464117); put by the boat builder's work (0x432c01); taken from a storage's count by the boatman's request (0x42b4bc); drawn as a boat hull on a flag (entry 329); the install's manual has a boat builder make boats from planks; inferred, docs/rules/food-buildings.md, docs/rules/boat-builder.md"
         ),
         new(
             10,
@@ -150,12 +150,12 @@ static class GoodTables
         new(
             25,
             "sword",
-            "class 0xff, storage (row 25 of 0x464117); no routine read puts or asks it; drawn as a blade with a yellow hilt on a flag (entry 345); the manual's weapon smith makes swords and shields; inferred, docs/rules/food-buildings.md"
+            "class 0xff, storage (row 25 of 0x464117); put by the weaponsmith's work, first of a pair (0x4330be); a new knight takes one (0x42be63); drawn as a blade with a yellow hilt on a flag (entry 345); the manual's weapon smith makes swords and shields; inferred, docs/rules/food-buildings.md"
         ),
         new(
             26,
             "shield",
-            "class 0xff, storage (row 26 of 0x464117); no routine read puts or asks it; the second weapon of the manual's weapon smith, so by elimination with good 25; inferred, docs/rules/food-buildings.md"
+            "class 0xff, storage (row 26 of 0x464117); put by the weaponsmith's work, second of a pair (0x4330be); a new knight takes one (0x42be63); the second weapon of the manual's weapon smith, so by elimination with good 25; inferred, docs/rules/food-buildings.md, docs/rules/weaponsmithing.md"
         ),
     ];
 

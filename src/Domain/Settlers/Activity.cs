@@ -317,16 +317,20 @@ public sealed record Smelts : Activity
 }
 
 /// <summary>
-/// State 0x29: the boat builder waits in the boat builder's house he stands in (<c>0x43d475</c>, <c>docs/rules/boat-builder.md</c>). His
-/// work on a boat is not ported.
+/// State 0x29: the boat builder works in the boat builder's house he stands in (<c>0x432c01</c>, <c>docs/rules/boat-builder.md</c>). Without a
+/// plank on site he waits; with one, he takes it out of the building's fill, holds the house's node, and works seven strokes (byte 11 counts
+/// them up from 1) that each raise the boat's progress. Then he lets the node go and carries the boat out to the flag.
 /// </summary>
 public sealed record MakesBoats : Activity
 {
+    /// <summary>The stroke of the work (byte 11): 0 waits for a plank, 1 to 8 work with the node held.</summary>
+    public required int Stroke { get; init; }
+
     /// <inheritdoc />
     public override int Code => 0x29;
 
-    /// <summary>Waiting inside, he is not drawn.</summary>
-    public override bool IsDrawn => false;
+    /// <summary>Drawn while he works with the node held; waiting for a plank he is not drawn.</summary>
+    public override bool IsDrawn => Stroke != 0;
 }
 
 /// <summary>

@@ -4,20 +4,18 @@ Goal and done condition: [roadmap, M12](../roadmap.md#m12-waterways). Marks:
 [Leads](AGENTS.md#leads).
 
 The boat chain has four parts: the boat builder (building type 3, job 17), the boat as a good, the water road,
-and the boatman (job 1). The engine ports the boat builder's house and its worker's start.
+and the boatman (job 1). The engine ports the boat builder's house, its worker's start, and his work on a boat.
 
 ## The boat builder
 
-The site, the request for the worker, and the worker's start are ported ([The boat builder](../rules/boat-builder.md)). Open:
-
-- The rank of the request for planks, from the player word `+0x14a`: known
-  ([The boat builder](../rules/boat-builder.md#the-request-for-the-worker)).
-- The worker's work on a boat (state `0x29`). unknown
+The site, the request for the worker, the worker's start, the rank of the request for planks, and the work on a boat are ported
+([The boat builder](../rules/boat-builder.md)).
 
 ## The boat
 
 - Good 9: inferred ([Food buildings](../rules/food-buildings.md)). `Road_RequestBoatman` takes one from a storage's
-  count of it ([Castle](../rules/castle.md) gives the layout of the counts). No routine read so far puts it.
+  count of it ([Castle](../rules/castle.md) gives the layout of the counts). The boat builder's work puts it
+  ([The boat builder](../rules/boat-builder.md#the-work)).
 
 ## Water roads
 

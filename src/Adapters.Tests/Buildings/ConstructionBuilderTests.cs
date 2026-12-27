@@ -139,8 +139,12 @@ public sealed class ConstructionBuilderTests
 
                 if (click[0] == 'w')
                 {
-                    // w@OFFSET,V: a player word written by hand. The one scenario with it sets the word the boat builder's handler
-                    // shifts for the rank of its planks, a rank the engine does not port.
+                    // w@OFFSET,V: a player word written by hand. The scenarios with it set the word the boat builder's handler
+                    // shifts for the rank of its planks.
+                    game.SettingsOf(0)
+                        .TrySetWord(DistributionSetting.AtOffset(node[0])!.Value, node[1])
+                        .Should()
+                        .BeTrue(because: $"{name}: the word at +{node[0]}");
                     continue;
                 }
 

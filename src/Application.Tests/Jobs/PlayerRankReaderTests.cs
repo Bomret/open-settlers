@@ -123,6 +123,32 @@ public sealed class PlayerRankReaderTests
         Rank(rig, Good.Iron).Should().Be(RankOf(1));
     }
 
+    [TestMethod]
+    public void ABoatBuildersPlankRankStartsFromTheSettingOfItsOwnPlayer()
+    {
+        var rig = Build(BuildingType.BoatBuilder, 1);
+
+        Rules<BoatBuilderRules>(rig).Turn(rig.Building);
+
+        Rank(rig, Good.Plank).Should().Be(RankOf(1));
+    }
+
+    // Bit 1 of the player byte +0x163 (the emergency program's plank shortage) sets the rank to 0 (0x42e4a4). The emulator verb goods, with the
+    // byte written by hand, leaves the flag's rank at 0 while the bit is set and writes it again once the bit is clear.
+    [TestMethod]
+    public void ABoatBuilderUnderAPlankEmergencyAsksWithRankZero()
+    {
+        var rig = Build(BuildingType.BoatBuilder, 1);
+        var players = TestPlayers.Blocks(false);
+        players.Emergency(1).PlankShortage = true;
+        var rules = JobModules.Build(rig.Parts with { Players = players }).OfType<BoatBuilderRules>().Single();
+        rig.Bench.Flags[rig.Building.Flag].RankRequest(RequestWord.First, 0x40);
+
+        rules.Turn(rig.Building);
+
+        Rank(rig, Good.Plank).Should().Be(0);
+    }
+
     // A failed worker request leaves the generation counter at 0xffff (0x42c720, 0x42c75d), so bit 6 holds and the handler keeps both ranks.
     [TestMethod]
     public void AToolmakerWhoseRequestForAWorkerFailedKeepsBothRanks()

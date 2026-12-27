@@ -155,6 +155,13 @@ static class ObjectSprites
     /// <b>Inferred:</b> read from the decompile of <c>0x44de9a</c>; no emulator or debugger run of the draw confirms it.</summary>
     public static int? GoodEntry(Good good) => GoodTables.CodeOf(good) is { } code ? GoodsFirstEntry + code : null;
 
+    /// <summary>
+    /// The sprite entry of a boat builder's boat at its <paramref name="progress"/>, 1 to 7: the stub <c>0x44e64b</c> draws the object 174
+    /// plus the progress through <c>0x44de9a</c>, which adds 320 (<c>docs/rules/boat-builder.md</c>, "The drawing"). The original draws no
+    /// shadow for it.
+    /// </summary>
+    public static int BoatEntry(int progress) => GoodsFirstEntry + 174 + progress;
+
     /// <summary>The first sprite entry of the marks a military building flies, 182 plus 320.</summary>
     public const int DistanceMarkFirstEntry = 502;
 

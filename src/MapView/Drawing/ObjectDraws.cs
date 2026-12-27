@@ -164,6 +164,11 @@ public static class ObjectDraws
                     SiteProgress = hut.Constructing ? hut.Progress : null,
                 }
             );
+            if (BoatOf(hut, x, top) is { } boat)
+            {
+                draws.Insert(at + 1, boat);
+            }
+
             if (DistanceMarkOf(hut, counter, x, top) is { } mark)
             {
                 draws.Insert(at + 1, mark);
@@ -182,6 +187,19 @@ public static class ObjectDraws
 
         return draws;
     }
+
+    // The boat a boat builder's house holds, drawn beside it from byte 9 alone (0x44e64b): 10 pixels left of and 5 below where the house
+    // is drawn (the emulator verb draw). Judged from the building's own state (INV-0016).
+    static BoatDraw? BoatOf(Building hut, int x, int top) =>
+        hut.BoatProgress == 0 || hut.Constructing
+            ? null
+            : new BoatDraw
+            {
+                Row = hut.Y,
+                X = x - 10,
+                Y = top + 5,
+                Progress = hut.BoatProgress,
+            };
 
     // The cross over a building the attack window offers knights against (docs/rules/military-attack.md): the building the launch takes as a
     // target (AttackLaunch.RuleOf, from the catalog's attack, INV-0014) for player 0, so any other player's building is the enemy's. Judged

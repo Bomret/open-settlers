@@ -626,6 +626,35 @@ public sealed class OpenSettlersSourceTests
             .Be((6, 11, 0, -10));
     }
 
+    // A set holds no image of a boat under construction (content-format.md): the boat's good image grows from the bottom with the progress, by
+    // one eighth of its height for each step.
+    [TestMethod]
+    [DataRow(1, 2)]
+    [DataRow(4, 5)]
+    [DataRow(7, 8)]
+    public void TheGrowingBoatShowsTheBottomOfTheBoatsGoodImage(int progress, int rows)
+    {
+        using var folder = new ContentFolder();
+        folder.Entries["good/boat"] = ContentFolder.Entry("b.png", "-4, -8");
+        folder.Png("b.png", "8x8:7");
+
+        var image = folder
+            .Load()
+            .Draw(
+                new BoatDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Progress = progress,
+                }
+            )!;
+
+        (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY)))
+            .Should()
+            .Be((8, rows, -4, -rows));
+    }
+
     [TestMethod]
     public void TheCrossOfAnAttackableBuildingDrawsItsImage()
     {
@@ -1737,6 +1766,23 @@ public sealed class OpenSettlersSourceTests
         var source = folder.Load();
 
         var working = source.Draw(Settler(new Toolmaker(), new MakesTools { Stroke = 2 }))!.Image!;
+
+        ((int)working.Rgba[0]).Should().Be(3);
+    }
+
+    [TestMethod]
+    public void ABoatBuilderWorkingDrawsTheCutsFrame()
+    {
+        using var folder = new ContentFolder();
+        folder.Png("walks.png", "2x2:1");
+        folder.Png("carries.png", "2x2:2");
+        folder.Png("cuts.png", "2x2:3");
+        folder.Entries["settler/boat-builder/walks"] = ContentFolder.Entry("walks.png", "0, 0");
+        folder.Entries["settler/boat-builder/carries"] = ContentFolder.Entry("carries.png", "0, 0");
+        folder.Entries["settler/boat-builder/cuts"] = ContentFolder.Entry("cuts.png", "0, 0");
+        var source = folder.Load();
+
+        var working = source.Draw(Settler(new BoatBuilder(), new MakesBoats { Stroke = 1 }))!.Image!;
 
         ((int)working.Rgba[0]).Should().Be(3);
     }
