@@ -80,12 +80,12 @@ the new road at the flag.
 Escape, a right click, a click on the Road button, another button, or a new map drops a road that is not finished.
 Nothing of it is left on the map. Escape also turns the Road button off.
 
-### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, and the mining buttons
+### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, the mining buttons, and Boat builder
 
 These buttons are the stand-in for the original's build panel. A click puts a building site of the button's type on the
 node and its flag on the node south-east of it. Where a flag with no building stands there already, the site takes that flag.
 Where a road runs through the node south-east of the site, the flag splits that road like the Flag button does. The node must
-be a site for the type's size. The woodcutter, the forester, the stonecutter, the fisher, the mill, and the guard hut are small buildings.
+be a site for the type's size. The woodcutter, the forester, the stonecutter, the fisher, the mill, the guard hut, and the boat builder are small buildings.
 They need a site for a small or a large building. The sawmill, the farm, the pig farm, the butcher, the baker, the watchtower, the large castle, and the storehouse are large
 buildings. They need a site for a large building. Such a site has, for example, no tree or stone on it,
 and nothing on or around the node south-east of it but such a flag. Connect the site's flag to the castle with a road. A
@@ -94,11 +94,11 @@ that arrives occupies it, and its territory grows ([Military buildings](rules/mi
 then asks your storages for gold up to the room of its type and keeps what arrives ([Gold and morale](rules/military-gold.md)). The list of the things names each
 military building's `gold` and `gold-coming`, and the game's dump ends with the player's `morale`, `gold-total`, and `strength`, then `phases` (33, or 49 in a game with a computer player) and a `computer-N` line for each computer player with its character, intelligence, and executor state. The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
-The History Edition set has the 22 building buttons above, in that order. A content set that adds building types has one more
-button for each. The added buttons follow Weaponsmith, sorted among themselves by stable name. A button's text is the stable
+The History Edition set has the 23 building buttons above, in that order. A content set that adds building types has one more
+button for each. The added buttons follow Boat builder, sorted among themselves by stable name. A button's text is the stable
 name with its hyphens as spaces and its first letter capital. The Charcoal burner button is an example. A play script presses
 a button by that text. The button puts a site of its type by the rules of the type's size above. The game view still fits the
-window. The original's 22 labels set the panel's width. A longer added label is trimmed with an ellipsis and shows whole as
+window. The original's 23 labels set the panel's width. A longer added label is trimmed with an ellipsis and shows whole as
 the button's tooltip, so an added type leaves the map's width as it is.
 
 The mine buttons put a mine on a mountain site. The build help marks such a site as a mine. A mine button refuses any other node.
@@ -107,6 +107,8 @@ A mine site needs no digger.
 The smelter, Toolmaker, and Weaponsmith buttons put a large building on a site for a large building. They refuse a mountain site.
 A finished mine, smelter, toolmaker, or weaponsmith asks your storages for its worker ([Mining buildings](rules/mining-buildings.md)).
 A finished storehouse asks your storages for a carrier, who becomes its keeper ([Storehouse](rules/storehouse.md#the-keeper)).
+A finished boat builder asks your storages for a boat builder, else makes one of a settler without a job with a hammer
+([The boat builder](rules/boat-builder.md)).
 A miner eats the food the mine is sent and digs its deposit ([Mining](rules/mining.md)). The smelter workers make iron or gold from coal and ore
 ([Smelting](rules/smelting.md)). The toolmaker makes a tool from a plank and iron ([Toolmaking](rules/toolmaking.md)). The weaponsmith makes swords and shields from coal and iron
 ([Weaponsmithing](rules/weaponsmithing.md)).
