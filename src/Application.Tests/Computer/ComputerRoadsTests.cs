@@ -443,6 +443,21 @@ public sealed class ComputerRoadsTests
     }
 
     [TestMethod]
+    public void AStorageFlagThatOnlyAWaterRoadLeadsToIsNoneTheWalkReaches()
+    {
+        var (flags, network) = Chain(2);
+        var water = network.Roads[0] with { Water = true };
+        network.Remove(network.Roads[0]);
+        network.Add(water);
+        var roads = RoadsOn(OwnedMap(), flags: flags, network: network);
+
+        var settings = roads.ConnectFlag(0, Start, Start, slot => slot == 1, _ => false)!;
+
+        (settings.Mode, settings.Threshold, settings.Limit, settings.Result).Should().Be((-1, 0, 0, 0xffff));
+        settings.Stamped.Should().NotContain((Start + 1, Start));
+    }
+
+    [TestMethod]
     public void AFlagWithAllSixRoadsStartsNoSearch()
     {
         var flags = new FlagTable();
