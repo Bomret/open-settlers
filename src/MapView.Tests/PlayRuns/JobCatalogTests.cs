@@ -62,7 +62,7 @@ public sealed class JobCatalogTests
     {
         var catalog = new ContentCatalog([], null, [Entry("baker")]);
 
-        catalog.EntryOf(new UnportedJob(17)).Should().BeNull();
+        catalog.EntryOf(new UnportedJob(1)).Should().BeNull();
         catalog.EntryOf(new Miller()).Should().BeNull();
         catalog.Require(new Baker()).Name.Should().Be("baker");
         var error = FluentActions
@@ -73,7 +73,7 @@ public sealed class JobCatalogTests
         error.Message.Should().Contain("miller");
         error.Message.Should().Contain("baker");
         FluentActions
-            .Invoking(() => catalog.Require(new UnportedJob(17)))
+            .Invoking(() => catalog.Require(new UnportedJob(1)))
             .Should()
             .ThrowExactly<InvalidOperationException>();
     }
@@ -95,8 +95,8 @@ public sealed class JobCatalogTests
     [TestMethod]
     public void AnUnportedJobWritesItsRawNumberWhateverTheCatalogHolds()
     {
-        JobWords.Of(ContentCatalog.Empty, new UnportedJob(17)).Should().Be(17);
-        JobWords.HasCode(ContentCatalog.Empty, new UnportedJob(17)).Should().BeTrue();
+        JobWords.Of(ContentCatalog.Empty, new UnportedJob(1)).Should().Be(1);
+        JobWords.HasCode(ContentCatalog.Empty, new UnportedJob(1)).Should().BeTrue();
     }
 
     [TestMethod]

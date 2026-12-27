@@ -247,7 +247,7 @@ public sealed class ComputerPlacementRefusalTests
         {
             var (scenario, _, fields, _, sent) = ComputerPlacementTests.Replay(name);
 
-            sent.Should().BeEmpty(because: $"{name}: the boat builder has no engine type");
+            sent.Should().BeEmpty(because: $"{name}: the goal of the boat builder has no building type");
             fields.BuildThreshold.Should().Be((ushort)ThresholdOf(scenario.Command), because: name);
         }
     }

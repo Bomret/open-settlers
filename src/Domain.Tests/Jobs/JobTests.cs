@@ -81,7 +81,7 @@ public sealed class JobTests
         ((Job)new Fisher()).Should().Be(Job.Of(11));
         ((Job)new Jobless()).Should().Be(Job.Of(21));
         ((Job)new Knight(2)).Should().Be(Job.Of(24));
-        new UnportedJob(17).GetHashCode().Should().Be(Job.Of(17).GetHashCode());
+        new UnportedJob(1).GetHashCode().Should().Be(Job.Of(1).GetHashCode());
         new Knight(2).Promoted.Should().Be(new Knight(3));
         FluentActions.Invoking(() => _ = new Knight(4).Promoted).Should().ThrowExactly<ArgumentException>();
         new Knight(4).CanBePromoted.Should().BeFalse();
@@ -92,7 +92,7 @@ public sealed class JobTests
     {
         new Woodcutter().ToString().Should().Be("woodcutter");
         new Knight(2).ToString().Should().Be("knight-level-2");
-        new UnportedJob(17).ToString().Should().Be("17");
+        new UnportedJob(1).ToString().Should().Be("1");
     }
 
     [TestMethod]
@@ -137,9 +137,9 @@ public sealed class JobTests
     [TestMethod]
     public void AnUnportedJobHasNoNameAndNoEvidence()
     {
-        new UnportedJob(17).Name.Should().Be("");
-        new UnportedJob(17).NameEvidence.Should().Be("");
-        Job.Ported.Should().NotContain(new UnportedJob(17));
+        new UnportedJob(1).Name.Should().Be("");
+        new UnportedJob(1).NameEvidence.Should().Be("");
+        Job.Ported.Should().NotContain(new UnportedJob(1));
     }
 
     [TestMethod]
@@ -274,6 +274,6 @@ public sealed class JobTests
     public void AnUnportedJobOfAnExceptedNumberDoesNotArriveGenericallyWhereverItIsBuilt()
     {
         new UnportedJob(27).ArrivesHomeGenerically.Should().BeFalse();
-        new UnportedJob(17).ArrivesHomeGenerically.Should().BeTrue();
+        new UnportedJob(1).ArrivesHomeGenerically.Should().BeTrue();
     }
 }
