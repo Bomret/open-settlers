@@ -472,6 +472,21 @@ public static class GameFactory
             return false;
         }
 
+        if (plan.TakesInRoads)
+        {
+            send(
+                new Command
+                {
+                    Tick = 0,
+                    Player = player,
+                    Kind = CommandKind.TakeInRoads,
+                    X = plan.EndX,
+                    Y = plan.EndY,
+                },
+                Cause
+            );
+        }
+
         // A flag on a road splits it, so the count is taken after the flag.
         var count = network.Roads.Count;
         send(
@@ -536,11 +551,7 @@ public static class GameFactory
             send,
             (player, x, y, settings) =>
                 roads.Value.Run(player, x, y, settings, plan => BuildRoad(network, send, player, x, y, plan))
-        )
-        {
-            // ComputerRoads refuses the free-site mode (docs/rules/computer-build.md, "Stand-ins and departures").
-            FreeSiteRoads = false,
-        };
+        );
 
         return new ComputerBuildTask(
             players,

@@ -144,23 +144,21 @@ public sealed class ComputerPlacementRefusalTests
     }
 
     [TestMethod]
-    public void AFlagThatWouldTakeTheFreeSiteModeIsNotPlacedWhereTheRoadSearchHasNoSuchMode()
+    public void TheFlagOfTheWaterRoadModeTakesInTheRoadsAroundItAndThenSearchesItsRoad()
     {
-        var (sent, searches, _) = PlaceTheFlag(freeSiteRoads: false);
-        var (originalSent, originalSearches, originalFields) = PlaceTheFlag(freeSiteRoads: true);
+        var (sent, searches, fields) = PlaceTheFlag(command => command.Kind != CommandKind.TakeInRoads);
 
-        // The world scores the flag 0x88b8 (the flag condition's water-mark case), which the original joins by a road search of the free-site mode.
-        originalSent.Should().ContainSingle(command => command.Kind == CommandKind.PlaceFlag);
-        originalSearches.Should().HaveCount(1);
-        (originalFields.SiteBits & SiteBits.FreeSites).Should().NotBe(0, "the flag takes the free-site mode");
-        sent.Should().BeEmpty("the flag would stay with no road");
-        searches.Should().BeEmpty();
+        // The world scores the flag 0x88b8 (the flag condition's water-mark case), which the original joins by a road search of the water road
+        // mode. The follow-up runs before the search, and a refusal of it, where no road passes, ends nothing. The flag stays: the search built
+        // no road here and no take-down follows.
+        sent.Select(command => command.Kind).Should().Equal(CommandKind.PlaceFlag, CommandKind.TakeInRoads);
+        searches.Should().HaveCount(1);
+        (fields.SiteBits & SiteBits.WaterRoads).Should().NotBe(0, "the flag takes the water road mode");
     }
 
     // The flag goal (25) in a world of the player's own land with water around the node 10,10: the flag condition scores it 0x88b8, and the game's
     // answer to a command is made up. Returns the commands sent and the modes of the road searches.
     static (List<Command> Sent, List<int> Searches, OpponentFields Fields) PlaceTheFlag(
-        bool freeSiteRoads,
         Func<Command, bool>? accept = null
     )
     {
@@ -210,10 +208,7 @@ public sealed class ComputerPlacementRefusalTests
 
                 return 0;
             }
-        )
-        {
-            FreeSiteRoads = freeSiteRoads,
-        };
+        );
         players.FieldsOf(1)!.Field368 = 1;
         players.GoalsOf(1)!.Record(0, 1, 10, 10);
 
@@ -225,7 +220,7 @@ public sealed class ComputerPlacementRefusalTests
     [TestMethod]
     public void ARefusedFlagOfTheFlagGoalSearchesNoRoad()
     {
-        var (sent, searches, _) = PlaceTheFlag(freeSiteRoads: true, command => command.Kind != CommandKind.PlaceFlag);
+        var (sent, searches, _) = PlaceTheFlag(command => command.Kind != CommandKind.PlaceFlag);
 
         sent.Should().ContainSingle();
         searches.Should().BeEmpty("no road search from a node with no flag");

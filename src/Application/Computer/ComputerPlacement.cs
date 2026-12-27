@@ -36,8 +36,9 @@ public sealed class ComputerPlacement(
     // The cause the commands of the task carry in the history.
     const string Cause = "build task";
 
-    // A flag whose score reaches this one takes the road search of the flag mode; a lower one (the flag condition's 0x88b8) the free-site mode (0x46db2a).
-    const int FreeSiteScore = 0x9470;
+    // A flag whose score reaches this one takes the road search of the flag mode; a lower one (the flag condition's 0x88b8, a lake near with boats
+    // or boatmen) takes the water road mode (0x46db2a).
+    const int WaterRoadScore = 0x9470;
 
     const int MineMask = 4;
     const int FlagMask = 2;
@@ -52,17 +53,11 @@ public sealed class ComputerPlacement(
     readonly RingSearches _searches = new(map, buildings, tables, numbering);
 
     /// <summary>
-    /// The follow-up the original runs after the flag of a building or a geologist's flag (<c>0x4655d4</c>): it tells whether it found a neighbor road to
-    /// repair. <b>Stand-in:</b> the routine is not recovered, and the engine's flag and building placement split a road themselves, so the engine finds
-    /// none. Called with the player and the flag's node.
+    /// The follow-up the original runs after the flag of a building or a geologist's flag (<c>0x4655d4</c>): it tells whether a road that passed
+    /// around the flag was led through it. <b>Stand-in:</b> the engine runs the follow-up for the flags of the water road mode only
+    /// (<see cref="CommandKind.TakeInRoads"/>) and finds none here. Called with the player and the flag's node.
     /// </summary>
     public Func<int, int, int, bool> AfterFlagHit { get; init; } = (_, _, _) => false;
-
-    /// <summary>
-    /// Whether the road search the placement is given joins a flag in the free-site mode (byte 3 bit 4). <b>Stand-in:</b> the engine's search has no such
-    /// mode (<see cref="ComputerRoads"/>), so the game builds the placement with false and a flag that would take that mode is not placed.
-    /// </summary>
-    public bool FreeSiteRoads { get; init; } = true;
 
     /// <summary>Places the goal's building, flag, or geologist (the build task's goal 1 to 25: 24 is the geologist, 25 the flag).</summary>
     public void Place(int player, int goal)
@@ -163,30 +158,35 @@ public sealed class ComputerPlacement(
         }
     }
 
-    // 0x46daff to 0x46dbf3: the flag; a score below 0x9470 takes the free-site mode.
+    // 0x46daff to 0x46dbf3: the flag; a score below 0x9470 takes the water road mode. The flag stays where the search builds no road.
     void PlaceFlag(int player, OpponentFields fields, int x, int y, int rescore)
     {
-        // The engine's road search has no free-site mode, so the flag would stay with no road; it is not placed (stand-in, FreeSiteRoads).
-        if (rescore < FreeSiteScore && !FreeSiteRoads)
-        {
-            return;
-        }
-
         if (!send(Flag(player, x, y), Cause))
         {
             return;
         }
 
         var road = fields.Road;
-        if (rescore < FreeSiteScore)
+        if (rescore < WaterRoadScore)
         {
-            AfterFlagHit(player, x, y);
-            fields.SiteBits |= SiteBits.FreeSites;
+            // 0x46db32: the roads that pass around the flag are led through it; the game refuses the command where none does.
+            send(
+                new Command
+                {
+                    Tick = 0,
+                    Player = player,
+                    Kind = CommandKind.TakeInRoads,
+                    X = x,
+                    Y = y,
+                },
+                Cause
+            );
+            fields.SiteBits |= SiteBits.WaterRoads;
             road.Mode = 0;
         }
         else
         {
-            fields.SiteBits &= unchecked((byte)~SiteBits.FreeSites);
+            fields.SiteBits &= unchecked((byte)~SiteBits.WaterRoads);
             road.Mode = 6;
         }
 
@@ -264,7 +264,7 @@ public sealed class ComputerPlacement(
         }
 
         fields.Road.Mode = 0;
-        fields.SiteBits &= unchecked((byte)~SiteBits.FreeSites);
+        fields.SiteBits &= unchecked((byte)~SiteBits.WaterRoads);
         if (Search(player, fields, flagX, flagY) >= 0x8000)
         {
             // 0x46dfb8: no road, so the building goes back down.
@@ -312,7 +312,7 @@ public sealed class ComputerPlacement(
                 road.Refill = 8;
             }
 
-            fields.SiteBits &= unchecked((byte)~SiteBits.FreeSites);
+            fields.SiteBits &= unchecked((byte)~SiteBits.WaterRoads);
             if (Search(player, fields, flagX, flagY) >= 0x8000)
             {
                 send(
@@ -344,10 +344,10 @@ public sealed class ComputerPlacement(
         );
     }
 
-    // The road search with the words of the player: bit 4 of byte 3 is the free-site mode. Returns the word +0x19e.
+    // The road search with the words of the player: bit 4 of byte 3 is the water road mode. Returns the word +0x19e.
     int Search(int player, OpponentFields fields, int x, int y)
     {
-        fields.Road.FreeSites = (fields.SiteBits & SiteBits.FreeSites) != 0;
+        fields.Road.WaterRoads = (fields.SiteBits & SiteBits.WaterRoads) != 0;
         fields.Road.Result = roadSearch(player, x, y, fields.Road);
 
         return fields.Road.Result;

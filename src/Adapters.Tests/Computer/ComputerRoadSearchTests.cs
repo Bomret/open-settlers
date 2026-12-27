@@ -92,7 +92,7 @@ public sealed class ComputerRoadSearchTests
                 Limit = words[2],
                 Threshold = words[3],
                 Refill = words[4],
-                FreeSites = words[5] != 0,
+                WaterRoads = words[5] != 0,
             };
             var expected = group.Where(line => line.Contains(" BUILT ")).ToList();
             var built = 0;
@@ -112,17 +112,27 @@ public sealed class ComputerRoadSearchTests
 
             bool Build(RoadPlan plan)
             {
-                settings
-                    .FreeSites.Should()
-                    .BeFalse(because: $"{label}: the road command does not give the free-site commit's writes");
                 var commit = Fields(expected[built]);
                 var before = RoadBuildingTests.Snapshot(game.Map);
                 $"{at[0]},{at[1]} {string.Concat(plan.Directions)} {plan.Score}"
                     .Should()
                     .Be($"{commit["from"]} {commit["path"]} {commit["score"]}", because: label);
+                // The harness also searches from a node without a flag, which no road command starts from: that commit's path and score are compared alone.
+                if (!game.Map.At(at[0], at[1]).FlagMark)
+                {
+                    built++;
+
+                    return true;
+                }
+
                 if (plan.EndsAtNewFlag)
                 {
                     Send(game, CommandKind.PlaceFlag, plan.EndX, plan.EndY);
+                }
+
+                if (plan.TakesInRoads)
+                {
+                    Send(game, CommandKind.TakeInRoads, plan.EndX, plan.EndY);
                 }
 
                 // A flag on a road splits it, so the count is taken after the flag.
@@ -153,19 +163,6 @@ public sealed class ComputerRoadSearchTests
             else
             {
                 result = roads.ConnectFlag(0, at[0], at[1], slot => slot == storage, Build) ?? settings;
-            }
-
-            if (settings.FreeSites)
-            {
-                // With bit 4 set the original's commit leaves the +4 bits of the flag items alone, which the road command's roads
-                // never do for a land road, and it calls 0x4655d4 for a site in node state 7: the engine hands none of these roads over.
-                built.Should().Be(0, because: label);
-                expected
-                    .Select(line => line[(line.IndexOf(" items=", StringComparison.Ordinal) + " items=".Length)..])
-                    .Should()
-                    .AllSatisfy(items => items.Should().NotContain(":4=", because: $"{label}: byte 4 of a flag item"));
-
-                continue;
             }
 
             built.Should().Be(expected.Count, because: label);
