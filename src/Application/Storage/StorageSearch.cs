@@ -23,11 +23,11 @@ sealed class StorageSearch(FlagTable flags, RoadNetwork roads, StorageTable stor
     public const int ContinuedGenerations = 7;
 
     /// <summary>
-    /// The item of the storage whose flag the slot names: a flag that takes settlers (<see cref="Flag.AcceptsSettlers"/>, bit 7 of the
-    /// flag's byte <c>+0x42</c>, which a storage's keeper sets and a refusing or emptying settlers switch clears) of an item that stands, null
-    /// for any other flag. A storage that refuses is no storage to these searches.
+    /// The item of the storage whose flag the slot names: a flag a storage marks (<see cref="Flag.IsStorage"/>, bit 6 of the flag's byte
+    /// <c>+0x42</c>, which the castle's placement and a storehouse's keeper set and a take-down clears) of an item that stands, null for any
+    /// other flag. No switch clears the mark, so the requests find a storage that refuses settlers or empties them out.
     /// </summary>
-    StorageItem? StorageAt(int flag) => flags[flag].AcceptsSettlers ? storages.OfFlag(flag) : null;
+    StorageItem? StorageAt(int flag) => flags[flag].IsStorage ? storages.OfFlag(flag) : null;
 
     /// <summary>
     /// The flags the roads reach from the <paramref name="starts"/> in the order the search takes them off its queue, each with its
@@ -130,10 +130,14 @@ sealed class StorageSearch(FlagTable flags, RoadNetwork roads, StorageTable stor
 
     /// <summary>
     /// The walk home's pick (<c>Storage_Pick</c>, <c>0x45d09b</c>): the flag of the first storage the search from the flag takes off its queue
-    /// (the flag itself where it is one), or -1 where no road leads to a storage.
+    /// (the flag itself where it is one), or -1 where no road leads to a storage. A storage whose flag takes no settlers
+    /// (<see cref="Flag.AcceptsSettlers"/>, bit 7 of the flag's byte <c>+0x42</c>, which a refusing or emptying settlers switch clears) is no pick.
     /// </summary>
     public int Pick(int flag) =>
         Flags([flag], landOnly: false)
-            .FirstOrDefault(reached => StorageAt(reached.Flag) is not null, (Flag: -1, Generation: 0, Origin: 0))
+            .FirstOrDefault(
+                reached => flags[reached.Flag].AcceptsSettlers && storages.OfFlag(reached.Flag) is not null,
+                (Flag: -1, Generation: 0, Origin: 0)
+            )
             .Flag;
 }
