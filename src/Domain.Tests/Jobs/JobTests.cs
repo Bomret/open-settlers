@@ -27,6 +27,7 @@ public sealed class JobTests
         (14, typeof(Farmer)),
         (15, typeof(Miller)),
         (16, typeof(Baker)),
+        (17, typeof(BoatBuilder)),
         (18, typeof(Toolmaker)),
         (19, typeof(Weaponsmith)),
         (20, typeof(Geologist)),
