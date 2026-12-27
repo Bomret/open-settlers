@@ -182,7 +182,7 @@ public static class TestCatalog
         : null;
 
     /// <summary>
-    /// The 23 building types with made-up facts, each given as an array by code (<see cref="BuildingSlots"/> long) where a test needs
+    /// The building types with made-up facts, each given as an array by code (<see cref="BuildingSlots"/> long) where a test needs
     /// its own: <paramref name="sizes"/> (small for every type where null; 0 is a mine, a value other than 0, 1, or 2 none), <paramref name="needs"/>
     /// (planks then stones for each code), <paramref name="workers"/> (none where null), <paramref name="order"/> (the order word of
     /// materials, a set bit a stone), and <paramref name="blows"/> (two steps for each code). Every door speeds

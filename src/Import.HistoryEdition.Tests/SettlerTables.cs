@@ -53,7 +53,6 @@ static class SettlerTables
         WorkerFigureAdds toolmaker = default,
         WorkerFigureAdds weaponsmith = default,
         MinerFigureAdds miner = default,
-        FoodHutFigureAdds boatBuilder = default,
         BoatmanFigureAdds? boatman = null
     ) =>
         new(
@@ -89,7 +88,7 @@ static class SettlerTables
                     (new SmelterWorker(), smelterWorker),
                     (new Toolmaker(), toolmaker),
                     (new Weaponsmith(), weaponsmith),
-                    (new BoatBuilder(), boatBuilder),
+                    (new BoatBuilder(), default(FoodHutFigureAdds)),
                     (new Boatman(), boatman ?? new BoatmanFigureAdds { Land = 0, Rows = 0 }),
                     (new Geologist(), new WorkerFigureAdds { Walk = 0, Work = 0 }),
                 ]
