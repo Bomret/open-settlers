@@ -371,7 +371,10 @@ skips the sound request of the felling bytes 0x85 and 0x86 (`0x44fe13`).
 For each pass of its windows, in drawing order, the harness records each settler's record: the slot and the sprites blitted. Each
 sprite is an entry, a fill colour (-1 for none), and a position. The view is a stand-in that the harness builds. It is the
 640 by 480 view of `0x4200b6` (38 columns, 28 rows), looking at a node. Its screen origin is chosen so that a position is the
-node's map pixel. The graphics archive is read from the install. The rule data of its entry 2 is prepared as `0x41e8e0` does. The
+node's map pixel. `0x42f512` scans 15 pairs of rows of 21 nodes. The first row lies 14 rows north of the camera's node and starts 16
+columns west of it, and each pair starts one column east of the pair above. The second row of a pair lies under the first. `0x43f537`
+keeps a record for the view's 28 rows alone, after it adds the frame's row of `Settler_FrameRows` to the node's row. The graphics
+archive is read from the install. The rule data of its entry 2 is prepared as `0x41e8e0` does. The
 passes before the first window run without the view, so a game's first settlers walk as in the other recordings. From the first
 window on, each settler in view takes a turn every pass.
 

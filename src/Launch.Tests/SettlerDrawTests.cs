@@ -58,8 +58,8 @@ public sealed class SettlerDrawTests
         Replay(BoatmanFixture, name, 4, onlyRecorded: true);
 
     // draw:WINDOWS:CX,CY:VERB:...: the map size stands at the part sizeAt, the seed after it.
-    // With onlyRecorded a settler the pass holds no record of is left out: the boatman's recordings follow him and others
-    // past the view's edge, where the original draws nothing.
+    // With onlyRecorded a settler outside the view that the pass holds no record of is left out: the boatman's recordings follow
+    // him and others past the view's edge, where the original draws nothing.
     static void Replay(string fixture, string name, int sizeAt, bool onlyRecorded = false)
     {
         var referenceSha256 = RecordedDraws.ReferenceSha256(fixture);
@@ -156,7 +156,11 @@ public sealed class SettlerDrawTests
                 {
                     if (
                         !settlers.TryGetValue(slot, out var settler)
-                        || (onlyRecorded && pass.Records.All(record => record.Slot != slot))
+                        || (
+                            onlyRecorded
+                            && pass.Records.All(record => record.Slot != slot)
+                            && !RecordedDraws.InView(scenario, settler, map.Size, tables.Figures.FrameRows.AsSpan())
+                        )
                     )
                     {
                         continue;

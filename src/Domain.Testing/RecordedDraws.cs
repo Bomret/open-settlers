@@ -120,6 +120,27 @@ public static class RecordedDraws
         return scenarios;
     }
 
+    /// <summary>
+    /// Whether the original's view pass of <paramref name="scenario"/> builds a record for a settler on the node of
+    /// <paramref name="settler"/> (docs/rules/settlers.md, "The draw path, emulated"). The camera is the header line "view cam=".
+    /// </summary>
+    public static bool InView(RecordedScenario scenario, Settler settler, MapSize size, ReadOnlySpan<sbyte> frameRows)
+    {
+        var camera = scenario
+            .Header.Single(line => line.StartsWith("view cam=", StringComparison.Ordinal))
+            .Split(' ')[1]["cam=".Length..]
+            .Split(',');
+        // The signed step from the camera to the node, the shorter way round the map's edge.
+        static int Step(int from, int to, int length) => ((to - from + (length * 3 / 2)) % length) - (length / 2);
+        var row = Step(int.Parse(camera[1], CultureInfo.InvariantCulture), settler.Y, size.Height) + 0x0e;
+        var column =
+            Step(int.Parse(camera[0], CultureInfo.InvariantCulture), settler.X, size.Width) + 0x10 - (row >> 1);
+        var recordRow = row + frameRows[settler.Frame];
+
+        // 15 pairs of rows of 21 columns are scanned, and a record is kept for the view's 28 rows.
+        return row is >= 0 and < 30 && column is >= 0 and <= 20 && recordRow is >= 0 and < 28;
+    }
+
     /// <summary>The sha256 of the build the recordings came from: the first <c>install=</c> line of the file.</summary>
     public static string ReferenceSha256(string path) =>
         File.ReadLines(path)

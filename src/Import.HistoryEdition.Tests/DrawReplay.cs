@@ -53,8 +53,8 @@ static class DrawReplay
     /// <summary>
     /// Replays the scenario <paramref name="name"/> of <paramref name="fixture"/>. <paramref name="sizeAt"/> is the index of the map size
     /// among the colon-separated parts of the scenario's command (draw:WINDOWS:CX,CY:VERB:...). With
-    /// <paramref name="onlyRecorded"/> a settler the pass holds no record of is left out, for a recording whose settlers leave
-    /// the view, where the original draws nothing.
+    /// <paramref name="onlyRecorded"/> a settler outside the view that the pass holds no record of is left out, for a recording
+    /// whose settlers leave the view, where the original draws nothing.
     /// </summary>
     public static void Check(string fixture, string name, int sizeAt, bool onlyRecorded = false)
     {
@@ -149,7 +149,11 @@ static class DrawReplay
                         );
 
                     var original = pass.Records.SingleOrDefault(record => record.Slot == slot)?.Sprites ?? [];
-                    if (onlyRecorded && original.Count == 0)
+                    if (
+                        onlyRecorded
+                        && original.Count == 0
+                        && !RecordedDraws.InView(scenario, settler, map.Size, tables.Figures.FrameRows.AsSpan())
+                    )
                     {
                         continue;
                     }
