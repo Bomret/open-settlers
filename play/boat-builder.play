@@ -11,6 +11,8 @@ wait 0.3
 
 # The flag's node takes no small building: nothing is placed there.
 button Boat builder
+wait 0.3
+shot panel
 click-tile 25 4
 wait 0.3
 expect-count building = 1
@@ -31,12 +33,14 @@ shot placed 26 4 3 2
 list placed
 
 # The builder builds the site as the castle's planks arrive; no digger comes.
-fast-forward until ticks >= 700 max 9000
+fast-forward until ticks >= 300 max 9000
 wait 0.3
-expect-count digger = 0
+# The one digger is the castle's own, who stays in it: no digger comes to the site.
+expect-count digger = 1
+expect-at 26 4 building
 shot growing 26 4 3 2
 list growing
-fast-forward until ticks >= 1400 max 9000
+fast-forward until ticks >= 450 max 9000
 wait 0.3
 shot growing-later 26 4 3 2
 
@@ -44,8 +48,9 @@ shot growing-later 26 4 3 2
 fast-forward boat-builder state 0x29 max 60000
 wait 0.3
 name hut 26 4 building
-expect-count digger = 0
-expect-count boat-builder = 1
+expect-count digger = 1
+expect-at 26 4 settler
+name worker 26 4 settler
 dump waits
 shot house 26 4 3 2
 list waits
