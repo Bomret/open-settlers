@@ -21,7 +21,7 @@ the flag 14,6 sends a geologist (sound 2); a click on the mountain node 13,5 wit
 reaches is refused (4); a click on the castle's own flag sends one (2). A third request on the flag 18,6 is refused at the passes 41 and 42
 and sent at the pass 300 (the cause of the refusal, the manual's gap of two seconds or the jobless settlers not yet waiting, is **open**).
 
-**Emulated, byte for byte** (`geologist-walks.txt`, the same game): a click on a flag the roads reach sends a geologist at the pass of the click.
+**Emulated, byte for byte** (`geologist-walks.txt`, the same game): a click on a flag the land roads reach sends a geologist at the pass of the click.
 The castle's list names one geologist per turn (`CastleRoster.CastleJobs`, slot 17), and the first click takes him with no tool, so the stock of
 hammers stays as it was (scenarios `refusals-and-flags`, `refusal-when-none-is-left`). A second click at the same pass finds the list empty and makes
 a geologist of a jobless settler (slot 3) and a hammer: with a hammer in stock it sends him (`refusals-and-flags`, the clicks `g@16,6` and `g@18,6` at

@@ -85,7 +85,7 @@ clears bit 7 of the status of a window of flags the same way, which the carriers
 
 A building asks, at its turn when bits 2, 6, and 7 of its status are clear (`0xc4`), for a settler of the job its handler names:
 the woodcutter's hut (type 2) for job 5 (`0x42be63`), the other types and the site for the jobs of
-[The builder](construction.md#the-worker-request). The search starts at the building's flag and runs over the roads breadth first (below).
+[The builder](construction.md#the-worker-request). The search starts at the building's flag and runs over the land roads breadth first (below).
 At a storage's flag it looks at the storage's list of waiting settlers:
 
 1. A settler of the job waits: the storage clears its entry, the settler takes state 15, mode 255, and the building's
@@ -111,7 +111,7 @@ from both ends of a road ([Carriers](carriers.md#the-request)). The flags are th
 link for each of the six directions (east 0 to north 5), and a building at its north-west.
 
 The search takes a generation number (`0x42ca7a`), marks the flag it starts from, and seeds a queue with the flag at
-the other end of each road that leaves it, trying the directions from 5 down to 0 and giving each the direction it
+the other end of each land road that leaves it ([Water roads](#water-roads)), trying the directions from 5 down to 0 and giving each the direction it
 was reached by. It then takes the flags off the queue in order, tries their directions from 5 down to 0, and for each
 flag not yet marked marks it, gives it the first direction of the flag it came from, and queues it. A flag therefore
 keeps the first direction of the first route that reached it: of several routes with the same number of flags, the one
@@ -120,6 +120,46 @@ the queue is empty (no route). The engine's `RoadNetwork.Route(flagCount, from, 
 
 The marks of a generation are 16-bit words in the flag items; when the generation counter wraps, the program clears
 all marks (`0x42ca7a`). The queue holds 994 flags a level; the computer player's flag search stops a layer at 994 ([Computer roads](computer-roads.md#the-flag-search)), and the person's `RoadNetwork.Route` has no limit.
+
+## Water roads
+
+**Status:** confirmed (`0x4398ea`, `0x42be63`, `0x45d09b`, `0x4353ef`, `0x4385ab`, `0x46a599`), **emulated**
+(`src/Adapters.Tests/Transport/land-road-walks.txt` and `src/Adapters.Tests/Storage/settler-searches.txt`, on a map with a
+lake).
+
+Only a boatman crosses a water road. A flag item holds one bit a direction for a road at byte `+3`, and another at byte
+`+4` for a land road; a water road has the first alone ([Roads](roads.md#water-roads)). The searches of the settlers read
+the land bits:
+
+- the route search of the walk (`0x4398ea`);
+- the requests of a settler (`0x42be63`, and [the carriers' request](carriers.md#the-request));
+- the pick of a storage to walk to (`Storage_Pick`, `0x45d09b`);
+- the search for a flag to walk home from (`0x4353ef`) and the arrival at it (`0x4385ab`), which take a flag only with a
+  land road;
+- the walk of the computer player's flag search (`0x46a599`, [Computer roads](computer-roads.md#the-flag-search)).
+
+The searches of the goods read the carrier bits (byte `+5`), so they follow every road that holds a carrier.
+
+**A walk with no land way.** Where the route search of a walking settler finds no route, the settler gives up what the walk
+was for (`0x4398ea`), by its mode:
+
+- On the walk to a building (mode `0xff`), the building at the target flag clears the mark of its worker on the way (bit 7 of
+  its byte 5). Where the mark was clear and byte 8 is not `0xff`, byte 8 goes down by one, which counts one knight less on the
+  way.
+- On the walk to a road (the mode is a direction), both ends of that road clear the mark of the carrier on the way (bit 7 of
+  the road's byte). The flag asks for a carrier again.
+- On the walk of a geologist (mode 6), nothing else changes.
+
+The settler then takes mode `0xfe`, target 0, and timer 0, and walks to a storage
+([Walking home](#walking-home)). On the walk to a storage (mode `0xfe`) it takes state `0x19` instead. So a settler that only
+water separates from a storage is not lost: it walks free and searches until it reaches a flag with a land road that leads on.
+
+**In the engine.** `RoadNetwork.LandNeighbour` answers the flag at the other end of a land road. `RoadNetwork.Route`,
+`StorageSearch`, `WalkHomeBehavior`, and `ComputerRoads` walk those alone. `WalkBehavior` gives up the walk's purpose where
+no route leads on. **Not ported:** the boatman and the request for one (`0x42b4bc`). The original asks for a boatman at each
+flag pass of a water road, and a request that fails sets bit 7 of the flag's status, so that flag asks for no other carrier
+in that pass. The engine asks for nothing at a water road. The recordings of this section therefore mark both ends of each
+water road as expecting its boatman (the harness setting `boatmen=coming`).
 
 ## The walk
 
@@ -387,7 +427,7 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   not 0 is taken where it carries the settler's owner bits (always in the last phase). The offsets become the vector as above.
 - **Arrival (`0x4385ab`, from `0x437ddd`).** The free walk ends at a vector of 0. The jobs 0 to 4, 6, 9, 10, 12, 13, 15 to 19,
   and 21 take `0x4385ab` at once; the jobs 5, 7, 8, 11, 14, and 20 take it where byte 13 is `0x80` and byte 14 negative (the
-  knights, 22 to 26, where byte 13 is `0x80`). On an own flag with a road the settler takes state 2 with mode `0xfe`, bytes 12
+  knights, 22 to 26, where byte 13 is `0x80`). On an own flag with a land road the settler takes state 2 with mode `0xfe`, bytes 12
   to 15 and the timer 0; anywhere else it takes state `0x19` with mode 0 and timer 0, and searches again.
 
 - **The walk to the storage (state 2 with mode `0xfe`, `0x4398ea`).** A byte of 0x80 or more in the mode (the mode `0xff` of a
@@ -395,7 +435,7 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   is 0), so at the first flag the settler picks its storage (`0x45d09b`): a breadth-first search over the flags, six
   directions from north to east, for the nearest flag whose item has bit 7 in byte `0x42` (the castle's flag does from the
   start of the game); the storage's flag is the building's word at 6. Without a storehouse the castle is the only storage, so the pick is the
-  castle's flag where a road leads to it, or where the settler stands on it. With storehouses, the pick is the nearest storage flag, made once at the first flag and kept in word 12 to the end of the walk (the engine's `ToStorage.Target`); a settler whose storage is gone is sent home again by `0x4312ed` (the mode below 0 with that target) and picks again after its search. A pick that fails sends the settler to state
+  castle's flag where a land road leads to it, or where the settler stands on it. With storehouses, the pick is the nearest storage flag, made once at the first flag and kept in word 12 to the end of the walk (the engine's `ToStorage.Target`); a settler whose storage is gone is sent home again by `0x4312ed` (the mode below 0 with that target) and picks again after its search. A pick that fails sends the settler to state
   `0x19` with mode 1 and timer 0, as does a route search that finds no road on (`0x43a24e`: for the modes `0x80` to
   `0xfe`). The walk is the walk of a worker to its hut: it steps along the route, at the castle's flag enters the castle
   (`0x43c7c2`), and takes state 4. Each player has storages of its own: its castle and its storehouses. A settler of a player with no storage, such as
@@ -430,7 +470,7 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   `0x46385b` a settler on a road that goes away (state `0x19`), and a carrier that waited next to a flag takes state `0x44` and then `0x19`.
   **Emulated:** a carrier and a worker go home from the states `0x44` and `0x19` and `0x1c`.
 
-**Not ported:** the boatman's state `0x1a` (`0x4350f8`; water roads are not ported), the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, and the chain of
+**Not ported:** the boatman's state `0x1a` (`0x4350f8`; the boatman is not ported), the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, and the chain of
 blocked settlers. **Confirmed** by the `walk-home`, `dismissed`, and `dismissed-with-log` recordings: the
 state `0x19` is drawn (the frame `0x52` picks the sequence) and the state `0x1c` is not. **Inferred:** the second and third rings of the random search and its last phase without end (no run
 reaches them: the scenarios find a node in the first ring), the ring masks of those phases are read from the code only.
