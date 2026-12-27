@@ -509,6 +509,9 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/boat-builder-boat.play` on `layouts/boat-builder-boat.jsonc`, with the install or `--content content/basic`: a boat builder makes a
   boat of each of two planks. It shoots the growing boat and the boat on the flag, and checks the castle's stock and panel. The run lines are
   in the script's header.
+- `play/boat-builder-takedown.play` on the same layout, with the install or `--content content/basic`: with no plank left in the castle the
+  flag's rank is 0, a take-down removes a working boat builder's growing boat and lets the worker out, and a castle that empties its goods
+  out lays its boat on its flag. The run lines are in the script's header.
 - `play/mining-site-history.play` on the game view with the install, seed `4455544685788642`: a coal mine site on the mountain, drawn with the original's scaffold object 185.
 - `play/mining-chain-basic.play` on the game view with `--content content/basic`, seed `4455544685788647`, size 1, and no install.
   `play/mining-chain.play` runs the same seed with the install. Both play the milestone's chain from a fresh game.

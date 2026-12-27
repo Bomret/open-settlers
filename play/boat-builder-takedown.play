@@ -1,0 +1,43 @@
+# The emergency program, a take-down, and an emptying castle around a working boat builder (docs/rules/boat-builder.md, emergency-program.md,
+# storehouse.md): with no plank left in the castle the flag's rank is 0, taking the house down takes the growing boat away and lets the worker
+# out, and the castle lays its boat on its flag. It runs on the install and on the basic set:
+#   sh tools/play-run.sh boat-builder-takedown --layout layouts/boat-builder-boat.jsonc --content "$SIEDLER_DIR" --fps 10
+#   sh tools/play-run.sh boat-builder-takedown --layout layouts/boat-builder-boat.jsonc --content content/basic --fps 10
+set-setting boat-builder-planks 50
+wait 0.3
+name hut 13 10 building
+fast-forward until flag-rank:14,11 > 15 max 2000
+
+# The castle holds no plank, so the plank emergency sets the rank of the house's request to 0.
+fast-forward until stock:plank = 0 max 60000
+wait 10
+name worker 13 10 settler
+expect flag-rank:14,11 = 0
+
+# The first boat reaches the castle, and he works on the second.
+fast-forward until stock:boat >= 1 max 60000
+wait 40
+expect worker.mode > 0
+shot working 13 10 2 4
+list working
+
+# The take-down: the boat beside the house is gone with it, and the worker leaves.
+button Remove
+click-tile 13 10
+button Remove
+wait 0.5
+shot razed 13 10 2 4
+list razed
+wait 8
+shot left 12 11 3 3
+list left
+expect flag-goods:14,11 = 0
+expect stock:boat = 1
+
+# The castle empties its goods out: its boat leaves the stock and lies on the castle's flag.
+set-switch 10 10 goods empty-out
+fast-forward until stock:boat = 0 max 5000
+fast-forward until flag-goods:11,11 >= 1 max 5000
+wait 0.3
+list emptied
+shot emptied 11 11 2 4
