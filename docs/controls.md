@@ -95,8 +95,8 @@ and a settler without a job makes him one, and it holds one boat less. A water r
 these is true:
 
 - No road on land leads from either of its two flags to a storage.
-- No storage that the search reaches has a waiting boatman.
-- No such storage holds both a boat and a settler without a job. A boat in one storage and the settler in another do not count.
+- No storage that the search reaches has a waiting boatman, and none of them holds both a boat and a settler without a job.
+  A boat in one storage and the settler in another do not count.
 
 The road asks again from time to time. The game runs on, and goods take another way or wait.
 

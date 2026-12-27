@@ -18,7 +18,5 @@ computer player's part ([Computer roads](../rules/computer-roads.md),
 
 ## Unexplained in emulator runs
 
-- A carrier that waits in state `0x42` holds words at 12 and 14 that differ from the engine's, first at the pass 137 of
-  the boat builder's construction. `src/Adapters.Tests/` leaves that carrier out of `construction-boat-builder.txt`.
 - Of two planks laid on the castle's flag in one pass, one reached the boat builder and the other went back to the
   castle. Planks laid on the boat builder's own flag went back to the castle.
