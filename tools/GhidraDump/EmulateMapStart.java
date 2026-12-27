@@ -697,6 +697,8 @@ public class EmulateMapStart extends GhidraScript {
         quietPlacement = false;
         worldTokens = java.util.Set.of();
         storesSetting = "";
+        castleSetting = "";
+        castleApplied = false;
         slotsSetting = -1;
         flagStoresApplied = false;
         nodeStoresApplied = false;
@@ -717,6 +719,10 @@ public class EmulateMapStart extends GhidraScript {
     private boolean flagStoresApplied;
     private boolean nodeStoresApplied;
     private boolean slotsApplied;
+
+    /** The scenario setting "castle": STOCK/WAITING of the castle's storage, and whether the verb of the command applied it. */
+    private String castleSetting = "";
+    private boolean castleApplied;
 
     /** The scenario setting "slots": the slot limit of the storage table (+0x264), or -1 for the default 100. */
     private int slotsSetting = -1;
@@ -750,6 +756,7 @@ public class EmulateMapStart extends GhidraScript {
             }
             switch (pair[0]) {
                 case "stores" -> storesSetting = pair[1];
+                case "castle" -> castleSetting = pair[1];
                 case "slots" -> slotsSetting = Integer.parseInt(pair[1]);
                 case "dummy" -> {
                     if (!pair[1].equals("settler")) {
@@ -770,6 +777,9 @@ public class EmulateMapStart extends GhidraScript {
             if (entry.startsWith("@") ? !nodeStoresApplied : !flagStoresApplied) {
                 throw new IllegalArgumentException("the verb does not apply the stores entry " + entry);
             }
+        }
+        if (!castleSetting.isEmpty() && !castleApplied) {
+            throw new IllegalArgumentException("the verb does not apply the setting castle=" + castleSetting);
         }
         if (slotsSetting >= 0 && !slotsApplied) {
             throw new IllegalArgumentException("the verb does not apply the setting slots=" + slotsSetting);
@@ -1989,6 +1999,7 @@ public class EmulateMapStart extends GhidraScript {
         emu.writeMemory(toAddr(RECORD), new byte[0x100]);
         putInt(RECORD + 0x82, player);
         putInt(REGISTERS + 0x20, RECORD);
+        fillCastle();
         if (!parts[4].isEmpty()) {
             putFlags(parts[4]);
         }
@@ -4702,36 +4713,75 @@ public class EmulateMapStart extends GhidraScript {
             if (!fields[1].isEmpty()) {
                 putStock(storageItem, fields[1]);
             }
-            if (!fields[2].isEmpty()) {
-                for (String group : fields[2].split("\\+")) {
-                    String[] pair = group.split("=");
-                    int job = Integer.parseInt(pair[0]);
-                    for (int n = 0; n < Integer.parseInt(pair[1]); n++) {
-                        int slot = newSettler(job, owner, node, 4, 0xfe);
-                        long settler = TABLES + 0x40000 + 16L * slot;
-                        putWord(detail + node + 2, slot);
-                        putInt(REGISTERS + 0x24, settler);
-                        call(job == 21 ? 0x43cc5f : 0x43cd06);
-                        putInt(REGISTERS + 0x24, settler);
-                        putWord(REGISTERS + 0x1c, slot);
-                        putInt(REGISTERS + 0x28, layerA);
-                        putInt(REGISTERS + 0x2c, detail);
-                        call(0x42fc81);
-                        // The player's count of the job, and the strength of a knight (the weight 1 << level of the jobs 22 to 26).
-                        putWord(jobCount(player, job), getWord(jobCount(player, job)) + 1);
-                        if (job >= 22 && job <= 26) {
-                            putInt(player + 0x11a, getInt(player + 0x11a) + (1L << (job - 22)));
-                        }
-                        waiting.append(waiting.length() == 0 ? "" : ",").append(slot).append(":").append(job).append(".")
-                                .append(hex(settler + 10, 1));
-                    }
-                }
-            }
+            enterWaiting(fields[2], owner, node, player, waiting);
         }
         println("EMU stores stood=" + x + "," + y + " owner=" + owner + " bld=" + buildingSlot + " storage=" + storage + " item="
                 + (storageItem == 0 ? "-" : hex(storageItem, 0x78)) + " flag=" + hex(flag, ITEM_SIZE) + " b=" + hex(item + 4, 14)
                 + " keeper=" + (keeper < 0 ? "-" : keeper + ":" + hex(TABLES + 0x40000 + 16L * keeper, 16)) + " waiting="
                 + (waiting.length() == 0 ? "-" : waiting) + " str=" + getInt(player + 0x11a));
+    }
+
+    /**
+     * The waiting settlers JOB=COUNT+... of a storage whose building stands on the node: each enters as a settler of a returning job
+     * does (0x43cd06, 0x43cc5f for job 21) and takes its turn in state 1 (0x438eeb), which lists it. The player's count of the job and a
+     * knight's weight in its strength (the weight 1 << level of the jobs 22 to 26) follow. waiting takes a slot:job.state per settler.
+     */
+    private void enterWaiting(String text, int owner, long node, long player, StringBuilder waiting) throws Exception {
+        if (text.isEmpty()) {
+            return;
+        }
+        long layerA = getInt(STATE + MAP_BUFFER);
+        long detail = layerA + getWord(STATE + 0x36);
+        for (String group : text.split("\\+")) {
+            String[] pair = group.split("=");
+            int job = Integer.parseInt(pair[0]);
+            for (int n = 0; n < Integer.parseInt(pair[1]); n++) {
+                int slot = newSettler(job, owner, node, 4, 0xfe);
+                long settler = TABLES + 0x40000 + 16L * slot;
+                putWord(detail + node + 2, slot);
+                putInt(REGISTERS + 0x24, settler);
+                call(job == 21 ? 0x43cc5f : 0x43cd06);
+                putInt(REGISTERS + 0x24, settler);
+                putWord(REGISTERS + 0x1c, slot);
+                putInt(REGISTERS + 0x28, layerA);
+                putInt(REGISTERS + 0x2c, detail);
+                call(0x42fc81);
+                putWord(jobCount(player, job), getWord(jobCount(player, job)) + 1);
+                if (job >= 22 && job <= 26) {
+                    putInt(player + 0x11a, getInt(player + 0x11a) + (1L << (job - 22)));
+                }
+                waiting.append(waiting.length() == 0 ? "" : ",").append(slot).append(":").append(job).append(".")
+                        .append(hex(settler + 10, 1));
+            }
+        }
+    }
+
+    /**
+     * The scenario setting "castle": STOCK/WAITING of the storage item of player 0's castle (slot 0), written after the castle's
+     * placement. STOCK sets words as a stores entry's does, and WAITING enters settlers at the castle's node. The node keeps the
+     * settler word the placement left. The line "castle node=" lists the stock and the settlers.
+     */
+    private void fillCastle() throws Exception {
+        castleApplied = true;
+        if (castleSetting.isEmpty()) {
+            return;
+        }
+        String[] fields = (castleSetting + "/").split("/", -1);
+        long player = PLAYERS + 0x1000;
+        long item = TABLES + 0x60000;
+        long node = getInt(TABLES + 0x20000 + 0x12L * getWord(item + 4));
+        long settlerWord = getInt(STATE + MAP_BUFFER) + getWord(STATE + 0x36) + node + 2;
+        int kept = getWord(settlerWord);
+        putInt(REGISTERS + 0x30, player);
+        if (!fields[0].isEmpty()) {
+            putStock(item, fields[0]);
+        }
+        StringBuilder waiting = new StringBuilder();
+        enterWaiting(fields[1], 0, node, player, waiting);
+        putWord(settlerWord, kept);
+        println("EMU castle node=" + node + " item=" + hex(item, 0x78) + " waiting=" + (waiting.length() == 0 ? "-" : waiting));
+        putInt(REGISTERS + 0x30, player);
+        putInt(REGISTERS + 0x20, RECORD);
     }
 
     /**
