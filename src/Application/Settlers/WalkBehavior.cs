@@ -52,7 +52,7 @@ public sealed class WalkBehavior(
 
     // State 2, a settler on the road (0x4398ea with the step routines at 0x43a64c to 0x43ac8b). When its timer has run
     // out it chooses a direction (on a node of a road the one the road goes on, on a flag the first direction of the
-    // route to the flag it walks to), steps, and adds the step's time to its timer. The sum wraps while the step
+    // route over the land roads to the flag it walks to), steps, and adds the step's time to its timer. The sum wraps while the step
     // was over already, and the settler then goes on at once; else it waits out the rest. At the flag it walks to
     // it enters the building there, or, as a carrier, the road. A step onto a node another settler stands on is tried
     // again after the timer of 0x7f. The mode 0xfe is the walk home to a storage: the storage is picked at the first flag
@@ -159,13 +159,14 @@ public sealed class WalkBehavior(
 
                 if (direction < 0)
                 {
-                    // No road leads on. The worker is not coming any more; it turns to go home (the walk home).
-                    var hut = buildings.FirstOrDefault(b => b.Flag == target);
-                    if (hut is not null)
+                    // No land road leads on (0x4398ea): the settler gives up what the walk was for and turns to go home.
+                    if (errand is ToRoad toRoad)
                     {
-                        hut.WorkerOnTheWay = false;
-                        causes.RecordBuilding(hut, EventType.Walked, history.SettlerId(slot).ToString());
-                        causes.ForgetPlacement(history.BuildingId(buildings.SlotOf(hut)));
+                        GiveUpRoad(slot, toRoad);
+                    }
+                    else if (errand is ToBuilding)
+                    {
+                        GiveUpBuilding(slot, target);
                     }
 
                     settler.Activity = walks with { Errand = new ToStorage() };
@@ -178,6 +179,41 @@ public sealed class WalkBehavior(
             {
                 return;
             }
+        }
+    }
+
+    // The building takes no one it waits for any more: a worker on the way (bit 7 of byte 5) ends, else a knight on the way counts one
+    // less (byte 8).
+    void GiveUpBuilding(int slot, int flag)
+    {
+        if (buildings.FirstOrDefault(b => b.Flag == flag) is not { } building)
+        {
+            return;
+        }
+
+        if (building.WorkerOnTheWay)
+        {
+            building.WorkerOnTheWay = false;
+        }
+        else if (building.KnightsComing > 0)
+        {
+            building.KnightsComing--;
+        }
+
+        causes.RecordBuilding(building, EventType.Walked, history.SettlerId(slot).ToString());
+        causes.ForgetPlacement(history.BuildingId(buildings.SlotOf(building)));
+    }
+
+    // Both ends of the road expect no carrier any more, so the road asks again.
+    void GiveUpRoad(int slot, ToRoad errand)
+    {
+        flags[errand.At].Side(errand.Direction).ForgetExpectedCarrier();
+        history.RecordFlag(errand.At, EventType.Walked, causes.OfSettler(slot), history.SettlerId(slot).ToString());
+        if (roads.RoadAt(errand.At, errand.Direction) is { } road)
+        {
+            var (far, farDirection) = RoadNetwork.FarEnd(road, errand.At, errand.Direction);
+            flags[far].Side(farDirection).ForgetExpectedCarrier();
+            history.RecordFlag(far, EventType.Walked, causes.OfSettler(slot), history.SettlerId(slot).ToString());
         }
     }
 

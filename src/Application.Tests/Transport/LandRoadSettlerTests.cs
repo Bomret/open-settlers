@@ -164,4 +164,84 @@ public sealed class LandRoadSettlerTests
         target.Should().NotBe((22, 6));
         game.Flags.SlotAt(target.X, target.Y).Should().BeOneOf(CastleFlag, FarFlag, WayFlag);
     }
+
+    // The land road between the castle's flag and the way flag, taken down or built again.
+    static void CutTheLandWay(Game game) => GameBench.Apply(game, CommandKind.RemoveRoad, 17, 9).Should().BeTrue();
+
+    static void JoinTheLandWay(Game game) =>
+        GameBench.Apply(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 0, 0]).Should().BeTrue();
+
+    static void RunUntil(Game game, System.Func<bool> reached)
+    {
+        for (var tick = 0; tick < 6000 && !reached(); tick++)
+        {
+            game.Tick();
+        }
+
+        reached().Should().BeTrue();
+    }
+
+    [TestMethod]
+    public void ASettlerWhoseWayLeadsOverWaterAloneWalksOnOnceALandRoadJoinsTheFlags()
+    {
+        var game = World();
+        CutTheLandWay(game);
+        // A settler of the castle stands east of the way flag, whose road to the far flag leads on to the castle over water alone.
+        var settler = ((SettlerTable)game.Settlers).Add(
+            new Settler(new Jobless(), 0, 19, 9, 0, new ClaimsHomeNode())
+        );
+
+        GameBench.Run(game, 3000);
+
+        game.Settlers[settler].Activity.Should().NotBeOfType<WaitsInCastle>();
+
+        JoinTheLandWay(game);
+
+        RunUntil(game, () => game.Settlers[settler].Activity is WaitsInCastle);
+    }
+
+    [TestMethod]
+    public void AWorkerWhoseWayIsCutIsNoLongerOnTheWayToTheBuilding()
+    {
+        var game = World();
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 17, 8).Should().BeTrue();
+        var hut = game.Buildings.Single(building => building.Type == BuildingType.Woodcutter);
+        game.Roster.RequestWorker(hut, new WorkerRequest { Job = new Woodcutter(), Tool = Good.None }).Should().BeTrue();
+        var worker = hut.Asked!.Value;
+        // A knight on his way counts in the building's byte 8, as a worker does in the bit 7 of its byte 5.
+        hut.WorkerOnTheWay = false;
+        hut.KnightsComing = 1;
+
+        CutTheLandWay(game);
+        RunUntil(game, () => game.Settlers[worker].Activity.GoingTo is ToStorage);
+
+        hut.KnightsComing.Should().Be(0);
+    }
+
+    [TestMethod]
+    public void ACarrierWhoseWayIsCutLetsItsRoadAskAgain()
+    {
+        var game = World(land: false);
+        LandWay(game);
+        // The road from the way flag to the far flag asks for its carrier, who is still in the castle.
+        RunUntil(
+            game,
+            () => game.Settlers.Any(s => s.Activity.GoingTo is ToRoad road && road.At is FarFlag or WayFlag)
+        );
+        var carrier = Enumerable
+            .Range(0, game.Settlers.Count)
+            .First(slot =>
+                game.Settlers[slot].Activity.GoingTo is ToRoad road && road.At is FarFlag or WayFlag
+            );
+        var sides = new[] { game.Flags[FarFlag].Side(2), game.Flags[WayFlag].Side(0) };
+
+        CutTheLandWay(game);
+        RunUntil(game, () => game.Settlers[carrier].Activity.GoingTo is not ToRoad);
+
+        sides.Should().OnlyContain(side => !side.CarrierOnTheWay);
+
+        JoinTheLandWay(game);
+
+        RunUntil(game, () => sides.All(side => side.Carriers == 1));
+    }
 }
