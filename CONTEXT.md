@@ -395,6 +395,11 @@ A path between two flags, built one of six directions at a time. One carrier ser
 up to the number its [length class](docs/rules/roads.md#drawing-a-road) holds ([the numbers](docs/rules/carriers.md#a-busy-road)).
 _Avoid_: edge, path, street
 
+**Water road**
+A road whose every step crosses water, between two flags on the shore. A road runs on land or on water, never both. Boatmen
+serve it. Goods travel over it, and no other settler does.
+_Avoid_: waterway, canal, sea route
+
 **Busy road**
 A road with three or more waiting goods at one of its flags that head along it. Its flag asks for another carrier for it
 while the road's carriers differ from the number its [length class](docs/rules/roads.md#drawing-a-road) holds
@@ -474,6 +479,11 @@ _Avoid_: priority, preference, slider
 **Carrier**
 A settler who walks one road and carries goods between its two flags.
 _Avoid_: porter, transporter, worker
+
+**Boatman**
+A settler who works one water road in a boat as a carrier works a land road. A settler without a job becomes one by taking a
+boat from a storage, and that boat never returns to stock.
+_Avoid_: sailor, ferryman, water carrier
 
 **Job**
 What a settler is employed as, such as carrier, woodcutter, or builder, with the number the original gives it.
