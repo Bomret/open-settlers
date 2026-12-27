@@ -21,7 +21,7 @@ public sealed class ComputerBuildingReviewTests
             .Select(scenario => new object[] { scenario.Name });
 
     public static IEnumerable<object[]> LoopCases =>
-        Cases("wc-", "sc-", "person", "site-", "burning-", "free-slot", "cursor-", "useful-");
+        Cases("wc-", "sc-", "person", "site-", "burning-", "free-slot", "cursor-", "useful-", "boatbuilder-");
 
     public static IEnumerable<object[]> SearchCases => Cases("fisher-", "mine", "forester-");
 
@@ -37,6 +37,7 @@ public sealed class ComputerBuildingReviewTests
         {
             1 => BuildingType.Fisher,
             2 => BuildingType.Woodcutter,
+            3 => BuildingType.BoatBuilder,
             4 => BuildingType.Stonecutter,
             5 => BuildingType.GraniteMine,
             6 => BuildingType.CoalMine,
