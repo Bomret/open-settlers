@@ -16,6 +16,8 @@ public sealed class BoatBuilderRules(JobParts parts) : JobRules<BoatBuilder>(par
     readonly FlagTable _flags = parts.Flags;
     readonly GameHistory _history = parts.History;
     readonly HutWork _hut = parts.Hut;
+    readonly DistributionSettings[] _settings = parts.Settings;
+    readonly PlayerBlocks? _players = parts.Players;
 
     // The frames of the work (0x432c75, 0x432d42), the time to the first stroke (0x432c7d), and what each further stroke adds (0x432d4d).
     const int StartFrame = 0x92;
@@ -45,6 +47,30 @@ public sealed class BoatBuilderRules(JobParts parts) : JobRules<BoatBuilder>(par
         }
 
         _movement.Become(settler, new MakesBoats { Stroke = 0 }, residue with { Mode = 0 });
+    }
+
+    /// <summary>
+    /// The handler of the boat builder's type (<c>0x42e429</c>) after its request for a worker, in the turn of each building that is no site:
+    /// with the worker inside or the request just made found no worker or made one (<see cref="FoodHutRequest.KeepsRank"/>), the rank of the
+    /// flag's request for planks is the player's start rank (<see cref="DistributionSetting.BoatBuilderPlanks"/>) shifted right by the planks the
+    /// house holds, on site and on the way, and 0 where it holds eight or more or the player is in a plank emergency
+    /// (<see cref="EmergencyState.PlankShortage"/>, <c>0x42e4a4</c>). A building of another type is left alone.
+    /// </summary>
+    public override void Turn(Building house)
+    {
+        if (house.Type != BuildingType.BoatBuilder || !FoodHutRequest.KeepsRank(house))
+        {
+            return;
+        }
+
+        var rank = _players?.Emergency(house.Player) is { PlankShortage: true }
+            ? (byte)0
+            : FoodHutRequest.RankOf(
+                house,
+                _movement.Tables.FillCounterOf(Good.Plank),
+                _settings[house.Player].Rank(DistributionSetting.BoatBuilderPlanks)
+            );
+        FoodHutRequest.SetRank(_movement, _flags, house, Good.Plank, rank);
     }
 
     // State 0x29 (0x432c01). Waiting (byte 11 is 0) without a plank on site he changes nothing. With one he takes it out of the fill, sets the

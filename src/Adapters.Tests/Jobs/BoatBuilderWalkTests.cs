@@ -243,6 +243,8 @@ public sealed class BoatBuilderWalkTests
 
     [TestMethod]
     [DataRow("two-planks")]
+    [DataRow("rank-falls")]
+    [DataRow("rank-nothing")]
     public void TheBoatBuilderWorksAsTheOriginalsPassesRunHim(string name)
     {
         var scenario = Load(name);
