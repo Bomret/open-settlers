@@ -270,6 +270,7 @@ public sealed class BoatmanRemovalTests
             .Should()
             .Be((1, 1), because: "the bar is lost with the flag's roads, once");
         WalkingActivity.LoadOf(boatman.Activity).Should().BeNull();
+        game.Map.At(boatman.X, boatman.Y).LakeMark.Should().BeTrue(because: "his road went while he was on the water");
         for (var pass = 0; pass < 5000 && boatman.Activity is not WaitsInCastle; pass++)
         {
             game.Tick();
