@@ -1,0 +1,16 @@
+# Expected values for the drawing of a boat builder's growing boat (docs/rules/boat-builder.md, "The drawing"), captured from the original
+# program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb draw with site@11,25 (EmulateDraw.java), the original's building
+# draw of a finished boat builder's node after the passes of a goods game with one plank on its flag. A pass line gives the building's 18
+# bytes (b=: the boat's progress at 9) and what the draw drew (d=), in order: sh<entry> a shadow, <entry>/<fraction>/x,y the house (the
+# fraction -1 for a sprite drawn whole), and good<entry>/x,y the sprite of a good, with the entry the call reads before it adds 320. This is
+# not production code, and no routine of the program is transcribed here, only values the program produced.
+# boat-builder draw:960-960,993-993,1158-1158,1339-1339,1521-1521,1686-1686,1867-1867,2049-2049,2214-2214:site@11,25:goods:1:1234,5678,9ABC:0:15,25:12,26:16,26,3333:12,26,3:2300:0::-1:600,0,8,1
+pass=960 b=2C1900000C4002000000040000008C000023 d=sh1674;1424/-1/-32,496
+pass=993 b=2C1900000C4002000001040000008C000023 d=sh1674;1424/-1/-32,496;good175/-42,501
+pass=1158 b=2C1900000C4002000002040000008C000023 d=sh1674;1424/-1/-32,496;good176/-42,501
+pass=1339 b=2C1900000C4002000003040000008C000023 d=sh1674;1424/-1/-32,496;good177/-42,501
+pass=1521 b=2C1900000C4002000004040000008C000023 d=sh1674;1424/-1/-32,496;good178/-42,501
+pass=1686 b=2C1900000C4002000005040000008C000023 d=sh1674;1424/-1/-32,496;good179/-42,501
+pass=1867 b=2C1900000C4002000006040000008C000023 d=sh1674;1424/-1/-32,496;good180/-42,501
+pass=2049 b=2C1900000C4002000007040000008C000023 d=sh1674;1424/-1/-32,496;good181/-42,501
+pass=2214 b=2C1900000C4002000000040000008C000023 d=sh1674;1424/-1/-32,496

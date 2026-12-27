@@ -203,7 +203,8 @@ public sealed class HistoryEditionSource : IGraphicsSource
     public ObjectImage? Draw(AttackCrossDraw cross) => null;
 
     /// <inheritdoc />
-    public ObjectImage? Draw(BoatDraw boat) => null;
+    public ObjectImage? Draw(BoatDraw boat) =>
+        Usable(_objects?.Sprites.GetValueOrDefault(ObjectSprites.BoatEntry(boat.Progress)));
 
     /// <inheritdoc />
     public ObjectImage? Draw(DistanceMarkDraw mark) =>

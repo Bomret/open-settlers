@@ -77,6 +77,7 @@ sealed class ObjectGraphics
         AddSprites([ObjectSprites.WoodcutterEntry], "the woodcutter's hut sprite");
         AddSprites(ObjectSprites.BuildingEntries, "the building's sprite");
         AddSprites(Enumerable.Range(ObjectSprites.GoodsFirstEntry, ObjectSprites.GoodsCount), "the good's sprite");
+        AddSprites(Enumerable.Range(ObjectSprites.BoatEntry(1), 7), "the growing boat's sprite");
         AddSprites(Enumerable.Range(ObjectSprites.WaterFirstEntry, ObjectSprites.WaterCount), "the water sprite");
         AddSprites(Enumerable.Range(ObjectSprites.FlagEntry + 1, ObjectSprites.FlagEntryCount - 1), "the flag sprite");
         AddSprites(Enum.GetValues<BuildMarker>().Select(ObjectSprites.MarkerEntry), "the build marker sprite");
