@@ -12,6 +12,7 @@ public sealed class JobTests
     static readonly (int Code, Type Type)[] Ported =
     [
         (0, typeof(Carrier)),
+        (1, typeof(Boatman)),
         (2, typeof(Digger)),
         (3, typeof(Builder)),
         (4, typeof(CastleSettler)),
