@@ -163,8 +163,7 @@ public sealed class CarrierBehavior(
     // the flag's goods heading along it and a carrier on it sets its bit in the status. A busy road (three or more) sets none:
     // with a carrier on the way it asks for nothing, else it asks for another unless its carriers equal the number its length
     // class holds (0x465189; a road over that number asks again). A road with no carrier on it or on the way asks for one.
-    // A request is made only while no request of this flag has failed since the retry scan, and a water road asks for
-    // none (its boatman is not ported). At a crowded flag the bit of each road that is busy or asked goes out (0x46520b).
+    // A request is made only while no request of this flag has failed since the retry scan. At a crowded flag the bit of each road that is busy or asked goes out (0x46520b).
     void VisitFlag(int slot, GoodsLoad load)
     {
         // The flag takes what the turn found only at its end: a request made in the turn records the flag as it stood before.
@@ -196,7 +195,7 @@ public sealed class CarrierBehavior(
             }
 
             var full = side.Carriers != 0 && side.Carriers == movement.Tables.RoadCapacity(side.Length.Value);
-            if (!side.CarrierOnTheWay && !full && !failed && !road.Water && !RequestCarrier(slot, direction, road))
+            if (!side.CarrierOnTheWay && !full && !failed && !RequestCarrier(slot, direction, road))
             {
                 failed = true;
             }
@@ -220,23 +219,23 @@ public sealed class CarrierBehavior(
         }
     }
 
-    // 0x42b455: the road asks the storages for a carrier. The search runs over the land roads from both ends of the road (the flag first, then the
+    // 0x42b455 for a land road, 0x42b4bc for a water road: the road asks the storages for a carrier. The search runs over the land roads from both ends of the road (the flag first, then the
     // flag
     // at the far end). It marks each flag it reaches with the end it came from. The first storage whose list holds a settler of job 0 sends him.
     // The search goes on for some generations. Where none lies within them, the first storage that holds a settler of job 21 makes him a carrier
     // (no tool).
-    // He stays the same settler. The carrier walks to the end of the road the storage's flag was reached from. **Not ported:** the water roads'
-    // boatmen (job 1, 0x42b4bc).
+    // He stays the same settler. The carrier walks to the end of the road the storage's flag was reached from. A water road asks for a boatman
+    // (job 1) instead, made of a settler of job 21 and a boat of the same storage.
     bool RequestCarrier(int slot, int direction, Road road)
     {
         var (far, farDirection) = RoadNetwork.FarEnd(road, slot, direction);
-        if (roster.TakeCarrier(slot, far, layout: false) is not var (carrier, end))
+        if (roster.TakeCarrier(slot, far, layout: false, road.Water) is not var (carrier, end))
         {
             return false;
         }
 
         var settler = settlers[carrier];
-        settler.TakeUp(new Carrier());
+        settler.TakeUp(road.Water ? new Boatman() : new Carrier());
         var (flag, flagDirection) = end == 0 ? (slot, direction) : (far, farDirection);
         movement.Become(
             settler,

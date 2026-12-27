@@ -227,13 +227,14 @@ public sealed class CarrierBehaviorTests
     }
 
     [TestMethod]
-    public void ABusyWaterRoadAsksForNoCarrier()
+    public void ABusyWaterRoadWithFewerBoatmenThanItsLengthClassHoldsAsksForAnother()
     {
         var rig = Busy(carriers: 1, goods: 3, capacity: 2, water: true);
 
         rig.Carriers.FlagPass(0);
 
-        rig.Roster.Sent.Should().Be(0, because: "the boatman of a water road is not ported");
+        rig.Roster.Sent.Should().Be(1, because: "a water road's busy rule is the land road's");
+        rig.Bench.Settlers[0].Job.Should().Be(new Boatman(), because: "a water road asks for a boatman");
     }
 
     [TestMethod]

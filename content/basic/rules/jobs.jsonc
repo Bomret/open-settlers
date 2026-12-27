@@ -6,6 +6,7 @@
   // a name that is no job's, and a job left out, refuse the file. No job of the set has an original code.
   "names": [
     "baker", // Works in the bakery and turns flour into bread.
+    "boatman", // Takes a boat and carries goods along a water road.
     "builder", // Builds a site once its materials are there.
     "butcher", // Works in the butcher's shop and turns pigs into meat.
     "carrier", // Carries goods along a road.

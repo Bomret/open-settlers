@@ -23,6 +23,16 @@ namespace OpenSettlers.Tests;
 /// </summary>
 static class RemovalReplay
 {
+    // The boat's good number in the original, and the word +0x10a of the player block as the program writes it (0x42055e).
+    const int BoatCode = 9;
+
+    const int StorageSearchGenerations = 7;
+
+    // The original's flag table as the harness lays it out, and the size of a flag's item.
+    const int FlagItems = 0x23000000;
+
+    const int FlagItemSize = 0x46;
+
     /// <summary>
     /// The command a click of the remove tool asks for on a node of the class the check 0x44b6e6 gives: the classes 2 to 4 (a flag it
     /// takes down, a building, a node of a road) ask for one, and the others (0 and 1, a flag it refuses) ask for none.
@@ -108,25 +118,6 @@ static class RemovalReplay
             .. game.Flags[slot].Places.SelectMany(place => BitConverter.GetBytes(FlagEncoder.DestinationWord(place))),
             .. Enumerable.Range(0, 6).Select(direction => FlagEncoder.DirectionByte(game.Flags[slot].Side(direction))),
         ]);
-
-    // The setting boatmen=coming of a scenario with water roads marks both ends of each as expecting its boatman, whom the engine does not
-    // port: bit 7 of the road byte of a water road's direction, the fields after the goods byte and the status, is left out.
-    static string WithoutBoatman(Game game, int slot, string fields) =>
-        Enumerable
-            .Range(0, 6)
-            .Where(direction => game.Network.RoadAt(slot, direction) is { Water: true })
-            .Aggregate(
-                fields,
-                (text, direction) =>
-                    string.Concat(
-                        text[..(4 + 2 * direction)],
-                        (Convert.ToByte(text[(4 + 2 * direction)..(6 + 2 * direction)], 16) & 0x7f).ToString(
-                            "X2",
-                            CultureInfo.InvariantCulture
-                        ),
-                        text[(6 + 2 * direction)..]
-                    )
-            );
 
     static string Fields(string item) =>
         string.Concat(
@@ -244,7 +235,7 @@ static class RemovalReplay
             handsOutGoods: construct,
             converter: converter,
             settlerDummy: settings.Contains("dummy=settler"),
-            terrain: settings.FirstOrDefault(setting => setting.StartsWith("tr=", StringComparison.Ordinal))?[3..]
+            settings: settings[1..]
         );
         hexOf ??= converter is null ? null : converter.WorkerHex;
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
@@ -305,6 +296,7 @@ static class RemovalReplay
         string? counts = null;
         string? own = null;
         string? outstanding = null;
+        string? boats = null;
         var owners = Owners(map);
 
         void Take(Dictionary<string, string> line)
@@ -329,6 +321,7 @@ static class RemovalReplay
             counts = line.GetValueOrDefault("c") ?? counts;
             own = line.GetValueOrDefault("own") ?? own;
             outstanding = line.GetValueOrDefault("out") ?? outstanding;
+            boats = line.GetValueOrDefault("boats") ?? boats;
         }
 
         void Check(string when, Dictionary<string, string> line, byte[][] before)
@@ -365,9 +358,7 @@ static class RemovalReplay
             {
                 if (slot - 1 < game.Flags.Count)
                 {
-                    WithoutBoatman(game, slot - 1, FlagFields(game, slot - 1))
-                        .Should()
-                        .Be(WithoutBoatman(game, slot - 1, Fields(expected)), because: $"{name}: flag {slot} {when}");
+                    FlagFields(game, slot - 1).Should().Be(Fields(expected), because: $"{name}: flag {slot} {when}");
                 }
             }
 
@@ -376,7 +367,11 @@ static class RemovalReplay
                 // Slot 0 is the dummy of the building table, which has no building of the engine's.
                 if (slot > 0 && slot - 1 < game.Buildings.Count && !game.Buildings[slot - 1].IsFree)
                 {
-                    var length = CompareLength(game.Buildings[slot - 1]);
+                    // A building the harness stands finished holds its flag's pointer from 14 on, which the engine does not keep.
+                    var flagPointer = Convert.ToHexString(
+                        BitConverter.GetBytes(FlagItems + FlagItemSize * (game.Buildings[slot - 1].Flag + 1))
+                    );
+                    var length = expected[28..] == flagPointer ? 28 : CompareLength(game.Buildings[slot - 1]);
                     BuildingBytes(game.Buildings[slot - 1], width)[..length]
                         .Should()
                         .Be(expected[..length], because: $"{name}: building {slot} {when}");
@@ -395,6 +390,14 @@ static class RemovalReplay
                     .OutstandingBytes(game.CastleStock)
                     .Should()
                     .Be(outstanding, because: $"{name}: the castle's outstanding slots {when}");
+            }
+
+            if (boats is not null)
+            {
+                game.CastleStock.Count(TestCatalog.GoodOf(BoatCode))
+                    .ToString(CultureInfo.InvariantCulture)
+                    .Should()
+                    .Be(boats, because: $"{name}: the castle's boats {when}");
             }
 
             if (counts is not null)
@@ -455,6 +458,14 @@ static class RemovalReplay
                         // A stock written by hand (k@GOOD,N): the castle's stock of the good is taken down to N.
                         var good = TestCatalog.GoodOf(node[0]);
                         while (game.CastleStock.Count(good) > node[1] && game.CastleStock.Take(good)) { }
+
+                        continue;
+                    }
+
+                    if (click.Kind == 'w')
+                    {
+                        // w@O,V writes a word of the player's block that the engine holds as a constant (+0x10a, the generations a search goes on).
+                        node.Should().Equal([0x10a, StorageSearchGenerations]);
 
                         continue;
                     }

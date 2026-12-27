@@ -42,6 +42,12 @@ public readonly record struct Good
     public static Good Plank => new() { Name = "plank" };
 
     /// <summary>
+    /// The boat: a road's request makes a boatman of a settler without a job and a boat of the same storage (<c>0x42b4bc</c>,
+    /// <c>docs/rules/carriers.md</c>, "The boatman").
+    /// </summary>
+    public static Good Boat => new() { Name = "boat" };
+
+    /// <summary>
     /// The stone: the stonecutter puts it on his flag (<c>0x438182</c>), and a building site's request for stones (class 4 of
     /// the request word at <c>0x44</c>, row 10 of <c>0x464117</c>) takes the castle's stock word of this good.
     /// </summary>
