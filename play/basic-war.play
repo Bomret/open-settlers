@@ -15,9 +15,9 @@
 # knight. The fight is still drawn from the generator, which depends on the turns the game took before it, as in play/basic-attack.play (that script fast-forwards
 # to tick 3000 for the alignment); this script's click falls at tick 3000 as well. A change to the turns the settlers take can move the draw; the first expect after
 # the fight (post.player = 0, the fight-won and captured events) then names the misalignment, and the tick to click at is changed until it passes again. Run it with:
-# The pinned digest was re-pinned when the boatman (job 1) became a ported job: the basic set gives him no original code, so the digest
-# mixes its waiting lists by the name, and only while one waits there (GameDigest.MixWaiting). No other part of the state moved.
 #   sh tools/play-run.sh basic-war --layout layouts/war.jsonc --content content/basic --fps 10
+# Re-pinned for the boatman (job 1) as a ported job. GameDigest.MixWaiting mixes a 0 for the empty waiting list of each unported job, and the
+# basic set gives the boatman no original code, so the digest holds no 0 for him. The pin moves because that one 0 is gone, with nobody waiting.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
 # Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"). The change: the castle's keeper carries each good handed out to the flag, in

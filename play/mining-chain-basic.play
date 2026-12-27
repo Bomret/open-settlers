@@ -3,9 +3,9 @@
 # castle's food; an iron smelter smelts their ore with their coal; the toolmaker makes the pliers the player's weights choose, which let a waiting
 # weaponsmith's forge get its worker; and the weaponsmith makes a sword and a shield of one coal and one iron, from which the castle makes a new knight.
 # It needs no install and no SIEDLER_DIR. Run it with seed 4455544685788647 and size 1:
-# The pinned digest was re-pinned when the boatman (job 1) became a ported job: the basic set gives him no original code, so the digest
-# mixes its waiting lists by the name, and only while one waits there (GameDigest.MixWaiting). No other part of the state moved.
 #   sh tools/play-run.sh mining-chain-basic --game-view --content content/basic --seed 4455544685788647 --size 1 --fps 10
+# Re-pinned for the boatman (job 1) as a ported job. GameDigest.MixWaiting mixes a 0 for the empty waiting list of each unported job, and the
+# basic set gives the boatman no original code, so the digest holds no 0 for him. The pin moves because that one 0 is gone, with nobody waiting.
 # On that map the castle's click places it at 7,8 (flag 8,9); its start stock holds 4 fish, 3 meat, 3 bread, two pickaxes, three hammers, two saws, 12 swords and 12 shields, and no pliers.
 # Two guard huts at 7,5 and 5,5 widen the territory over the mountain's edge. The geologists go to the flags 9,4 and 1,6. The iron mine stands at 8,3 (flag 9,4)
 # and the coal mine at 0,3 (flag 1,4). The iron smelter stands at 10,8, the toolmaker at 6,10, and the weaponsmith at 12,11. The rules are the basic set's
