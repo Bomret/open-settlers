@@ -939,7 +939,8 @@ public sealed class CastleRoster(
         storage.LeavingCount++;
         movement.Become(settler, new Leaving { Errand = new ToWander() });
         history.EndCarry(slot);
-        history.RecordSettler(slot, EventType.Left, causes.Rule);
+        // The branch runs on into the step of state 15 (0x43dd4a) in the same turn, so he leaves at once where the door is free.
+        Leave(slot, settler);
     }
 
     // A knight waiting in a storage (0x43910b and its three siblings). When its timer has run out it draws until a draw is

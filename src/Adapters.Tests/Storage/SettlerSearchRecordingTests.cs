@@ -11,9 +11,10 @@ namespace OpenSettlers.Tests.Storage;
 // with a castle, flags, roads, and the storages the scenario setting stores stands (storehouses with the stock and the waiting settlers
 // the entry names). The engine builds the same game, stands the same storages at once (an item, its flag's storage mark, a keeper inside, the
 // waiting settlers), runs the same passes, and must hold what the recording holds: the settlers the requests of a hut (the worker, the
-// knight, the carrier) and of the tail (the move of a settler without a job) sent, with the bytes of each, and the counts and lists of every
+// knight, the carrier, a storehouse's keeper) and of the tail (the move of a settler without a job) sent, with the bytes of each, and the counts and lists of every
 // storage item. The home scenarios send a settler of the castle home and compare its bytes and the list words of the storages;
 // the home-*-switch-* ones press a storehouse's panel button while the settler walks to it (the setting switch), and compare its item's switch byte.
+// The *-refusing-storehouse* and *-emptying-storehouse* scenarios press the button on the nearest storage of a request before it runs.
 // The recording lists the list words as the original writes them from the first pass; a settler that waits in a storage enters its list at
 // its first turn, which the engine takes within the first 16 passes, so the lists are compared from the pass 16 on. A keeper
 // (job 4) enters no list: the list word of his job (+0x42 + 2 * 4) is the item's count of the settlers sent out (+0x4a), and his way in (0x43ceea) writes neither.
@@ -61,6 +62,7 @@ public sealed class SettlerSearchRecordingTests
         {
             2 => BuildingType.Woodcutter,
             9 => BuildingType.Forester,
+            10 => BuildingType.Storehouse,
             11 => BuildingType.GuardHut,
             _ => throw new InvalidOperationException($"no building type for the code {code}"),
         };
@@ -182,7 +184,9 @@ public sealed class SettlerSearchRecordingTests
             building.AtWork = true;
             building.FillLow = 0xff;
             building.FillHigh = 0xff;
-            game.Flags[building.Flag].IsStorage = true;
+            // The switches' first field is the flag's byte +0x42; without its bit 6 the flag is no storage's.
+            game.Flags[building.Flag].IsStorage =
+                entry[3].Length == 0 || (Convert.ToByte(entry[3].Split('.')[0], 16) & 0x40) != 0;
             var keeper = ((SettlerTable)game.Settlers).Add(
                 new Settler(new CastleSettler(), 0, building.X, building.Y, 0, new BuiltCastle())
             );
@@ -244,8 +248,8 @@ public sealed class SettlerSearchRecordingTests
         return order;
     }
 
-    // The settler's 16 bytes as the recording has them. A settler sent to a building names the building's slot one higher than the engine's
-    // (the original's dummy slot); a settler sent to the end of a road or to a storage's flag names the flag's slot of the original's order (FlagOrder).
+    // The settler's 16 bytes as the recording has them. A settler sent to a building, to the end of a road, or to a storage's flag names the
+    // flag's slot of the original's order (FlagOrder).
     static string Bytes(Game game, Settler settler, int width, List<(int X, int Y)> order)
     {
         var flag = settler.Activity switch
@@ -254,6 +258,8 @@ public sealed class SettlerSearchRecordingTests
             Leaving { Errand: ToRoad road } => road.At,
             Leaving { Errand: ToStorage { Target: { } target } } => target,
             Walks { Errand: ToStorage { Target: { } picked } } => picked,
+            Leaving { Errand: ToBuilding building } => building.At,
+            WaitsOutStep { Then: Walks { Errand: ToBuilding building } } => building.At,
             _ => -1,
         };
         if (flag < 0)
@@ -319,21 +325,40 @@ public sealed class SettlerSearchRecordingTests
         StandStores(game, settings.Length > 1 ? "#" + settings[1] : "");
         var passes = int.Parse(parts[parts[0] == "worker" ? 8 : 9], CultureInfo.InvariantCulture);
         var firstCompared = FirstListedPass;
+        var timed = settings.Length > 1 ? "#" + settings[1] : "";
         if (parts[0] == "remove")
         {
-            // remove:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS: the click g@x,y sends a geologist to the flag at the node before the pass AT;
-            // the recording's lines of the storages settle after the pass 60.
-            var click = parts[10].Split('@')[1].Split(',').Select(int.Parse).ToArray();
-            game.Enqueue(
-                new Command
+            // remove:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS: the clicks [N=]kind@x,y[,A] run before the pass AT, or N where given:
+            // g sends a geologist to the flag at the node, u presses the storage panel's button A, f takes the building down. The recording's
+            // lines of the storages settle after the pass 60.
+            foreach (var text in parts[10].Split(';'))
+            {
+                var at = text.Contains('=') ? text.Split('=')[0] : parts[8];
+                var click = text.Split('=')[^1].Split('@');
+                if (click[0] == "u")
                 {
-                    Tick = int.Parse(parts[8], CultureInfo.InvariantCulture),
-                    Player = 0,
-                    Kind = CommandKind.SendGeologist,
-                    X = click[0],
-                    Y = click[1],
+                    timed += $"#switch={at}@{click[1]}";
                 }
-            );
+                else if (click[0] == "f")
+                {
+                    timed += $"#down={at}@{click[1]}";
+                }
+                else
+                {
+                    var node = click[1].Split(',').Select(int.Parse).ToArray();
+                    game.Enqueue(
+                        new Command
+                        {
+                            Tick = int.Parse(at, CultureInfo.InvariantCulture),
+                            Player = 0,
+                            Kind = CommandKind.SendGeologist,
+                            X = node[0],
+                            Y = node[1],
+                        }
+                    );
+                }
+            }
+
             firstCompared = 60;
         }
         else
@@ -349,6 +374,8 @@ public sealed class SettlerSearchRecordingTests
         for (var pass = 0; pass < passes; pass++)
         {
             EmptyCastleLists(game, parts, pass);
+            TakeDown(game, timed, pass);
+            StorageSwitchRecordingTests.PressRecorded(game, timed, pass);
             game.Tick();
             foreach (var (_, fields) in scenario.Lines.Where(line => line.Pass == pass))
             {
