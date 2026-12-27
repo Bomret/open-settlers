@@ -62,4 +62,6 @@ building's are ([Construction](construction.md)).
   `src/Adapters.Tests/Storage/settler-searches.txt`, and the draws in `src/Import.HistoryEdition.Tests/`.
 - **Not ported:** the rank of the flag's request for planks, which stays 0, so the player's `boat-builder-planks` setting has no reader;
   the worker's work on a boat; and the sound.
-- The computer player's goal 3 names no building type ([Computer build task](computer-build.md)).
+- The computer player's goal 3 names no building type ([Computer build task](computer-build.md)). `OpponentNumbering` gives the type the
+  number 3, so the census, the ring searches, and the survey count it ([Computer survey](computer-survey.md)). The build task's counts of
+  finished buildings and sites leave it out.
