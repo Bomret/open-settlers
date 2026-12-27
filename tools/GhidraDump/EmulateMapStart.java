@@ -776,7 +776,15 @@ public class EmulateMapStart extends GhidraScript {
                 throw new IllegalArgumentException("setting " + setting + " has no =");
             }
             switch (pair[0]) {
-                case "stores" -> storesSetting = pair[1];
+                case "stores" -> {
+                    for (String entry : pair[1].split(";")) {
+                        if (entry.split("/", -1).length > 4) {
+                            throw new IllegalArgumentException(
+                                    "a stores entry takes HEAD/STOCK/WAITING/SWITCHES, not '" + entry + "'");
+                        }
+                    }
+                    storesSetting = pair[1];
+                }
                 case "castle" -> {
                     // Any other count of fields would lose a part of the value with no error.
                     if (pair[1].split("/", -1).length != 2) {

@@ -216,7 +216,8 @@ player owns, as the flag button of player 0 puts the flag there. A command whose
   a storehouse's handler finds the table full.
 - `dummy=settler` takes the slot 0 of the settler table before the castle, as `MapGen_InitParams` (`0x421530`) does at a real game's start. So
   the castle's settlers have the slots from 1 on. A node's word of 0 names no settler, so without the setting the castle's keeper (slot 0) holds no node.
-- `stores=ENTRY;ENTRY...` stands storages. An entry is `HEAD/STOCK/WAITING/SWITCHES` (the last three may be empty):
+- `stores=ENTRY;ENTRY...` stands storages. An entry is `HEAD/STOCK/WAITING/SWITCHES` (the last three may be empty, and a fifth field
+  ends in an error):
   - `HEAD` is `X,Y[,PLAYER]` for a new finished storehouse whose flag is at X,Y (the flag button of player 0 puts the flag where none
     stands; the building stands north-west of it), or `@X,Y` for the finished building at that node (a castle of a second party in
     `capture`), which takes a storage item with no keeper. In the mini world `HEAD` is `X,Y,PLAYER`, and only the player counts.

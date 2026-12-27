@@ -165,6 +165,17 @@ public sealed class EmulatorWaterTests
         run.Stderr.Should().Contain($"the setting castle takes STOCK/WAITING, not '{value}'");
     }
 
+    // A stores entry takes the four fields HEAD/STOCK/WAITING/SWITCHES at most: a further field would be lost with no error.
+    [TestMethod]
+    public void AStoresEntryWithMoreThanFourFieldsFails()
+    {
+        var run = Launch(null, [$"carrier:{Lake}:120#stores=9,26,0////8=1"]);
+
+        run.Exit.Should().NotBe(0);
+        run.Stdout.Should().Be("");
+        run.Stderr.Should().Contain("a stores entry takes HEAD/STOCK/WAITING/SWITCHES, not '9,26,0////8=1'");
+    }
+
     // A verb that builds no castle drops the setting: the call fails, names the setting, and prints no recording.
     [TestMethod]
     [DataRow("rng:0000,0000,0000#castle=8=1/")]
