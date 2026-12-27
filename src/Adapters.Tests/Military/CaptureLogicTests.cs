@@ -702,7 +702,7 @@ public sealed class CaptureLogicTests
     // boatman of a water road there is dismissed as for the remove click. A guard hut of player 0 whose list is empty, its flag on
     // the shore of a lake, and an attacker of player 1 on the flag.
     [TestMethod]
-    public void ACaptureSendsTheBoatmanOfAWaterRoadOfTheBuildingAshore()
+    public void ACaptureDismissesTheBoatmanOfAWaterRoadOfTheBuilding()
     {
         const int FlagX = 13;
         const int FlagY = 13;
@@ -735,42 +735,10 @@ public sealed class CaptureLogicTests
             }
         }
 
-        game.Enqueue(
-            new Command
-            {
-                Tick = game.TickCount,
-                Player = 0,
-                Kind = CommandKind.PlaceFlag,
-                X = FlagX + 4,
-                Y = FlagY,
-            }
-        );
-        game.ApplyCommands();
-        game.Enqueue(
-            new Command
-            {
-                Tick = game.TickCount,
-                Player = 0,
-                Kind = CommandKind.BuildRoad,
-                X = FlagX,
-                Y = FlagY,
-                Directions = [0, 0, 0, 0],
-            }
-        );
-        game.ApplyCommands();
+        Apply(CommandKind.PlaceFlag, FlagX + 4, FlagY);
+        Apply(CommandKind.BuildRoad, FlagX, FlagY, [0, 0, 0, 0]);
         // A boatman comes over land roads from a storage: one leads from the hut's flag to the castle's.
-        game.Enqueue(
-            new Command
-            {
-                Tick = game.TickCount,
-                Player = 0,
-                Kind = CommandKind.BuildRoad,
-                X = FlagX,
-                Y = FlagY,
-                Directions = [3, 4, 5],
-            }
-        );
-        game.ApplyCommands();
+        Apply(CommandKind.BuildRoad, FlagX, FlagY, [3, 4, 5]);
         game.PlaceCarrierOnRoad(FlagX, FlagY, 0, boatman: true).Should().BeNull();
         var boatman = game.Settlers.Single(settler => settler.Job is Boatman);
         var hut = game.Buildings[1];
@@ -805,5 +773,21 @@ public sealed class CaptureLogicTests
         }
 
         boatman.Activity.Should().BeOfType<SeeksShore>(because: "his water road went, so he rows ashore");
+
+        void Apply(int kind, int x, int y, int[]? directions = null)
+        {
+            game.Enqueue(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = kind,
+                    X = x,
+                    Y = y,
+                    Directions = directions,
+                }
+            );
+            game.ApplyCommands();
+        }
     }
 }

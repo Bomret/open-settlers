@@ -562,8 +562,14 @@ static class RemovalReplay
                 }
             }
 
-            // The harness also writes a good on a flag a fallen castle took down, whose slot the engine has given up.
-            foreach (var put in puts.Where(candidate => candidate[0] == pass && candidate[1] <= game.Flags.Count))
+            // The harness also writes a good on a flag a fallen castle took down, whose slot the engine has given up. Only a
+            // click x@, which takes the castle down, excuses a missing flag.
+            var castleFell = clicks.Any(click => click.Kind == 'x' && click.When <= pass);
+            foreach (
+                var put in puts.Where(candidate =>
+                    candidate[0] == pass && !(castleFell && candidate[1] > game.Flags.Count)
+                )
+            )
             {
                 // The fixture holds the original's good byte (the way plus one in bits 5 to 7) and destination word (the slot plus one).
                 game.LayGood(
