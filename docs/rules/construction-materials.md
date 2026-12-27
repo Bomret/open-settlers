@@ -71,6 +71,8 @@ With no request found, the storage search follows.
 
 A found flag is the good's destination. Its rank becomes 0. Where bit 0 is set, the rank is shifted right by one instead, but the building pass never leaves bit 0 set. The building of the flag counts one more good on the way in the fill byte of the word. That is byte 8 for the first word and byte 9 for the second.
 
+**Inferred** from these rules: of two planks laid on one flag in one pass, one goes to the building that asks. The other finds the request at rank 0 and goes to storage. Planks laid on the asking building's own flag go to storage too, because the search does not look at the start flag. Emulator runs with a boat builder show both outcomes.
+
 A good can give up its destination when the flag cannot be reached. Then the good releases the request (`Good_ReleaseRequest`, `0x462ca4`). The building at the destination flag counts one good less on the way. It uses the byte that the good's kind names (`Good_Kinds`, `0x462d6d`). A castle or a storehouse does not count.
 
 ## The delivery counts into the site
