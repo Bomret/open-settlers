@@ -202,6 +202,24 @@ static class ProgramTablesImporter
     /// <summary>The <c>add word [edi+8], imm16</c> of the boat builder's handler for any other figure byte below 0x80 (the walk).</summary>
     public const int BoatBuilderWalkAddress = 0x4401d6;
 
+    /// <summary>The handler of the boatman's figure (<c>0x43f92f</c>, the target of the stub of job 1).</summary>
+    public const int BoatmanHandlerAddress = 0x43f92f;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boatman's handler for a settler on land.</summary>
+    public const int BoatmanLandAddress = 0x43f952;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boatman's handler for an empty boat.</summary>
+    public const int BoatmanRowsAddress = 0x43fa7c;
+
+    /// <summary>The <c>lea esi, imm32</c> of the boatman's handler that loads <see cref="BoatmanCarriedAddress"/>.</summary>
+    public const int BoatmanCarriedLoadAddress = 0x43f9f0;
+
+    /// <summary>
+    /// The address of the figure words of the goods a boatman rows with (<c>0x43f4f7</c>): 27 words, one for each good, as
+    /// the carrier's table holds (<see cref="CarriedFigureAddress"/>).
+    /// </summary>
+    public const int BoatmanCarriedAddress = 0x43f4f7;
+
     /// <summary>The handler of the miller's figure (<c>0x4400d3</c>, the target of the stub of job 15).</summary>
     public const int MillerHandlerAddress = 0x4400d3;
 

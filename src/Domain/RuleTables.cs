@@ -543,6 +543,23 @@ public readonly record struct FoodHutFigureAdds
 }
 
 /// <summary>
+/// What the boatman's figure handler (<c>0x43f92f</c>) adds to the figure byte: <see cref="Land"/> in every state but
+/// those on the water, <see cref="Rows"/> for an empty boat on his road (state 3) and on the way ashore (states 0x1a and
+/// 0x1b), and the word of <see cref="Carried"/> for the good he rows with in state 3.
+/// </summary>
+public sealed record BoatmanFigureAdds
+{
+    /// <summary>The add on land.</summary>
+    public required ushort Land { get; init; }
+
+    /// <summary>The add in the empty boat.</summary>
+    public required ushort Rows { get; init; }
+
+    /// <summary>The add for each good he rows with, at the good's original code.</summary>
+    public ImmutableArray<ushort> Carried { get; init; } = [];
+}
+
+/// <summary>
 /// The program's numbers of the pig farm (<c>docs/rules/pig-farming.md</c>): the odds with which the pigs
 /// it holds grow.
 /// </summary>

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>The boatman, who takes a water road and carries goods along it (<c>docs/rules/carriers.md</c>, "The boatman").</summary>
@@ -9,4 +12,7 @@ public sealed record Boatman : Job
 
     /// <inheritdoc />
     public override int? OriginalCode => Number;
+
+    /// <inheritdoc />
+    public override IReadOnlyList<Type> Data => [typeof(BoatmanFigureAdds)];
 }

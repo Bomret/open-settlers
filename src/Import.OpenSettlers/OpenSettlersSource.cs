@@ -331,13 +331,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
     public const string BoatmanWaitsKey = "settler/boatman/waits";
 
     // The boatman's frames, in the order of their keys: the last of the settlers' images, after the fight's three.
-    static readonly string[] BoatmanKeys =
-    [
-        BoatmanWalksKey,
-        BoatmanRowsKey,
-        BoatmanRowsLoadedKey,
-        BoatmanWaitsKey,
-    ];
+    static readonly string[] BoatmanKeys = [BoatmanWalksKey, BoatmanRowsKey, BoatmanRowsLoadedKey, BoatmanWaitsKey];
 
     /// <summary>The manifest key of the flames of a burning finished small building (<see cref="SiteStages.ScaffoldIsLarge"/> false).</summary>
     public const string SmallFlamesKey = "flames/small";

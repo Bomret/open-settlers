@@ -172,10 +172,7 @@ public sealed class OpenSettlersSourceTests
                 select $"mark/{distance}/{phase}"
             )
             .Concat(["attack-cross", "settler/knight/fights", "settler/knight/defends", "settler/knight/dying"])
-            .Concat(
-                from pose in new[] { "walks", "rows", "rows-loaded", "waits" }
-                select $"settler/boatman/{pose}"
-            )
+            .Concat(from pose in new[] { "walks", "rows", "rows-loaded", "waits" } select $"settler/boatman/{pose}")
             .Concat(
                 from job in new[]
                 {
@@ -1705,11 +1702,7 @@ public sealed class OpenSettlersSourceTests
         var log = new Load { Good = TestCatalog.GoodOf(7), Destination = null };
         var ashore = new RowsToShore
         {
-            Trip = new Trip
-            {
-                Remaining = new Vector(1, 0),
-                Purpose = new Home(),
-            },
+            Trip = new Trip { Remaining = new Vector(1, 0), Purpose = new Home() },
         };
         var waiting = new WaitsAtFlag
         {
