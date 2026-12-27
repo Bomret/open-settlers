@@ -26,7 +26,8 @@ public static class RemovalGame
         bool handsOutGoods = false,
         ConverterParity? converter = null,
         GameStart? setup = null,
-        bool settlerDummy = false
+        bool settlerDummy = false,
+        string? terrain = null
     )
     {
         var game = GameFactory.Create(
@@ -71,6 +72,7 @@ public static class RemovalGame
         // change: each is applied at once.
         game.ApplyCommands();
         converter?.TakeUp(game);
+        WriteTerrain(game.Map, terrain ?? "");
         foreach (var flag in Points(parts[5]))
         {
             game.Enqueue(
@@ -111,6 +113,26 @@ public static class RemovalGame
         }
 
         return game;
+    }
+
+    /// <summary>
+    /// The scenario setting <c>tr=X0,Y0,X1,Y1,VALUE;...</c> of an emulator command: the terrain byte of every node of each rectangle, the
+    /// lower triangle in the low nibble, which the harness writes after the castle and before the flags and the roads.
+    /// </summary>
+    public static void WriteTerrain(Map map, string rectangles)
+    {
+        foreach (var rectangle in Points(rectangles))
+        {
+            for (var y = rectangle[1]; y <= rectangle[3]; y++)
+            {
+                for (var x = rectangle[0]; x <= rectangle[2]; x++)
+                {
+                    ref var node = ref map.At(x, y);
+                    node.Upper = new Terrain { Code = rectangle[4] >> 4 };
+                    node.Lower = new Terrain { Code = rectangle[4] & 15 };
+                }
+            }
+        }
     }
 
     /// <summary>The map the command names: its size and seed, generated on the install's tables.</summary>

@@ -107,7 +107,7 @@ a later cycle: with two roads at the castle's flag, the road in the higher direc
 **Status:** confirmed to the first turn in state 0x42.
 
 - **State 15** (`0x43dd4a`) and **state 2** (`0x4398ea`) are the first worker's: the carrier steps onto the castle's flag
-  (mode 255 is not tested, so the node of a building is not looked at), and walks the roads to its target flag by the route
+  (mode 255 is not tested, so the node of a building is not looked at), and walks the land roads to its target flag by the route
   search ([Settlers](settlers.md#the-walk)).
 - **At the target flag** with a mode of 0 to 5, state 2 takes the road in the direction of the mode: at both ends of the road
   bit 7 of the road byte goes out and the low nibble counts one more; the settler takes state 3 with the direction as its heading

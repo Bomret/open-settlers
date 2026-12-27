@@ -6,9 +6,9 @@ namespace OpenSettlers.Application.Settlers;
 
 // The walk home of a settler whose work was taken away, as the teardown of a building sends it (0x461b77 sets state 0x1c,
 // docs/rules/settlers.md, "Walking home"). It starts with the claim of the node it stands on (state 0x1c). Then comes the search for the nearest
-// flag of its player that a road leaves (state 0x19). Then come the free walk to it (state 0x10, the woodcutter behaviour's) and the
-// arrival (0x4385ab), which starts the walk along the roads to a storage (state 2 with the mode 0xfe). Last comes the entry into a
-// storage (EnterStorage). **Not ported:** the boatman's own state 0x1a (water roads are not ported), the arrival of the jobs whose
+// flag of its player that a land road leaves (state 0x19). Then come the free walk to it (state 0x10, the woodcutter behaviour's) and the
+// arrival (0x4385ab), which starts the walk along the land roads to a storage (state 2 with the mode 0xfe). Last comes the entry into a
+// storage (EnterStorage). **Not ported:** the boatman's own state 0x1a (the boatman is not ported), the arrival of the jobs whose
 // branch of 0x437ddd is not the generic one (see Job.ArrivesHomeGenerically).
 
 /// <summary>
@@ -81,9 +81,9 @@ public sealed class WalkHomeBehavior(
     }
 
     /// <summary>
-    /// The storage the walk home goes to (0x45d09b). It is the flag of the nearest storage by roads from the flag the settler stands on. That is
+    /// The storage the walk home goes to (0x45d09b). It is the flag of the nearest storage by land roads from the flag the settler stands on. That is
     /// the first of the storages the search over the flags takes off its queue (the directions of a flag from north to east, and the flag itself
-    /// where it is a storage's). It is -1 where no road leads to a storage, also for a player who has none.
+    /// where it is a storage's). It is -1 where no land road leads to a storage, also for a player who has none.
     /// </summary>
     public int StorageFlag(int flag) => _search.Pick(flag);
 
@@ -144,7 +144,7 @@ public sealed class WalkHomeBehavior(
     // The owner a node of the settler's player has (0x4354b8).
     static Owner OwnerOf(Settler settler) => Owner.Player(settler.Player);
 
-    // Whether a flag of the settler's player stands on the node and a road leaves it (the flag mark of the node, bits 0 to 5 of the
+    // Whether a flag of the settler's player stands on the node and a land road leaves it (the flag mark of the node, bits 0 to 5 of the
     // flag item's byte 4 not 0, the owners equal: 0x4355 and 0x4385ab).
     bool HomeFlag(Settler settler, int x, int y)
     {
@@ -156,7 +156,7 @@ public sealed class WalkHomeBehavior(
 
         var flag = flags.SlotAt(x, y);
 
-        return flag >= 0 && Enumerable.Range(0, 6).Any(direction => roads.FlagNeighbour(flag, direction) >= 0);
+        return flag >= 0 && Enumerable.Range(0, 6).Any(direction => roads.LandNeighbour(flag, direction) >= 0);
     }
 
     /// <summary>
@@ -285,7 +285,7 @@ public sealed class WalkHomeBehavior(
     }
 
     /// <summary>
-    /// The arrival of a settler on the way home (0x4385ab): on a flag of its player with a road it starts the walk to the
+    /// The arrival of a settler on the way home (0x4385ab): on a flag of its player with a land road it starts the walk to the
     /// storage (state 2, mode 0xfe, target 0, heading 0, next 0, timer 0); anywhere else it searches again (state 0x19, mode 0).
     /// </summary>
     public void ArriveHome(int slot, Settler settler)

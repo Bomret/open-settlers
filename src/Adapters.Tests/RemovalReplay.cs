@@ -109,6 +109,25 @@ static class RemovalReplay
             .. Enumerable.Range(0, 6).Select(direction => FlagEncoder.DirectionByte(game.Flags[slot].Side(direction))),
         ]);
 
+    // The setting boatmen=coming of a scenario with water roads marks both ends of each as expecting its boatman, whom the engine does not
+    // port: bit 7 of the road byte of a water road's direction, the fields after the goods byte and the status, is left out.
+    static string WithoutBoatman(Game game, int slot, string fields) =>
+        Enumerable
+            .Range(0, 6)
+            .Where(direction => game.Network.RoadAt(slot, direction) is { Water: true })
+            .Aggregate(
+                fields,
+                (text, direction) =>
+                    string.Concat(
+                        text[..(4 + 2 * direction)],
+                        (Convert.ToByte(text[(4 + 2 * direction)..(6 + 2 * direction)], 16) & 0x7f).ToString(
+                            "X2",
+                            CultureInfo.InvariantCulture
+                        ),
+                        text[(6 + 2 * direction)..]
+                    )
+            );
+
     static string Fields(string item) =>
         string.Concat(
             (Convert.ToByte(item[8..10], 16) & 0x80).ToString("X2", CultureInfo.InvariantCulture),
@@ -224,7 +243,8 @@ static class RemovalReplay
             map,
             handsOutGoods: construct,
             converter: converter,
-            settlerDummy: settings.Contains("dummy=settler")
+            settlerDummy: settings.Contains("dummy=settler"),
+            terrain: settings.FirstOrDefault(setting => setting.StartsWith("tr=", StringComparison.Ordinal))?[3..]
         );
         hexOf ??= converter is null ? null : converter.WorkerHex;
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
@@ -238,7 +258,12 @@ static class RemovalReplay
             )
             .Where(click => click.Text[0] != 'c')
             .Select(click =>
-                (click.When, Kind: click.Text[0], Node: click.Text[2..].Split(',').Select(int.Parse).ToArray())
+                (
+                    click.When,
+                    Kind: click.Text[0],
+                    Node: click.Text[2..].Split(',').Select(int.Parse).ToArray(),
+                    Third: click.Text[2..].Split(',') is [_, _, var third] ? third : ""
+                )
             )
             .ToList();
         var puts =
@@ -340,7 +365,9 @@ static class RemovalReplay
             {
                 if (slot - 1 < game.Flags.Count)
                 {
-                    FlagFields(game, slot - 1).Should().Be(Fields(expected), because: $"{name}: flag {slot} {when}");
+                    WithoutBoatman(game, slot - 1, FlagFields(game, slot - 1))
+                        .Should()
+                        .Be(WithoutBoatman(game, slot - 1, Fields(expected)), because: $"{name}: flag {slot} {when}");
                 }
             }
 
@@ -478,9 +505,7 @@ static class RemovalReplay
                                 Building = type,
                                 // The third number of a road's click is its directions, a digit for each step.
                                 Directions =
-                                    kind == CommandKind.BuildRoad
-                                        ? [.. node[2].ToString(CultureInfo.InvariantCulture).Select(c => c - '0')]
-                                        : null,
+                                    kind == CommandKind.BuildRoad ? [.. click.Third.Select(c => c - '0')] : null,
                             }
                         );
                     }

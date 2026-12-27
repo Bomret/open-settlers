@@ -157,7 +157,7 @@ public sealed class ComputerRoads(
 
     /// <summary>
     /// The flag search (<c>0x46a599</c>) for the flag on the node: a flag with all six roads does nothing. Otherwise it
-    /// stamps the flags the roads reach, layer by layer, and where it reaches a storage's flag (it stops at the end of the
+    /// stamps the flags the land roads reach, layer by layer, and where it reaches a storage's flag (it stops at the end of the
     /// third or a later layer once it has seen one) it sets the flag mode -2, the threshold 100, and the limit 20, else the
     /// mode -1 with both 0; then it runs the road search from the flag.
     /// </summary>
@@ -205,7 +205,7 @@ public sealed class ComputerRoads(
 
                 for (var d = Direction.Count - 1; d >= 0; d--)
                 {
-                    var neighbour = network.FlagNeighbour(slot, d);
+                    var neighbour = network.LandNeighbour(slot, d);
                     if (neighbour >= 0 && next.Count < LayerFlagLimit && stamped.Add(neighbour))
                     {
                         found |= isStorageFlag(neighbour);

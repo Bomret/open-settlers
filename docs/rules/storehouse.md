@@ -210,6 +210,9 @@ search reads one bit:
 | The pick of a storage to walk to (`Storage_Pick`, `0x45d09b`, the test at `0x45d10f`) | bit 7 of `+0x42` | settlers |
 | The search for a good with no request (`Flag_StorageSearch`, `0x45d3ea`) | bit 7 of `+0x44` | goods |
 
+A settler's request and the pick of a storage to walk to follow land roads alone
+([Water roads](settlers.md#water-roads)).
+
 A storehouse with no keeper yet has an unmarked flag, and the take-down clears the flag's bytes ([The take-down](#the-take-down)).
 So no search reaches either one.
 
@@ -504,7 +507,7 @@ storehouse's count of settlers without a job goes from 1 to 0 and its count sent
 
 ### The walk home, the take-down, and the fall in the engine
 
-- **The walk home** picks once with `StorageSearch.Pick` at the first flag. The pick is the nearest storage flag, or -1,
+- **The walk home** picks once with `StorageSearch.Pick` at the first flag. The pick is the nearest storage flag by land roads, or -1,
   where the settler walks on in state `0x19`. It keeps the pick in the settler's target word to the end of the walk
   (`ToStorage.Target`), as the
   original does (`0x45d09b`). So a storage that appears nearer on the way, or a tie, changes nothing.

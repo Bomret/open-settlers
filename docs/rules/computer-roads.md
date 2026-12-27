@@ -99,14 +99,14 @@ writes first, with an emulator recording of the state-7 commit.
 
 **Status:** confirmed for the branches. The meaning of flag byte 2 beyond "depth marker" is **inferred**.
 
-The flag search `0x46a599` takes a flag. A flag with all six road bits does nothing. Otherwise it takes a new stamp
-(`0x42ca7a`) and walks the flags that roads join, breadth first, from the flag: each reached flag gets the stamp in its word 0
+The flag search `0x46a599` takes a flag. A flag with all six road bits (byte `+3`, water roads included) does nothing. Otherwise it takes a new stamp
+(`0x42ca7a`) and walks the flags that land roads join (byte `+4`, [Water roads](settlers.md#water-roads)), breadth first, from the flag: each reached flag gets the stamp in its word 0
 and a depth marker in its byte 2 (0 for the first three layers, 0xff after). A flag whose request byte `+0x42` has bit 6 (a storage's flag) that the walk meets
 sets a mark. At the end of the third layer and of each later one, where the mark is set, the walk stops and the player's words
 become `+0x1a4` = -2, threshold 100, limit 20, `+0x19e` = 0, so a storage any number of roads away, not only within three
 layers, gives -2, and the walk goes on layer by layer until it meets one. Where the walk runs out of flags with no storage met,
 `+0x1a4` = -1, threshold 0, limit 0, `+0x1a8` = 12, `+0x19e` = 0xffff. The recordings `-deep` (the castle's flag four roads
-from the start: -2) and `-nostorage` (no road reaches a storage: -1) pin both ends. A layer also stops once 994 flags are
+from the start: -2) and `-nostorage` (no land road reaches a storage: -1) pin both ends. A layer also stops once 994 flags are
 stamped. The engine stops stamping once the layer being built holds 994 flags (`ALayerOfTheFlagSearchStampsNoMoreThan994Flags`).
 **Inferred:** whether the 994 counts the layer or all stamped flags, and whether the original stamps the flag that passes the limit,
 are not recorded, as no emulator run reaches a layer that large. The search clears bit 4 of player byte 3 and runs the road search from the flag's node.
