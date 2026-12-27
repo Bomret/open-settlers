@@ -253,6 +253,14 @@ public static class SettlerEncoder
                 Heading = r.Heading,
                 Next = r.Next,
             },
+            MakesBoats a => new()
+            {
+                State = a.Code,
+                Mode = 0,
+                Target = r.Target,
+                Heading = r.Heading,
+                Next = r.Next,
+            },
             // The weaponsmith's work: byte 11 counts the strokes of the work (0 while he waits for coal and iron).
             MakesWeapons a => new()
             {

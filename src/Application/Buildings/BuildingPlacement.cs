@@ -46,6 +46,7 @@ public sealed class BuildingPlacement(
         BuildingType.GoldSmelter,
         BuildingType.Toolmaker,
         BuildingType.Weaponsmith,
+        BuildingType.BoatBuilder,
     ];
 
     /// <summary>

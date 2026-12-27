@@ -1,0 +1,25 @@
+# A finished boat builder stands from a layout with its worker (layouts/boat-builder.jsonc): the worker walks through the door and waits
+# inside, the house is drawn, and, taken down with the Remove button, it burns. It runs on the install and on the basic set:
+#   sh tools/play-run.sh boat-builder-layout --layout layouts/boat-builder.jsonc --content "$SIEDLER_DIR" --fps 10
+#   sh tools/play-run.sh boat-builder-layout --layout layouts/boat-builder.jsonc --content content/basic --fps 10
+wait 0.3
+expect-at 13 10 boat-builder
+expect-at 13 10 settler
+expect stock:hammer = 0
+name hut 13 10 building
+shot door 13 10 2 3
+list door
+fast-forward boat-builder state 0x29 max 1000
+wait 0.3
+expect-at 13 10 settler
+shot standing 13 10 2 3
+list standing
+
+button Remove
+click-tile 13 10
+button Remove
+wait 0.1
+expect-event hut took-building-down
+shot burning 13 10 2 3
+wait 0.5
+shot burning-later 13 10 2 3

@@ -190,6 +190,18 @@ static class ProgramTablesImporter
     /// <summary>The <c>add word [edi+8], imm16</c> of the sawmiller's handler for any other figure byte below 0x80 (the walk).</summary>
     public const int SawmillerWalkAddress = 0x43fccd;
 
+    /// <summary>The handler of the boat builder's figure (<c>0x440151</c>, the target of the stub of job 17).</summary>
+    public const int BoatBuilderHandlerAddress = 0x440151;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boat builder's handler for a figure byte from 0x80 (the work).</summary>
+    public const int BoatBuilderWorkAddress = 0x4401ae;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boat builder's handler for the step that takes a good out (state 5, byte 15 0xd).</summary>
+    public const int BoatBuilderCarryingAddress = 0x4401cb;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boat builder's handler for any other figure byte below 0x80 (the walk).</summary>
+    public const int BoatBuilderWalkAddress = 0x4401d6;
+
     /// <summary>The handler of the miller's figure (<c>0x4400d3</c>, the target of the stub of job 15).</summary>
     public const int MillerHandlerAddress = 0x4400d3;
 
@@ -419,6 +431,7 @@ static class ProgramTablesImporter
         (BuildingType.GoldSmelter, 0x42dfa5),
         (BuildingType.Toolmaker, 0x42e554),
         (BuildingType.Weaponsmith, 0x42e6be),
+        (BuildingType.BoatBuilder, 0x42e45b),
     ];
 
     /// <summary>
@@ -680,7 +693,7 @@ static class ProgramTablesImporter
         }),
     ];
 
-    // The catalog of the original's 26 goods, 23 building types, and ported jobs. A good has its code, its name and evidence (GoodTables), its request
+    // The catalog of the original's 26 goods, 24 building types, and ported jobs. A good has its code, its name and evidence (GoodTables), its request
     // from the class table, its counter from the kind table, its rank from the routine of the transport priorities, the two rules the
     // program holds as comparisons of the good's code (the handover's counter, resource 1), and its push-out residue, the low three
     // bits of the code (0x46505a writes the code itself; no table holds the value). A building type has its code, name, and
@@ -726,7 +739,7 @@ static class ProgramTablesImporter
         }
     }
 
-    // The 23 building types with the facts of the program's tables: the size (0x42d307), the needs (0x449f18), the two door speeds
+    // The 24 building types with the facts of the program's tables: the size (0x42d307), the needs (0x449f18), the two door speeds
     // (0x43c92b), the worker (the handlers, 0x42cd1d), the order of materials (0x43f0ba), and the two blow steps (0x43f0fa). The castle is
     // in none of the size, needs, order, and blow tables (they hold the types 0 to 0x17): it has no size, no needs, no worker, no
     // materials, and no blows.

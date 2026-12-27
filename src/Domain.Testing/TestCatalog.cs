@@ -43,6 +43,7 @@ public static class TestCatalog
         (0x12, BuildingType.IronSmelter),
         (0x17, BuildingType.GoldSmelter),
         (0x13, BuildingType.Toolmaker),
+        (3, BuildingType.BoatBuilder),
         (0x14, BuildingType.Weaponsmith),
     ];
 

@@ -61,6 +61,7 @@ public sealed class SettlerSearchRecordingTests
         code switch
         {
             2 => BuildingType.Woodcutter,
+            3 => BuildingType.BoatBuilder,
             9 => BuildingType.Forester,
             10 => BuildingType.Storehouse,
             11 => BuildingType.GuardHut,
@@ -320,8 +321,8 @@ public sealed class SettlerSearchRecordingTests
     }
 
     // The jobs whose list the scenarios compare: the carrier, the keeper, whose word is the count of the settlers sent out, the woodcutter, the
-    // forester, and a settler without a job. The castle's own settlers of other jobs list in the recording as well.
-    static readonly int[] ComparedJobs = [0, KeeperCode, 5, 8, 21];
+    // forester, the boat builder, and a settler without a job. The castle's own settlers of other jobs list in the recording as well.
+    static readonly int[] ComparedJobs = [0, KeeperCode, 5, 8, 17, 21];
 
     const int KeeperCode = 4;
 

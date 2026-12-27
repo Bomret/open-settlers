@@ -136,6 +136,7 @@ public sealed class OpenSettlersSourceTests
         "building/gold-smelter",
         "building/toolmaker",
         "building/weaponsmith",
+        "building/boat-builder",
         "building/charcoal-burner",
         "building/site-small",
         "building/site-large",
@@ -192,6 +193,7 @@ public sealed class OpenSettlersSourceTests
                     "smelter-worker",
                     "toolmaker",
                     "weaponsmith",
+                    "boat-builder",
                     "geologist",
                     "converter-worker",
                     "castle-settler",
@@ -225,6 +227,7 @@ public sealed class OpenSettlersSourceTests
         BuildingType.GoldSmelter,
         BuildingType.Toolmaker,
         BuildingType.Weaponsmith,
+        BuildingType.BoatBuilder,
         new BuildingType { Name = "charcoal-burner" },
     ];
 
@@ -1402,7 +1405,7 @@ public sealed class OpenSettlersSourceTests
         using var folder = new ContentFolder();
         var source = folder.Load();
 
-        source.Draw(Settler(new UnportedJob(17), new Dying())).Should().BeNull();
+        source.Draw(Settler(new UnportedJob(1), new Dying())).Should().BeNull();
     }
 
     [TestMethod]

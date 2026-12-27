@@ -12,7 +12,7 @@ namespace OpenSettlers.Application.Computer;
 /// </summary>
 static class BuildGoals
 {
-    // The goal of each type; the original's codes 1 to 0x17 but 3 (no engine type) and 0x18 (the castle, goal 24).
+    // The goal of each type; the original's codes 1 to 0x17 but 3 (the boat builder, which the goals name no type for) and 0x18 (the castle, goal 24).
     static readonly (int Goal, BuildingType Type)[] Goals =
     [
         (1, BuildingType.Fisher),

@@ -101,7 +101,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         made.RoadCapacities.SequenceEqual(empty.RoadCapacities).Should().BeFalse(because: "road capacities");
         made.WalkRows.SequenceEqual(empty.WalkRows).Should().BeFalse(because: "walk rows");
         made.TransportPriority(Good.Log).Should().NotBe(0, because: "transport priorities");
-        made.Catalog.Buildings.Length.Should().Be(24, because: "building types");
+        made.Catalog.Buildings.Length.Should().Be(25, because: "building types");
         made.Catalog.Buildings.All(type => type.OriginalCode is null)
             .Should()
             .BeTrue(because: "no original building codes");
@@ -145,7 +145,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         tables.Catalog.Require(new Knight(3)).Name.Should().Be("knight-level-3");
     }
 
-    // The order the History Edition's codes give the same types (fisher-hut 1, woodcutter-hut 2, ... sawmill 0x11, the mines 5 to 8, the military types 0xb, 0x15, and 0x16, the smelters 0x12 and 0x17, the toolmaker 0x13, the weaponsmith 0x14, castle 0x18).
+    // The order the History Edition's codes give the same types (fisher-hut 1, woodcutter-hut 2, boat-builder 3, ... sawmill 0x11, the mines 5 to 8, the military types 0xb, 0x15, and 0x16, the smelters 0x12 and 0x17, the toolmaker 0x13, the weaponsmith 0x14, castle 0x18).
     [TestMethod]
     public void TheBasicSetsTieRanksOrderItsBuildingTypesAsTheHistoryEditionOrdersThem()
     {
@@ -159,6 +159,7 @@ public sealed partial class OpenSettlersRuleTablesTests
             .Equal([
                 "fisher-hut",
                 "woodcutter-hut",
+                "boat-builder",
                 "stonecutter-hut",
                 "granite-mine",
                 "coal-mine",
@@ -580,7 +581,7 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         var message = folder.Refusal();
 
-        message.Should().StartWith($"{Jobs}: names[0]: 'chef' is no stable name of a job, use baker, builder");
+        message.Should().StartWith($"{Jobs}: names[0]: 'chef' is no stable name of a job, use baker, boat-builder");
     }
 
     [TestMethod]
@@ -605,6 +606,7 @@ public sealed partial class OpenSettlersRuleTablesTests
             .Should()
             .Equal([
                 "baker",
+                "boat-builder",
                 "butcher",
                 "castle",
                 "charcoal-burner",

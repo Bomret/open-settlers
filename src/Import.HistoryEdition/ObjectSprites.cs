@@ -81,7 +81,7 @@ static class ObjectSprites
     public const int ScaffoldLargeEntry = FirstEntry + 181;
 
     // The object of the scaffold of each type's site, from the table at 0x44fcfe (the emulator's peek of it prints one byte for each type 0 to
-    // 0x17), and of its finished building, from the table at 0x44fd16: the types of the huts and the sawmill, then the six food types, the three military types, the storehouse, the four mines, the two smelters, the toolmaker, and the weaponsmith.
+    // 0x17), and of its finished building, from the table at 0x44fd16: the types of the huts and the sawmill, then the six food types, the three military types, the storehouse, the four mines, the two smelters, the toolmaker, the weaponsmith, and the boat builder.
     static readonly Dictionary<BuildingType, (int Scaffold, int Finished)> Objects = new()
     {
         [BuildingType.Woodcutter] = (186, 168),
@@ -106,6 +106,7 @@ static class ObjectSprites
         [BuildingType.GoldSmelter] = (180, 159),
         [BuildingType.Toolmaker] = (176, 153),
         [BuildingType.Weaponsmith] = (184, 157),
+        [BuildingType.BoatBuilder] = (186, 174),
     };
 
     /// <summary>

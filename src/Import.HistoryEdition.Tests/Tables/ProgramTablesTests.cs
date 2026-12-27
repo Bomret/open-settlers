@@ -157,6 +157,7 @@ public sealed class ProgramTablesTests
             "granite-mine" or "coal-mine" or "iron-mine" or "gold-mine" => 9,
             "iron-smelter" or "gold-smelter" => 10,
             "toolmaker" => 18,
+            "boat-builder" => 17,
             "weaponsmith" => 19,
             _ => throw new ArgumentException($"{type.Name} asks for no worker"),
         };
@@ -630,6 +631,15 @@ public sealed class ProgramTablesTests
         );
         Add(ProgramTablesImporter.SmelterWorkerWalkAddress, 0x2100);
         Add(ProgramTablesImporter.SmelterWorkerWorkAddress, 0x2180);
+        var boatBuilderStub =
+            ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * BoatBuilder.Number;
+        Write(
+            boatBuilderStub,
+            [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.BoatBuilderHandlerAddress - (boatBuilderStub + 5))]
+        );
+        Add(ProgramTablesImporter.BoatBuilderWalkAddress, 0x2200);
+        Add(ProgramTablesImporter.BoatBuilderCarryingAddress, 0x2240);
+        Add(ProgramTablesImporter.BoatBuilderWorkAddress, 0x2280);
         var toolmakerStub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Toolmaker.Number;
         Write(
             toolmakerStub,
@@ -864,7 +874,7 @@ public sealed class ProgramTablesTests
         var tables = TestProgram.Tables();
         var doors = ProgramTablesImporter.DoorSpeedBytes(TestProgram.OpenInstall().ReadAll(Install.Program));
 
-        tables.Catalog.Buildings.Length.Should().Be(23);
+        tables.Catalog.Buildings.Length.Should().Be(24);
         foreach (var entry in tables.Catalog.Buildings)
         {
             var type = new BuildingType { Name = entry.Name };
@@ -1846,8 +1856,41 @@ public sealed class ProgramTablesTests
         tables.Catalog.Require(BuildingType.Toolmaker).SecondFigure.Should().BeTrue();
     }
 
+    // The type 3 and its job 17 as the program's tables and instructions have them (docs/rules/boat-builder.md): the size at 0x42d30a, the
+    // needs at 0x449f1e, the door bytes at 0x43c92e and 0x43c94e, the blow steps at 0x43f106, the request at 0x42e45b, and the adds of the
+    // figure handler at 0x4401ae, 0x4401cb, and 0x4401d6.
     [TestMethod]
-    public void TheCatalogHoldsTheTwentyThreeBuildingTypesWithTheirCodesNamesAndEvidence()
+    [TestCategory(Needs.Install)]
+    public void TheBoatBuilderOfTheInstallMatchesTheProgram()
+    {
+        var tables = TestProgram.Tables();
+
+        var entry = tables.Catalog.Require(BuildingType.BoatBuilder);
+        entry.OriginalCode.Should().Be(3);
+        entry.Size.Should().Be(BuildingSize.Small);
+        entry.Needs.Should().Be(new BuildingNeeds { Planks = 3, Stones = 0 });
+        ((int)entry.StandingDoor).Should().Be(15);
+        ((int)entry.ConstructingDoor).Should().Be(1);
+        entry.EarlyBlowStep.Should().Be((ushort)0x1000);
+        entry.LateBlowStep.Should().Be((ushort)0x800);
+        entry.Worker!.Job.Should().Be(new BoatBuilder());
+        entry.Worker.Tool.Should().Be(TestCatalog.GoodOf(17));
+        entry.Worker.SecondTool.Should().Be(Good.None);
+        tables
+            .Get<FoodHutFigureAdds>(new BoatBuilder())
+            .Should()
+            .Be(
+                new FoodHutFigureAdds
+                {
+                    Walk = 0x4e00,
+                    Carrying = 0x5000,
+                    Work = 0x4e80,
+                }
+            );
+    }
+
+    [TestMethod]
+    public void TheCatalogHoldsTheTwentyFourBuildingTypesWithTheirCodesNamesAndEvidence()
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
@@ -1857,6 +1900,7 @@ public sealed class ProgramTablesTests
             .Should()
             .Equal([
                 "baker",
+                "boat-builder",
                 "butcher",
                 "castle",
                 "coal-mine",
@@ -1880,7 +1924,7 @@ public sealed class ProgramTablesTests
                 "weaponsmith",
                 "woodcutter-hut",
             ]);
-        tables.Catalog.Buildings.Count(entry => entry.OriginalCode is not null).Should().Be(23);
+        tables.Catalog.Buildings.Count(entry => entry.OriginalCode is not null).Should().Be(24);
         tables.Catalog.Buildings.All(entry => !string.IsNullOrEmpty(entry.NameEvidence)).Should().BeTrue();
         tables.Catalog.Require(BuildingType.Woodcutter).OriginalCode.Should().Be(2);
         tables.Catalog.Require(BuildingType.Castle).OriginalCode.Should().Be(0x18);
@@ -1905,7 +1949,7 @@ public sealed class ProgramTablesTests
 
     [TestMethod]
     [DataRow(30)]
-    [DataRow(17)]
+    [DataRow(1)]
     public void AHandlerThatAsksForAJobTheCatalogLacksIsRefused(int job)
     {
         var address = ProgramTablesImporter.WorkerRequestAddresses[0].Address;
@@ -1941,7 +1985,7 @@ public sealed class ProgramTablesTests
         tables.Catalog.Require(new Woodcutter()).OriginalCode.Should().Be(5);
         tables.Catalog.Require(new CastleSettler()).OriginalCode.Should().Be(4);
         tables.Catalog.Require(new Knight(2)).OriginalCode.Should().Be(24);
-        tables.Catalog.EntryOf(new UnportedJob(17)).Should().BeNull();
+        tables.Catalog.EntryOf(new UnportedJob(1)).Should().BeNull();
     }
 
     [TestMethod]

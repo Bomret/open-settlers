@@ -528,7 +528,7 @@ public readonly record struct SawmillerFigureAdds
 /// What the figure handler of an indoor food job adds to the figure byte: <see cref="Walk"/> for a byte below 0x80, <see cref="Carrying"/> in
 /// the step that takes the good out (state 5 with state 0xd next), and <see cref="Work"/> for a byte from 0x80, the building's frames. The
 /// handlers of the miller (<c>0x4400d3</c>, flour), the pig farmer (<c>0x43ff56</c>, pig), the butcher (<c>0x43ff90</c>, meat), and the baker
-/// (<c>0x440112</c>, bread) have this one shape, each with its own immediates.
+/// (<c>0x440112</c>, bread) have this one shape, each with its own immediates, as the boat builder's (<c>0x440151</c>, a plank) has.
 /// </summary>
 public readonly record struct FoodHutFigureAdds
 {

@@ -4,7 +4,7 @@ using System.Linq;
 namespace OpenSettlers.Import.HistoryEdition.Tables;
 
 /// <summary>
-/// The original's building types as the History Edition importer knows them (ADR 0020, INV-0008): the 23 types with their codes, the
+/// The original's building types as the History Edition importer knows them (ADR 0020, INV-0008): the 24 types with their codes, the
 /// stable names Open Settlers gives them with the evidence for each name (INV-0006), and the name-to-code map. The program's tables give
 /// each type its size, needs, doors, worker, materials, and blows (<see cref="ProgramTablesImporter"/>); the two rules the program
 /// holds as comparisons of the type's code, not as a table, are stated here, so that no code reaches the domain.
@@ -12,7 +12,7 @@ namespace OpenSettlers.Import.HistoryEdition.Tables;
 static class BuildingTables
 {
     /// <summary>The number of building types of the original that the catalog holds.</summary>
-    public const int Count = 23;
+    public const int Count = 24;
 
     /// <summary>
     /// The number of types the size, needs, order, and blow tables cover: the types 0 to 0x17 (the tables at <c>0x42d307</c>,
@@ -160,6 +160,11 @@ static class BuildingTables
             0x14,
             "weaponsmith",
             "handler 0x42e68c asks for job 0x13 with the tools of the stock words 0x22 and 0x30 (goods 17 and 24, the hammer and the pliers of the manual's blacksmith, PDF page 58); large, needs 2 planks and 1 stone (0x42d307, 0x449f18), finished object 157, scaffold object 184; the manual's blacksmith who makes the weapons (PDF page 52); docs/rules/mining-buildings.md"
+        ),
+        new(
+            3,
+            "boat-builder",
+            "handler 0x42e429 asks for job 0x11 with the tool of the stock word 0x22 (good 17, the hammer); small, needs 3 planks and no stone (0x42d307, 0x449f18), finished object 174 (0x44fd16), scaffold object 186 (0x44fcfe); the manual's boat builder (PDF page 56), an inferred name; docs/rules/boat-builder.md"
         ),
         new(
             StorehouseCode,

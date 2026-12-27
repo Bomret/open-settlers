@@ -1,0 +1,56 @@
+# A boat builder built from its button in a fresh game: the Boat builder button places a small site, a click on a node that takes no small
+# building changes nothing, the site is served 3 planks and grows, and the finished house gets a boat builder, who waits inside
+# (docs/rules/boat-builder.md). It runs on the install and on the basic set with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh boat-builder --game-view --content "$SIEDLER_DIR" --seed 1234567812345634 --size 1 --fps 10
+#   sh tools/play-run.sh boat-builder --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+# On that map the castle's click places it at 24,3, so its flag is at 25,4. The site at 26,4 has its flag at 27,5, which a road of two
+# steps joins to the castle's flag.
+wait 0.3
+click-tile 24 3
+wait 0.3
+
+# The flag's node takes no small building: nothing is placed there.
+button Boat builder
+wait 0.3
+shot panel
+click-tile 25 4
+wait 0.3
+expect-count building = 1
+click-tile 26 4
+button Boat builder
+wait 0.3
+expect-count building = 2
+expect-at 26 4 boat-builder
+expect-at 27 5 flag
+button Road
+click-tile 25 4
+click-tile 26 5
+click-tile 27 5
+button Road
+wait 0.3
+dump placed
+shot placed 26 4 3 2
+list placed
+
+# The builder builds the site as the castle's planks arrive; no digger comes.
+fast-forward until ticks >= 300 max 9000
+wait 0.3
+# The one digger is the castle's own, who stays in it: no digger comes to the site.
+expect-count digger = 1
+expect-at 26 4 building
+shot growing 26 4 3 2
+list growing
+fast-forward until ticks >= 450 max 9000
+wait 0.3
+shot growing-later 26 4 3 2
+
+# The finished house asks for its worker, who waits inside.
+fast-forward boat-builder state 0x29 max 60000
+wait 0.3
+name hut 26 4 building
+expect-count digger = 1
+expect-at 26 4 settler
+name worker 26 4 settler
+dump waits
+shot house 26 4 3 2
+list waits

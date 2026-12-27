@@ -28,6 +28,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "computer-phases.txt",
         "computer-roads.txt",
         "emergency-program.txt",
+        "construction-boat-builder.txt",
         "construction-builder.txt",
         "construction-digger.txt",
         "construction-materials.txt",

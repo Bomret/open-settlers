@@ -159,6 +159,11 @@
     <None Include="Buildings/butcher-removals.txt" Link="butcher-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Jobs/butcher-walks.txt" Link="butcher-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
+      Include="Buildings/construction-boat-builder.txt"
+      Link="construction-boat-builder.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
       Include="Buildings/construction-builder.txt"
       Link="construction-builder.txt"
       CopyToOutputDirectory="PreserveNewest"

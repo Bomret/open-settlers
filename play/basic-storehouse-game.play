@@ -14,6 +14,8 @@
 # Re-pinned for the emptied settler's step out (docs/rules/storehouse.md, "The switches"): an emptied settler leaves a free door in the turn the storage sends
 # him out. Moved parts: the ticks at which the emptying storehouse's settlers leave, with their bytes, and the generator's draws that follow them, the fights'
 # included. The person attacks at tick 26400, a tick from which the two knights win under both content sets.
+# The pinned digest holds the storages' waiting lists, in which the basic set's boat builder, a ported job with no original code,
+# stands under its name (docs/agents/verification.md, "Pinned digests after a change").
 wait 0.3
 fast-forward until ticks >= 3000 max 20000
 wait 0.3
@@ -123,5 +125,5 @@ wait 0.3
 expect-count storehouse = 0
 expect-count castle = 1
 # The digest of the game after the storehouse's build, its switches, its take-down, the castle's capture, and the loss of the second party's storehouse with its land.
-expect digest = d8a7b2299640bbe2
+expect digest = 9513169f99390482
 dump end
