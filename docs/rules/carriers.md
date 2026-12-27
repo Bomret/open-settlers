@@ -258,6 +258,31 @@ cleared. The tile pass draws such a carrier instead.
 So a waiting carrier stands, and moves, on the road node next to the flag at its road's far end. On a road of two steps that
 node is the middle of the road.
 
+### Drawing the boatman
+
+**Status:** confirmed (`0x43f92f`, `0x44d77e`), **emulated** (`src/Import.HistoryEdition.Tests/boatman-draws.txt`): walking to
+his road (states 5 and 2), rowing empty, rowing with each of the goods 1 to 26, handing over, waiting on a node with and
+without the lake mark, and the states `0x1a` and `0x1b`. The recordings of the players 1 to 3 show waiting and rowing.
+
+The stub of job 1 leads to the boatman's figure handler at `0x43f92f`. It adds to the figure byte, by his state:
+
+- In state 3 with a good in byte 11, the word at 2 * good of a table of 27 words at `0x43f4f7`, which is apart from the
+  carrier's at `0x43f4b7`. Every good 1 to 26 has a word: he rows with the good in his boat.
+- In state 3 without a good, and in the states `0x1a` and `0x1b`, `0x200`: he rows the empty boat. He stands or rows on the
+  water in both states of [a road that goes](#a-road-that-goes), and the record builder draws him in both.
+- In every other state, `0x100`: he is a walker on land, when he hands a good over (state `0xe`) too, which shows no good.
+
+A figure byte below `0x80` in a boat also asks for the sound of the oar, which the engine leaves out.
+
+A waiting boatman has no settler record, as a waiting carrier has none. The tile pass draws him by the mark of his node
+([Drawing](#drawing)): where the node has the lake mark, the fixed figure word `0x203` is the empty boat. The routine does
+not look at the job. So at a lake's edge, on a node of a water road without the lake mark, the original draws the waiting
+boatman as a waiting carrier who stands on the water (**emulated**, the recording `lake-edge`).
+
+**Stand-in** (ADR 0026). The engine draws the waiting boatman in his boat on every node, with no offsets.
+
+The overlays of the boat and of the walker take the player's color, as a carrier's does.
+
 ## Open leads
 
 - The goods part of `0x46414d`, the carrier's turns in
@@ -287,7 +312,8 @@ scan's cursor.
 
 `src/MapView/Drawing/SettlerFigures.cs` places a waiting carrier as the tile pass does, and the History Edition source
 (`SettlerFigureTables`) picks its figure and offset from the tables `ProgramTablesImporter` reads
-(`IdlePhases`, `IdleFigures`, `IdleOffsets`). **Stand-in:** a boatman is drawn by the carrier's figure. The term holds the node's column, lake mark, and roads. The engine keeps no mark byte: a carrier of job 0 in states 0x42 to 0x45 stands
-for the mark, since the carrier enters those states only from 0x42 and leaves them only by taking its node. **Stand-in:** the
+(`IdlePhases`, `IdleFigures`, `IdleOffsets`). The term holds the node's column, lake mark, and roads. `BoatmanLook` picks the boatman's adds and his table of goods, read by
+`BoatmanTables`, and `SettlerFigureTables` picks the fixed figure word for a waiting boatman. The engine keeps no mark byte: a carrier of job 0 or a boatman of job 1 in states 0x42 to 0x45 stands
+for the mark, since he enters those states only from 0x42 and leaves them only by taking its node. **Stand-in:** the
 original picks the phase by the address of the node's record; the engine picks it by the node's column, which gives the
 same phase where the map buffer starts on a multiple of 64 bytes.

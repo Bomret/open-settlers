@@ -198,8 +198,8 @@ public enum SettlerPart
 }
 
 /// <summary>
-/// The facts of the node a waiting carrier stands off: its column, whether it holds the lake mark, and the roads that
-/// leave it. A source picks the carrier's figure and its offset by them.
+/// The facts of the node a waiting carrier or boatman stands off: its column, whether it holds the lake mark, and the roads
+/// that leave it. A source picks the figure and its offset by them.
 /// </summary>
 public sealed record WaitingNode
 {

@@ -251,6 +251,7 @@ Note: [Graphics archives](graphics-archives.md).
 | `0x43f744` | `Settler_FigureStubs` | Data-like code: 8 bytes for each job (`jmp rel32`), reached by `0x43f537` from byte 0 bits 2 to 6; each jumps to the job's figure handler, which adds the job's constant to the figure byte. | confirmed | game | Stub 0 to `0x43f8ae` (carrier), stub 3 to `0x43faf4` (builder), stub 5 to `0x43fb6b` (woodcutter), stub 8 to `0x43fd88` (forester), stub 11 to `0x43fed8`. |
 | `0x43f8ae` | `Carrier_FigureWord` | The carrier's figure handler: in state 3 or 0xe with a good in byte 11 (not 0) it adds the 16-bit word at `0x43f4b7` plus 2 * good (`0x43f904`) to the figure word; it adds nothing else, so the word is the figure byte plus that word. | confirmed | game | Reached by the stub at `0x43f744`. The table at `0x43f4b7` has 27 words, the high byte the row of the figure bases (log: `0x1400`). [Drawing a carrier with a good](goods.md#drawing-a-carrier-with-a-good). |
 | `0x43f8a4` | `CastleSettler_FigureWord` | The figure handler of job 4, a storage's keeper: nothing in state 10, else the carrier's add of the good in byte 11 (`0x43f8ce`) ([Settlers](settlers.md)). | confirmed | game | Stub 4 of `0x43f744` (`0x43f764`); the engine's `CastleSettlerLook`. |
+| `0x43f92f` | `Boatman_FigureWord` | The boatman's figure handler (stub 1 of `0x43f744`): in state 3 with a good in byte 11 it adds the word at `0x43f4f7` plus 2 * good, else `0x200` in state 3, `0x1a`, and `0x1b` (`0x43fa7c`), and `0x100` in every other state (`0x43f952`). In a boat it asks for the sound of the oar (`0x44fe13`), marked in bit 7 of byte 0. | confirmed | game | Reached by the stub at `0x43f74c`. [Carriers](carriers.md#drawing-the-boatman). |
 | `0x43fb6b` | `Woodcutter_FigureWord` | The woodcutter's figure handler: a figure byte below 0x80 gets `0x0b00` (`0x43fc16`), or `0x1000` (`0x43fc0b`) on the way back with the log (byte 13 0x80, byte 14 1, state 0x10); a byte from 0x80 gets `0x0e80` (`0x43fbe5`). | confirmed | game | Reached by the stub at `0x43f76c`. Screenshots of `play/woodcutter-figures.play`. |
 | `0x4511d5` | `Text_DrawGlyphs` | Draws a string of characters as one-color sprites: for each character, a shadow glyph (entry plus 809) in the shadow color when one is set, then the glyph (entry plus 749) in the text color; steps 8 pixels per character. | inferred | game | Entered by jumps at `0x45103e`, `0x4510a3`, `0x45110c`, `0x451171`, `0x4511d3`, the ends of the five sites that start at `0x450fde`, `0x451043`, `0x4510a8`, `0x451111`, `0x451173`; calls `Gfx_DrawSpriteOneColor`. |
 | `0x405b80` | `Gfx_BlitShadow` | Draws a mask to the surface, clipped, storing palette index `0x80` on every covered pixel with no blending. | confirmed | platform | Called at `0x4061fa`, in `Gfx_DrawShadow`, and at `0x4062c9`, in the second shadow routine at `0x406210`, which `0x44ff2a` calls with an object's number plus 1500 (reached from `0x44fcd0`, from `0x44fd2f` by the jump at `0x44e56a`, and by a third path that reads the table at `0x44fcfe` (at `0x44fc4f`) after the call at `0x44fc21` and jumps to `0x44fee2` at `0x44fc70`). |
@@ -334,7 +335,7 @@ Sites:
 | `0x45ce5a` | `Panel_CopyToScreen` | For each view, copies the panel into the view's screen. | inferred | game | Called by `Main_Loop`. |
 | `0x44d38d` | `Render_DrawMapView` | Draws the map of each view: names the view record at `+0x78` of the game state block as the view and runs `Render_DrawViewRows`, then the same for the view record at `+0x7c`. It calls nothing else. | confirmed | game | Called by `Main_Loop` in a game, before `Render_DrawViewOverlay`. See [Build sites](build-sites.md#the-build-site-overlay). |
 | `0x44d3ae` | `Render_DrawViewRows` | Walks the rows of one view two at a time and runs `Render_DrawRowTiles` for each. | confirmed | game | Called by `Render_DrawMapView`. See [Map objects](map-objects.md). |
-| `0x44d77e` | `Render_AddWaitingCarrier` | Appends a draw record (the low two bits of record B byte 1, the figure word, x, y) to the list at `Render_WaitingCarriers` for a tile whose record B byte 1 has bit 7 set. Where bit 6 of the tile's record A byte 0 is set, the figure word is `0x203` and the position the tile's (x the column counter times 8, y the row position less 4 times the height). Otherwise it takes a phase word from `Render_WaitingCarrierPhases` by bits 2 to 5 of the tile record's address (`0x44d832`), adds the clock (`+0x206`), shifts right 2, masks with `0xfe`, and takes that byte offset in `Render_WaitingCarrierFigures` as the figure word (`0x44d85d`). It then adds the two signed bytes of `Render_WaitingCarrierOffsets` at twice the low six bits of record A byte 0 to the position (`0x44d9b2`). | confirmed | game | Called at `0x44d5ef` by `Render_DrawRowTiles`. [Carriers](carriers.md#drawing). |
+| `0x44d77e` | `Render_AddWaitingCarrier` | Appends a draw record (the low two bits of record B byte 1, the figure word, x, y) to the list at `Render_WaitingCarriers` for a tile whose record B byte 1 has bit 7 set. Where bit 6 of the tile's record A byte 0 is set, the figure word is `0x203` and the position the tile's (x the column counter times 8, y the row position less 4 times the height). Otherwise it takes a phase word from `Render_WaitingCarrierPhases` by bits 2 to 5 of the tile record's address (`0x44d832`), adds the clock (`+0x206`), shifts right 2, masks with `0xfe`, and takes that byte offset in `Render_WaitingCarrierFigures` as the figure word (`0x44d85d`). It then adds the two signed bytes of `Render_WaitingCarrierOffsets` at twice the low six bits of record A byte 0 to the position (`0x44d9b2`). | confirmed | game | Called at `0x44d5ef` by `Render_DrawRowTiles`. It does not look at the settler's job, so the word `0x203` is a waiting boatman's boat on a node with the mark. [Carriers](carriers.md#drawing). |
 | `0x44d5b4` | `Render_DrawRowTiles` | Draws the tiles of one row from west to east. For each tile it first reads byte 1 of record B (at the state's `+0x36` from the tile's record) and calls `Render_AddWaitingCarrier` where bit 7 is set (`0x44d5ef`). Then, for the object code in byte 3 of record A: no sprite for 0, other routines for 1 to 7, the animated or still sprite through `Gfx_DrawObjectSprite` from 8 on. It starts the list at `Render_WaitingCarriers` and ends it with `0xffff`. | confirmed | game | Called by `Render_DrawViewRows`. See [Map objects](map-objects.md). |
 | `0x44e329` | `Building_Draw` | Draws the building of a tile. A building marked as taken down (status bit 5) jumps at `0x44e37f` to the burning branch at `0x44dedc`: the sound `0x54` request, the countdown taken down by the clock and written back with the stamp (nothing drawn where it borrows), the building through `Building_DrawByType` (`0x44dfc2`), then its flames from `Gfx_SpriteLists` (`0x44e0d1`). Any other building is drawn by its type through the jump table at `0x44e3aa`. | confirmed | game | Called by `Render_DrawRowTiles`. [Removal](removal.md#the-burning-draw). |
 | `0x44e385` | `Building_DrawByType` | The tail of `Building_Draw` that draws a building by its type byte (with the construction bit) through the jump table at `0x44e3aa`. | confirmed | game | Called at `0x44dfc2` by the burning branch of `Building_Draw`. |
@@ -389,12 +390,14 @@ Sites:
 | Address | Name | Role | Status | Layer |
 | --- | --- | --- | --- | --- |
 | `0x43f4b7` | `Settler_CarriedFigures` | Data: 27 words, one for each good, added to a carrier's figure word; the high byte is the row of the figure bases ([Goods](goods.md#drawing-a-carrier-with-a-good)). | confirmed | game |
+| `0x43f4f7` | `Boatman_CarriedFigures` | Data: 27 words, one for each good, the figure word a boatman rows with it in; loaded at `0x43f9f0` ([Carriers](carriers.md#drawing-the-boatman)). | confirmed | game |
 
 Sites:
 
 - `0x43f742`: jumps by job through the table of 8-byte jumps at `0x43f744` to the job's figure routine (in `0x43f537`).
 - `0x43f551`: the entry of `0x43f537` that builds the record of another settler (the opponent), taken from a knight's figure handler in a blow state; `0x4408ed` is where that record is finished (in `Settler_BuildRecord`).
 - `0x43f904`: loads the carried-goods table at `0x43f4b7`; `0x43f92a`: the jump out at the end (in `Carrier_FigureWord`).
+- `0x43f952` and `0x43fa7c`: add the word on land and in the empty boat; `0x43f9f0`: loads the table at `0x43f4f7` (in `Boatman_FigureWord`).
 
 ### Simulation
 
@@ -1597,10 +1600,12 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x43f248` | `Settler_StepTimes` | confirmed | Simulation |
 | `0x43f402` | `Settler_FrameRows` | confirmed | Simulation |
 | `0x43f4b7` | `Settler_CarriedFigures` | confirmed | Views, panels, and drawing |
+| `0x43f4f7` | `Boatman_CarriedFigures` | confirmed | Views, panels, and drawing |
 | `0x43f537` | `Settler_BuildRecord` | confirmed | Simulation |
 | `0x43f744` | `Settler_FigureStubs` | confirmed | Graphics images |
 | `0x43f8a4` | `CastleSettler_FigureWord` | confirmed | Graphics images |
 | `0x43f8ae` | `Carrier_FigureWord` | confirmed | Graphics images |
+| `0x43f92f` | `Boatman_FigureWord` | confirmed | Graphics images |
 | `0x43fa87` | `Digger_FigureWord` | confirmed | Simulation |
 | `0x43faf4` | `Builder_FigureWord` | confirmed | Simulation |
 | `0x43fb6b` | `Woodcutter_FigureWord` | confirmed | Graphics images |
@@ -1963,7 +1968,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 608 routines of the 513 functions in the dump's game code band and lists 57 more without a name: 583 confirmed, 70 inferred, 12 unknown.
+Coverage: the index names 610 routines of the 513 functions in the dump's game code band and lists 57 more without a name: 585 confirmed, 70 inferred, 12 unknown.
 <!-- coverage:end -->
 
 Open anchors:

@@ -172,6 +172,7 @@ public sealed class OpenSettlersSourceTests
                 select $"mark/{distance}/{phase}"
             )
             .Concat(["attack-cross", "settler/knight/fights", "settler/knight/defends", "settler/knight/dying"])
+            .Concat(from pose in new[] { "walks", "rows", "rows-loaded", "waits" } select $"settler/boatman/{pose}")
             .Concat(
                 from job in new[]
                 {
@@ -1682,6 +1683,66 @@ public sealed class OpenSettlersSourceTests
             .Image!;
 
         ((walks.Rgba[0], waits.Rgba[0])).Should().Be((1, 2));
+    }
+
+    [TestMethod]
+    public void TheBoatmanDrawsHisOwnFrameOnLandInHisBoatLoadedAndWaiting()
+    {
+        using var folder = new ContentFolder();
+        folder.Png("land.png", "2x2:1");
+        folder.Png("rows.png", "2x2:2");
+        folder.Png("loaded.png", "2x2:3");
+        folder.Png("waits.png", "2x2:4");
+        folder.Entries["settler/boatman/walks"] = ContentFolder.Entry("land.png", "0, 0");
+        folder.Entries["settler/boatman/rows"] = ContentFolder.Entry("rows.png", "0, 0");
+        folder.Entries["settler/boatman/rows-loaded"] = ContentFolder.Entry("loaded.png", "0, 0");
+        folder.Entries["settler/boatman/waits"] = ContentFolder.Entry("waits.png", "0, 0");
+        var source = folder.Load();
+        var heading = new Heading { Value = 0 };
+        var log = new Load { Good = TestCatalog.GoodOf(7), Destination = null };
+        var ashore = new RowsToShore
+        {
+            Trip = new Trip { Remaining = new Vector(1, 0), Purpose = new Home() },
+        };
+        var waiting = new WaitsAtFlag
+        {
+            Flag = 0,
+            Direction = 0,
+            Approach = heading.Retried,
+        };
+
+        int Frame(Activity activity, Good? carried = null) =>
+            source.Draw(Settler(new Boatman(), activity, carried: carried))!.Image!.Rgba[0];
+
+        var walks = new Walks
+        {
+            Errand = new ToStorage(),
+            Heading = heading,
+            Tries = 0,
+        };
+        Activity[] onLand = [walks, new HandsOver { Load = log, Heading = heading }];
+        Activity[] rowing = [new WalksRoad { Load = null, Heading = heading }, new SeeksShore(), ashore];
+
+        onLand.Select(activity => Frame(activity, TestCatalog.GoodOf(7))).Should().Equal(1, 1);
+        rowing.Select(activity => Frame(activity)).Should().Equal(2, 2, 2);
+        Frame(new WalksRoad { Load = log, Heading = heading }, log.Good).Should().Be(3);
+        Frame(waiting).Should().Be(4);
+    }
+
+    // The content check of the set: the source refuses a manifest that lacks a key it draws.
+    [TestMethod]
+    [DataRow("settler/boatman/walks")]
+    [DataRow("settler/boatman/rows")]
+    [DataRow("settler/boatman/rows-loaded")]
+    [DataRow("settler/boatman/waits")]
+    public void ASetWithoutOneOfTheBoatmansFramesIsRefused(string key)
+    {
+        using var folder = new ContentFolder();
+        folder.Entries.Remove(key);
+
+        var load = () => folder.Load();
+
+        load.Should().Throw<InvalidDataException>().WithMessage($"*{key}*");
     }
 
     [TestMethod]

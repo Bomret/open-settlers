@@ -142,6 +142,7 @@ public static class SettlerCases
     public static IReadOnlyList<Job> JobsWithAFigureHandler { get; } =
     [
         new Carrier(),
+        new Boatman(),
         new Woodcutter(),
         new Stonecutter(),
         new Digger(),

@@ -363,6 +363,11 @@ blits for them. That is each settler's sprite entries, fill colour, and position
 path reads settlers of that player (the verbs' game has none but player 0); `src/Import.HistoryEdition.Tests/settler-draws-players.txt`
 holds such runs. `site@X,Y` takes no player.
 
+`waiting@CX,CY` (and `waiting@CX,CY/PLAYER`) also draws what the tile pass appends for the nodes a carrier or boatman waits off:
+`0x44d77e` for each marked node of a row, then `0x44fff3` after the row's settlers. Each pass line gives the flag byte of each
+such node as `w<slot>=` (`src/Import.HistoryEdition.Tests/boatman-draws.txt`). The plain form runs no tile pass, so it draws
+no waiting settler.
+
 Use `draw:` instead of a screenshot or a `play` run to check what a settler draws. It gives the original's exact sprites,
 colours, and positions, and a test can compare them. It is the stronger check. It runs on the reference build of `Siedler1.exe`
 only (the SHA-256 in `docs/rules/AGENTS.md`). It exits non-zero and prints nothing in these cases:

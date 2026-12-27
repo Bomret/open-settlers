@@ -18,20 +18,20 @@ static class SettlerFigureShift
 /// <summary>
 /// The terms of the settlers as the figure tables read them, with no position: the part of the map view's placement
 /// (<c>SettlerFigures</c>) that the picks depend on. A term holds the settler's job, activity, heading, frame, the time left of
-/// its step, player, and carried good; a carrier that waits off its node holds the node's facts and the game's clock instead.
+/// its step, player, and carried good; a carrier or boatman that waits off its node holds the node's facts and the game's clock instead.
 /// The History Edition source cannot reach the map view (INV-0012), so its tests build the terms from the domain's settler here;
 /// the map view's own tests check the real placement, and the launch tests check both together through public types.
 /// </summary>
 static class SettlerTerms
 {
-    /// <summary>The terms of <paramref name="settlers"/> at the game's <paramref name="clock"/>, the waiting carriers' last.</summary>
+    /// <summary>The terms of <paramref name="settlers"/> at the game's <paramref name="clock"/>, the waiting carriers' and boatmen's last.</summary>
     public static List<SettlerDraw> Of(IWalkSteps steps, Map map, IEnumerable<Settler> settlers, ushort clock)
     {
         var terms = new List<SettlerDraw>();
         var waiting = new List<SettlerDraw>();
         foreach (var settler in settlers)
         {
-            if (settler.Job is Carrier && settler.Activity is WaitsOffRoad)
+            if (settler.Job is Carrier or Boatman && settler.Activity is WaitsOffRoad)
             {
                 var node = map.At(settler.X, settler.Y);
                 waiting.AddRange(

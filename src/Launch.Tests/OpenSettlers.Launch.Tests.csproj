@@ -63,6 +63,11 @@
       CopyToOutputDirectory="PreserveNewest"
     />
     <None
+      Include="../Import.HistoryEdition.Tests/boatman-draws.txt"
+      Link="boatman-draws.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
       Include="../Import.HistoryEdition.Tests/road-strips.txt"
       Link="road-strips.txt"
       CopyToOutputDirectory="PreserveNewest"

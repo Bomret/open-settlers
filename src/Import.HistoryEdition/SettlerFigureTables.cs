@@ -36,8 +36,8 @@ readonly record struct SettlerPick
 /// colour, and a second figure (<c>0x44fff3</c>). The figure 1850 + i takes its overlay from 2500 + i, filled with the
 /// player's colour. <b>Confirmed</b> by the draw runs of <c>src/Import.HistoryEdition.Tests/settler-draws.txt</c> (the emulator verb
 /// <c>draw</c> runs <c>0x42f4f1</c>, <c>0x43f537</c>, <c>0x44ffe7</c>, and <c>0x406610</c>), which the engine matches pass for pass
-/// for the carrier (with each good), the woodcutter, and the fisher. <b>Inferred:</b> every state the
-/// recordings hold no settler of.
+/// for the carrier (with each good), the woodcutter, and the fisher, and by those of <c>boatman-draws.txt</c> for the
+/// boatman (with each good). <b>Inferred:</b> every state the recordings hold no settler of.
 /// </summary>
 sealed class SettlerFigureTables
 {
@@ -108,14 +108,16 @@ sealed class SettlerFigureTables
         var dy = 0;
         if (draw.Activity is WaitsOffRoad)
         {
-            if (draw.Job is not Carrier || draw.Node is not { } node)
+            if (draw.Job is not (Carrier or Boatman) || draw.Node is not { } node)
             {
                 return null;
             }
 
             // The figure word is 0x203 where bit 6 of the node's flag byte is set; else the word of the table at 0x44d89d at
             // the phase of the node plus the clock, shifted right 3.
-            if (node.LakeMark)
+            // The fixed word is the empty boat's row. **Stand-in** (ADR 0026): a boatman waits in his boat on every node;
+            // where the node lacks the mark, as at a lake's edge, the original draws him as a waiting carrier.
+            if (draw.Job is Boatman || node.LakeMark)
             {
                 word = FixedFigureWord;
             }

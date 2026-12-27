@@ -798,7 +798,7 @@ public sealed record SeeksShore : Activity
     /// <inheritdoc />
     public override int Code => 0x1a;
 
-    /// <summary>**Inferred:** he is drawn as on his road; no draw run holds the state.</summary>
+    /// <summary>He rows the empty boat, as on his road (confirmed by the draw runs of the boatman).</summary>
     public override bool IsDrawn => true;
 }
 
@@ -814,7 +814,7 @@ public sealed record RowsToShore : Activity
     /// <inheritdoc />
     public override int Code => 0x1b;
 
-    /// <summary>**Inferred:** he is drawn as on his road; no draw run holds the state.</summary>
+    /// <summary>He rows the empty boat, as on his road (confirmed by the draw runs of the boatman).</summary>
     public override bool IsDrawn => true;
 }
 

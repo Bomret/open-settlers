@@ -9,8 +9,8 @@ namespace OpenSettlers.Tests;
 
 // The tests of the open settlers source that need the map view and the game besides the source: the tests of the source alone
 // are in its test project, in the class of the same name. The jobs the content set draws are those the History Edition's figure
-// tables hold a handler for (SettlerCases.JobsWithAFigureHandler), and the boatman, whom the map view draws as a carrier; the
-// tables' test of the list is in src/Import.HistoryEdition.Tests.
+// tables hold a handler for (SettlerCases.JobsWithAFigureHandler); the tables' test of the list is in
+// src/Import.HistoryEdition.Tests.
 [TestClass]
 public sealed class OpenSettlersSourceTests
 {
@@ -132,8 +132,7 @@ public sealed class OpenSettlersSourceTests
             var job = Job.Of(code);
             Settler Of(Activity activity) => new(job, 3, 4, 3, 0, activity) { Frame = 7 };
 
-            // The boatman takes the carrier's figure, a stand-in until the boat is drawn (SettlerFigures).
-            if (!SettlerCases.JobsWithAFigureHandler.Contains(job) && job is not Boatman)
+            if (!SettlerCases.JobsWithAFigureHandler.Contains(job))
             {
                 foreach (var activity in drawnActivities)
                 {

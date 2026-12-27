@@ -18,7 +18,7 @@ namespace OpenSettlers.Import.ContentSet;
 /// for each of the four build markers, <c>road-marker/end</c>, <c>road-marker/blocked</c>, <c>road-marker/way-back</c>, and
 /// <c>road-marker/slope/</c> and the height difference for each slope from -4 to 4, <see cref="BorderPoleKey"/> and
 /// <see cref="BorderWaterKey"/> for the border posts, <see cref="SettlerKey"/> for each job and kind of activity of a
-/// settler, and <see cref="FlameKey"/> for each flame size and phase. The keys <see cref="SmallFlamesKey"/> and <see cref="LargeFlamesKey"/>
+/// settler, the four boatman keys from <see cref="BoatmanWalksKey"/>, and <see cref="FlameKey"/> for each flame size and phase. The keys <see cref="SmallFlamesKey"/> and <see cref="LargeFlamesKey"/>
 /// for the finished small and large buildings and <see cref="EarlySiteFlamesKey"/> hold no image but <c>{ "flames": [{ "size": "small" | "large", "at": [x, y] }, …] }</c>,
 /// the flames of a burning building in the order they are drawn, each at its offset from the building (ADR 0021). The art is flat: one image per terrain code
 /// and triangle, one strip per direction and height difference, whatever the slope across it (a strip of a larger difference
@@ -318,6 +318,21 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <summary>The manifest key of the frame of the dying figure of the knight that lost a fight (a stand-in).</summary>
     public const string DyingKey = "settler/knight/dying";
 
+    /// <summary>The manifest key of the boatman on land, which also shows him handing a good over.</summary>
+    public const string BoatmanWalksKey = "settler/boatman/walks";
+
+    /// <summary>The manifest key of the boatman rowing his empty boat, on his road and on his way ashore.</summary>
+    public const string BoatmanRowsKey = "settler/boatman/rows";
+
+    /// <summary>The manifest key of the boatman rowing with a good, one frame for every good.</summary>
+    public const string BoatmanRowsLoadedKey = "settler/boatman/rows-loaded";
+
+    /// <summary>The manifest key of the boatman waiting in his boat.</summary>
+    public const string BoatmanWaitsKey = "settler/boatman/waits";
+
+    // The boatman's frames, in the order of their keys: the last of the settlers' images, after the fight's three.
+    static readonly string[] BoatmanKeys = [BoatmanWalksKey, BoatmanRowsKey, BoatmanRowsLoadedKey, BoatmanWaitsKey];
+
     /// <summary>The manifest key of the flames of a burning finished small building (<see cref="SiteStages.ScaffoldIsLarge"/> false).</summary>
     public const string SmallFlamesKey = "flames/small";
 
@@ -455,7 +470,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
             name => new ObjectDrawing { Image = Image(GoodKey(name)), Shadow = null }
         );
 
-        var settlers = new ObjectImage[Jobs.Count * Kinds.Length + 3];
+        var settlers = new ObjectImage[Jobs.Count * Kinds.Length + 3 + BoatmanKeys.Length];
         for (var job = 0; job < Jobs.Count; job++)
         {
             for (var kind = 0; kind < Kinds.Length; kind++)
@@ -464,9 +479,14 @@ public sealed class OpenSettlersSource : IGraphicsSource
             }
         }
 
-        settlers[^3] = Image(FightingKey);
-        settlers[^2] = Image(DefendingKey);
-        settlers[^1] = Image(DyingKey);
+        var fights = Jobs.Count * Kinds.Length;
+        settlers[fights] = Image(FightingKey);
+        settlers[fights + 1] = Image(DefendingKey);
+        settlers[fights + 2] = Image(DyingKey);
+        for (var pose = 0; pose < BoatmanKeys.Length; pose++)
+        {
+            settlers[fights + 3 + pose] = Image(BoatmanKeys[pose]);
+        }
 
         ObjectImage[] markers = [.. Enum.GetValues<BuildMarker>().Select(marker => Image(MarkerKey(marker)))];
         ObjectImage[] flameImages =
@@ -781,7 +801,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
             return null;
         }
 
-        var index = FightFrameOf(draw);
+        var index = draw.Job is Boatman ? BoatmanFrameOf(draw) : FightFrameOf(draw);
         if (index < 0)
         {
             var job = IndexOfLook(draw.Job);
@@ -811,6 +831,18 @@ public sealed class OpenSettlersSource : IGraphicsSource
         : draw.Job is Knight && draw.Activity is Fights ? FightingFrame
         : draw.Job is Knight && draw.Activity is DefenderFights or WalkerInFight { StateCode: 0x3d } ? DefendingFrame
         : -1;
+
+    // The boatman has no look: his four frames follow the fight's. The order is that of BoatmanKeys.
+    int BoatmanFrameOf(SettlerDraw draw) =>
+        DyingFrame
+        + 1
+        + draw.Activity switch
+        {
+            WaitsOffRoad => 3,
+            WalksRoad when draw.Carried != Good.None => 2,
+            WalksRoad or SeeksShore or RowsToShore => 1,
+            _ => 0,
+        };
 
     int FightingFrame => Jobs.Count * Kinds.Length;
 

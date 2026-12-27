@@ -47,11 +47,16 @@ static class DrawReplay
 
     static string Describe(IEnumerable<RecordedSprite> sprites) => string.Join(" ", sprites);
 
+    // A boatman on a node without the lake mark is a waiting carrier in the original and in his boat in the engine.
+    static bool BoatDiffers(Job job, byte flags) => job is Boatman && (flags & WaitingNodes.LakeMark) == 0;
+
     /// <summary>
     /// Replays the scenario <paramref name="name"/> of <paramref name="fixture"/>. <paramref name="sizeAt"/> is the index of the map size
-    /// among the colon-separated parts of the scenario's command (draw:WINDOWS:CX,CY:VERB:...).
+    /// among the colon-separated parts of the scenario's command (draw:WINDOWS:CX,CY:VERB:...). With
+    /// <paramref name="onlyRecorded"/> a settler the pass holds no record of is left out, for a recording whose settlers leave
+    /// the view, where the original draws nothing.
     /// </summary>
-    public static void Check(string fixture, string name, int sizeAt)
+    public static void Check(string fixture, string name, int sizeAt, bool onlyRecorded = false)
     {
         var referenceSha256 = RecordedDraws.ReferenceSha256(fixture);
         var scenario = RecordedDraws.Load(fixture).Single(candidate => candidate.Name == name);
@@ -115,11 +120,17 @@ static class DrawReplay
                 foreach (var (slot, bytes) in state)
                 {
                     var settler = RecordedDraws.FromBytes(bytes, width);
-                    // The draw verb runs the settlers' draw path only (0x42f4f1, 0x44ffe7), not the tile pass, which draws the
-                    // carriers that wait off their node (states 0x42 to 0x45): those are left out.
-                    if (settler.Job == new Carrier() && settler.Activity is WaitsOffRoad)
+                    // The tile pass draws the carriers and boatmen that wait off their node (states 0x42 to 0x45): only a
+                    // command with waiting@ runs it, and gives the node's flag byte. They are left out otherwise. So is a
+                    // boatman on a node without the lake mark, where the engine differs (stand-in, ADR 0026).
+                    if (settler.Job is Carrier or Boatman && settler.Activity is WaitsOffRoad)
                     {
-                        continue;
+                        if (!pass.Waiting.TryGetValue(slot, out var flags) || BoatDiffers(settler.Job, flags))
+                        {
+                            continue;
+                        }
+
+                        WaitingNodes.Mark(map, settler, flags);
                     }
 
                     var terms = SettlerTerms.Of(steps, map, [settler], pass.Clock);
@@ -138,6 +149,10 @@ static class DrawReplay
                         );
 
                     var original = pass.Records.SingleOrDefault(record => record.Slot == slot)?.Sprites ?? [];
+                    if (onlyRecorded && original.Count == 0)
+                    {
+                        continue;
+                    }
 
                     // A knight that stood in the stub of a fight takes up the step through its door in the other knight's turn, after its own
                     // turn of that pass has passed: the original's view pass draws nothing for it until the next pass (fight-draws.txt). The

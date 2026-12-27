@@ -34,6 +34,12 @@
 //                            row draw 0x44d5b4 does for an object code of 2 or 3: 0x44e329, which reaches the draw of a building
 //                            under construction (0x44fa79). A line lists the building's 18 bytes (b=) and the calls the draw made (d=,
 //                            drawSite below). The run fails where a pass of a window draws nothing at the node.
+//   draw:WINDOWS:waiting@CX,CY[/PLAYER]:VERB:ARGS...
+//                            as draw:WINDOWS:CX,CY[/PLAYER], and each row also draws what the tile pass appends for its marked nodes
+//                            (bit 7 of record B byte 1): 0x44d77e for each such node from the west, then 0x44fff3 after the
+//                            settler records of the row, as 0x44d3ae does. Each such record takes the slot of the settler that
+//                            waits off that node (states 0x42 to 0x45), and the line gives w<slot>= the node's flag byte (byte 0 of
+//                            record A). With /PLAYER the player bits of the mark are set too.
 //
 // The graphics archive is read from the install (loca/SPAD.PA) into the emulator and the rule data of its entry 2 is
 // prepared as RuleData_Load (0x41e8e0) does, because that routine reaches the archive through the register block at its
@@ -61,6 +67,10 @@ public class EmulateDraw extends EmulateMapStart {
     private static final long BLIT_COLOUR = 0x405880L;
     private static final long SHADOW = 0x4061a0L;
     private static final long SOUND = 0x44fe13L;
+    // The waiting-carrier record of a marked tile (0x44d77e), and a scratch list for a row's records, which 0x44fff3 draws.
+    private static final long WAITING_RECORD = 0x44d77eL;
+    private static final long WAITING_DRAW = 0x44fff3L;
+    private static final long WAITING_LIST = PLAYERS + 0x9800L;
     // The record builder 0x43f537, which 0x42f512 calls at 0x42f7a0: its settler is the item at +0x24 of the register block.
     private static final long RECORD_BUILDER = 0x43f537L;
     private static final long RECORD_BUILT = 0x42f7a5L;
@@ -89,6 +99,9 @@ public class EmulateDraw extends EmulateMapStart {
 
     // site@X,Y in place of the camera: the building of the node X,Y is drawn alone (0x44e329) instead of the settler draw path.
     private boolean siteMode;
+    // waiting@CX,CY: the tile pass's waiting records are drawn too.
+    private boolean waitingMode;
+    private final List<String> waitingNodes = new ArrayList<>();
     private int siteX;
     private int siteY;
 
@@ -141,7 +154,8 @@ public class EmulateDraw extends EmulateMapStart {
         String[] parts = rest.split(":", 3);
         windows = windows(parts[0]);
         siteMode = parts[1].startsWith("site@");
-        String[] where = parts[1].substring(siteMode ? 5 : 0).split("/");
+        waitingMode = parts[1].startsWith("waiting@");
+        String[] where = parts[1].substring(siteMode ? 5 : waitingMode ? 8 : 0).split("/");
         asPlayer = where.length > 1 ? Integer.parseInt(where[1]) : 0;
         if (asPlayer < 0 || asPlayer > 3) {
             throw new IllegalArgumentException("draw: /PLAYER is 0 to 3, not " + asPlayer);
@@ -276,6 +290,7 @@ public class EmulateDraw extends EmulateMapStart {
             }
         }
         drawn.clear();
+        waitingNodes.clear();
         byte[] before = emu.readMemory(toAddr(TABLES + 0x40000), SETTLER_BYTES);
         rowSettlers.clear();
         for (int i = 0; i <= VIEW_ROWS; i++) {
@@ -288,6 +303,9 @@ public class EmulateDraw extends EmulateMapStart {
             rowIndex = 0;
             runWithHooks(ROW_DRAW);
             endRecord();
+            if (waitingMode) {
+                drawWaiting(row);
+            }
         }
         if (!inside) {
             return;
@@ -319,9 +337,70 @@ public class EmulateDraw extends EmulateMapStart {
             }
             line.append(" t").append(drawnSlot).append("=").append(held);
         }
+        for (String node : waitingNodes) {
+            line.append(" w").append(node);
+        }
         line.append(" d=").append(String.join("|", drawn));
         lines.add(line.toString());
         recorded++;
+    }
+
+    /**
+     * Draws the waiting records of the view row viewRow as the tile pass and the row draw do (0x44d5b4, 0x44d3ae): 0x44d77e for
+     * each node of the map row whose mark byte has bit 7, from the west, into one list, which 0x44fff3 then draws.
+     */
+    private void drawWaiting(int viewRow) throws Exception {
+        long layerA = getInt(STATE + 0x24);
+        int bits = getWord(STATE + 0x30);
+        int width = 1 << (bits - 1);
+        int y = (cameraY - 0x0e + viewRow) & getWord(STATE + 0x34);
+        List<Integer> settlers = rowSettlers.get(viewRow);
+        // The row draw walks the row lists through this block (+0x2c), so it is put back afterwards.
+        byte[] registers = emu.readMemory(toAddr(REGISTERS), 0x40);
+        long at = WAITING_LIST;
+        rowIndex = settlers.size();
+        for (int x = 0; x < width; x++) {
+            long record = layerA + (((long) y << bits) + x) * 4;
+            int mark = emu.readMemory(toAddr(record + getWord(STATE + 0x36) + 1), 1)[0] & 0xff;
+            if ((mark & 0x80) == 0) {
+                continue;
+            }
+
+            int waiting = waitingSettler(record - layerA);
+            settlers.add(waiting);
+            int flags = emu.readMemory(toAddr(record), 1)[0] & 0xff;
+            waitingNodes.add(waiting + "=" + String.format("%02X", flags));
+            putInt(REGISTERS + 0x34, STATE);
+            putInt(REGISTERS + 0x30, record);
+            putInt(REGISTERS + 0x2c, at);
+            putWord(REGISTERS + 8, asPlayer != 0 ? (mark & ~3) | asPlayer : mark);
+            putWord(REGISTERS + 0x10, 20 * y);
+            putWord(REGISTERS + 0x18, 4 * x - 2 * y);
+            runWithHooks(WAITING_RECORD);
+            at = getInt(REGISTERS + 0x2c);
+        }
+
+        if (at != WAITING_LIST) {
+            putWord(at, 0xffff);
+            putInt(REGISTERS + 0x24, WAITING_LIST);
+            runWithHooks(WAITING_DRAW);
+            endRecord();
+        }
+
+        emu.writeMemory(toAddr(REGISTERS), registers);
+    }
+
+    /** The slot of the settler that waits off the node at the offset (states 0x42 to 0x45). */
+    private int waitingSettler(long node) throws Exception {
+        for (int slot = 0; slot < 64; slot++) {
+            long item = TABLES + 0x40000 + 16L * slot;
+            int state = emu.readMemory(toAddr(item + 10), 1)[0] & 0xff;
+            if (getInt(item + 4) == node && state >= 0x42 && state <= 0x45) {
+                return slot;
+            }
+        }
+
+        throw new IllegalStateException("the marked node " + node + " has no waiting settler");
     }
 
     /**

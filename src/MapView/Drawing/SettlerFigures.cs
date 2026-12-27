@@ -11,7 +11,7 @@ namespace OpenSettlers.MapView.Drawing;
 /// more, plus the step's offsets (<c>0x43f537</c>). The record joins the row of the settler plus the byte of its frame's row
 /// (<c>0x43f402</c>), and the rows are drawn from the top; the records of one row come in the order of the nodes, row by row
 /// and from the west. A settler is drawn as three terms: its figure, then its overlay, then its second figure (a source
-/// that has no second figure for a job draws nothing for the third). A carrier that waits off its node is drawn by the tile
+/// that has no second figure for a job draws nothing for the third). A carrier or a boatman that waits off its node is drawn by the tile
 /// pass (<c>0x44d77e</c>), after the settlers of its row, at its node lifted by 4 times its height.
 /// <b>Confirmed</b> by the draw runs of <c>settler-draws.txt</c> (in the History Edition source's test project) for the carrier (with each good), the
 /// woodcutter, and the fisher (the settler of job 11). A carrier that waits next to a flag (state 0x42), a carrier told to go home
@@ -42,8 +42,8 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
 
     /// <summary>
     /// The terms of the settlers that walk, in the order of their rows, each settler's figure, overlay, and second figure in
-    /// that order; the clock is the game's (16 bits). The waiting carriers that the tile pass draws follow the settlers of
-    /// their row.
+    /// that order; the clock is the game's (16 bits). The waiting carriers and boatmen that the tile pass draws follow the
+    /// settlers of their row.
     /// </summary>
     public List<SettlerDraw> Draws(Map map, IReadOnlyList<Settler> settlers, ushort clock)
     {
@@ -89,7 +89,7 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
                             X = x,
                             Y = y,
                             Part = part,
-                            Job = DrawnAs(settler.Job),
+                            Job = settler.Job,
                             Activity = settler.Activity,
                             Heading = WalkingActivity.HeadingOf(settler.Activity),
                             Frame = settler.Frame,
@@ -103,7 +103,7 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
         }
 
         // 0x44d3ae draws each row's settler records (0x44ffe7), then the records the tile pass made for that row's nodes
-        // (0x44fff3 on the list at 0x6749a3), which are the waiting carriers'.
+        // (0x44fff3 on the list at 0x6749a3), which are the waiting carriers' and boatmen's.
         records.AddRange(WaitingCarriers(map, settlers, clock));
 
         return
@@ -117,10 +117,7 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
         ];
     }
 
-    // A stand-in until the boat is drawn: the boatman takes the carrier's figure.
-    static Job DrawnAs(Job job) => job is Boatman ? new Carrier() : job;
-
-    // The records the tile pass makes for the nodes marked by a waiting carrier (0x44d77e). The position is the node lifted by
+    // The records the tile pass makes for the nodes marked by a waiting carrier or boatman (0x44d77e). The position is the node lifted by
     // 4 times its height (no lift of 2, unlike 0x43f537); the source picks the figure by the node and the clock, and moves it
     // by the offsets of the node's road directions.
     static IEnumerable<(int Order, int Y, int X, int Row, List<SettlerDraw> Terms)> WaitingCarriers(
@@ -131,7 +128,7 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
     {
         foreach (var settler in settlers)
         {
-            if (DrawnAs(settler.Job) is not Carrier || settler.Activity is not WaitsOffRoad)
+            if (settler.Job is not (Carrier or Boatman) || settler.Activity is not WaitsOffRoad)
             {
                 continue;
             }
@@ -158,7 +155,7 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
                         X = x,
                         Y = y,
                         Part = part,
-                        Job = DrawnAs(settler.Job),
+                        Job = settler.Job,
                         Activity = settler.Activity,
                         Heading = null,
                         Frame = settler.Frame,
