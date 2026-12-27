@@ -273,9 +273,9 @@ to `0x43fb6b`, or whose handler has no `add word [edi+8], imm16` at the three ad
 Screenshot evidence (`play/woodcutter-figures.play` on `layouts/woodcutter.jsonc`): the woodcutter walks out, steps through his
 door, fells, and walks back with a hat, an axe, and a log.
 
-**In the engine** (`SettlerFigures` in `src/MapView/Drawing`, and `StepOffsets`, `SettlerFigureTables`, and `SettlerSprites` in `src/Import.HistoryEdition`): a settler of the job 0,
-5, or 11 in state 2, 3, 4, 5, 0xe, 0x10, 0x11, or 0x19 is drawn. `SettlerFigures` places it and orders it under every graphics
-source. It emits three draw terms for it: the figure, the overlay, and the second figure.
+**In the engine** (`SettlerFigures` in `src/MapView/Drawing`, and `StepOffsets`, `SettlerFigureTables`, and `SettlerSprites` in `src/Import.HistoryEdition`): a settler is drawn
+while its activity says so (`Activity.IsDrawn`) and the graphics source has a figure for its job. `SettlerFigures` places it
+and orders it under every graphics source. It emits three draw terms for it: the figure, the overlay, and the second figure.
 `ObjectQuads.Runs` paints the settlers of a row after that row's objects and before the objects of the rows below it, as
 `Render_DrawMapView` does. So a building paints over a settler in a row above it.
 
@@ -290,13 +290,13 @@ the frame's sequence names for the time left, by the program's figure tables. It
 asked and fills the overlay with the player's colour. It anchors the second figure by the header of its figure and draws the shadow
 before each figure. A source draws nothing for a term it has no image for.
 
-A settler in any other state has no record:
+A settler in such a state has no record, among others:
 - a carrier that waits next to a flag (0x42),
 - a carrier told to go home (0x44, 0x45),
 - a settler that claims its node on its way home (0x1c),
 - a settler at work (the woodcutter's 0x12, the fisher's 0x1f).
 
-The tile pass draws the carriers in 0x42 to 0x45 instead ([Carriers](carriers.md#drawing)).
+The tile pass draws the carriers and boatmen in 0x42 to 0x45 instead ([Carriers](carriers.md#drawing)).
 
 The time left is the timer less the clock units since the settler's turn, so the animation moves with the game's ticks. The view
 draws the settlers of the jobs 0 (carriers, [Carriers](carriers.md#drawing)), 5, and 11 in every wrap copy. It rebuilds them
@@ -336,8 +336,8 @@ view's west edge. The recordings hold pairs of neighbours in one list row, from 
 of them are the carrier next to the woodcutter and the type 1 hut's settler next to a carrier. Both orders of their slots occur.
 The engine's order by row, node row, column equals the original's in every one.
 
-**Inferred:** the draws of every job other than 0, 5, and 11, and of every state that no recording holds a settler of. The
-engine does not port them.
+**Inferred:** the draws of every job and every state that no recording holds a settler of. The boatman's draws are in
+[Carriers](carriers.md#drawing-the-boatman).
 
 The player's colour index is `0x40` plus 4 times the player byte with 1 and 2 exchanged. `0x44ffe7` turns a player bits value of
 1 into 2 and 2 into 1 before the blit. The record's first word is the player bits of byte 0 of the settler's item (`0x43f537`, `0x43f8ae`), so
