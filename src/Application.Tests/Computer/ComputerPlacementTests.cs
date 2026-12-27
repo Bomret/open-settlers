@@ -100,12 +100,7 @@ public sealed class ComputerPlacementTests
         OpponentFields Fields,
         GoalLists Goals,
         List<Command> Sent
-    ) Replay(
-        string name,
-        Func<Command, bool>? accept = null,
-        bool freeSiteRoads = true,
-        ContentCatalog? catalog = null
-    )
+    ) Replay(string name, Func<Command, bool>? accept = null, bool freeSiteRoads = true, ContentCatalog? catalog = null)
     {
         var scenario = EmulatorFixture.Load(Recording).Single(candidate => candidate.Name == name);
         var arguments = scenario.Command.Split(':');
