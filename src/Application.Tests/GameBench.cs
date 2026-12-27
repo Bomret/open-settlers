@@ -355,6 +355,7 @@ static class GameBench
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
+                    new TakeInRoadsHandler(map, flags, history, causes, removal),
                     new SetSettingHandler(players, storages, history, causes),
                     new SendGeologistHandler(tables, map, players, roster, history, causes),
                     new AttackHandler(attacks),
