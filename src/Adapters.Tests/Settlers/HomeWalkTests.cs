@@ -330,7 +330,7 @@ public sealed class HomeWalkTests
                     .Be(other, because: $"{name}: the settler it meets after pass {pass}");
             }
 
-            var listed = game.CastleWaitingSlot(game.Settlers[slot].Job);
+            var listed = game.CastleWaitingSlot(game.Settlers[slot].Job) ?? 0;
             waiting
                 .Should()
                 .Be($"{listed & 0xff:X2}{listed >> 8:X2}", because: $"{name}: the castle's list after pass {pass}");
