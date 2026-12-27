@@ -34,3 +34,26 @@ wait 0.3
 list joined
 expect-at 17 11 carrier
 shot joined 14 12 5 2
+# Both land roads to the flag 16,11 and the hut are taken down. The flag 16,11 keeps its water road alone, so the settlers beside it walk
+# on past it to a flag with a land road, and walk to the castle from there.
+button Remove
+click-tile 14 13
+click-tile 17 11
+click-tile 17 10
+button Remove
+fast-forward until time >= 0:47.00 max 2:00
+wait 0.3
+list free-2
+shot free 14 12 5 2
+fast-forward until time >= 0:49.00 max 2:00
+wait 0.3
+list free-4
+fast-forward until time >= 0:51.00 max 2:00
+wait 0.3
+list free-6
+fast-forward until time >= 0:54.00 max 2:00
+wait 0.3
+list free-9
+fast-forward until time >= 1:10.00 max 3:00
+wait 0.3
+list home
