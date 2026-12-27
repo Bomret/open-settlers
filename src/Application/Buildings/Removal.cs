@@ -929,6 +929,7 @@ public sealed class Removal(
         building.KnightsComing = 0;
         building.FillLow = 0;
         building.FillHigh = 0;
+        building.BoatProgress = 0;
         if (building.Site is { } site)
         {
             // The byte of the planks a site needs (+0x10) is cleared with the fills; the stones it needs stay, and nothing reads them.

@@ -126,6 +126,11 @@
     <None Include="Storage/baker-materials.txt" Link="baker-materials.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Buildings/baker-removals.txt" Link="baker-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Jobs/baker-walks.txt" Link="baker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Buildings/boat-builder-removals.txt"
+      Link="boat-builder-removals.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
     <None Include="Jobs/boat-builder-walks.txt" Link="boat-builder-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Jobs/smelter-walks.txt" Link="smelter-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Jobs/toolmaker-walks.txt" Link="toolmaker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
