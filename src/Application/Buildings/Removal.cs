@@ -426,8 +426,9 @@ public sealed class Removal(
     // at a flag frees the building's wait for a worker; one on its way to a road frees the road's carrier-on-the-way bits; one
     // that carries a good counts it lost. It then looks for the nearest flag on the way home (state 0x19, a boatman
     // who is not walking to the road 0x1a).
-    // **Inferred:** the carrier dismissed while it carries a good is read from the code; no emulator or debugger run reaches
-    // this. Open lead in docs/milestones/m3-first-loop.md (a carrier carrying a good on a road that goes).
+    // The lost good and the walk to the road are emulated with a boatman (boatman-removals.txt, click-carrying and
+    // castle-coming). **Inferred:** the worker on its way to a building at a flag is read from the code; no emulator or
+    // debugger run reaches this (docs/milestones/m3-first-loop.md).
     void Dismiss(int slot)
     {
         var settler = settlers[slot];

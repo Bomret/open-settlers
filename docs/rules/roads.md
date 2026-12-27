@@ -289,9 +289,9 @@ its status, and the retry scan clears the bit one pass later; the pair repeats a
 
 ### Water roads
 
-**Status:** the split and the refused click are confirmed and **emulated**
-(`src/Adapters.Tests/Transport/boatman-removals.txt`, the `split-` scenarios); the take-down of a flag between two roads is
-confirmed by reading and not run.
+**Status:** the split, the refused flag on a node with water all around, and the refused remove click on a flag with a road
+of water are confirmed and **emulated** (`src/Adapters.Tests/Transport/boatman-removals.txt`, the `split-` scenarios); the
+take-down of a flag between two roads is confirmed by reading and not run.
 
 A flag goes on a node of a water road by the rules of every flag ([Flags](flags.md#where-a-flag-may-go)): one of the six
 triangles around the node is land. So a node of the road at a shore takes one, and a node with water all around takes none. The

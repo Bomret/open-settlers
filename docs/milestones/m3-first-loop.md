@@ -52,8 +52,8 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
   commit; no slice reads them yet.
 - `0x4615cf`, `0x462d88`, `0x4617fd`, `0x462153`, `0x462e1d` with `0x463204`, `0x46385b`, `0x463a40`, `0x463ef9`, `0x4312ed`,
   `0x462c8d`, and `0x42cf9d`: known and ported for a flag, a road, and the woodcutter's hut, and the engine matches the emulator
-  (the verb `remove`): [Removal](../rules/removal.md). Open leads (inferred, not run): a carrier carrying a good on a road that goes, a
-  worker or carrier on its way to a road that goes, more settlers on a joined road than its length class holds, and the player blocks' request words
+  (the verb `remove`): [Removal](../rules/removal.md). Open leads (inferred, not run): a worker on its way to a building at a
+  flag whose road goes, more settlers on a joined road than its length class holds, and the player blocks' request words
   (`0x462bbc`, `0x462ad5`).
 - `0x42be63`, `0x42ca7a`, and the search in the settler's walk: known. The route search and the request for a worker:
   [Settlers](../rules/settlers.md#the-route-search). `0x42b455` is the same search for a carrier, started at both ends of
@@ -117,8 +117,7 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
   third rings and the last phase of the random search. The counting back of a good (`0x462c8d`) is ported and matches the emulator for
   a log with the castle as its destination ([Removal](../rules/removal.md#a-good-that-is-lost)). The free walk's passing of
   settlers and its check of a node marked solid, and the handlers of the object codes from
-  `0x67` (`0x428eb8`): likely, not ported ([Woodcutting](../rules/woodcutting.md#open-leads)). The boatman's walk home (state `0x1a`)
-  stays unported with the water roads.
+  `0x67` (`0x428eb8`): likely, not ported ([Woodcutting](../rules/woodcutting.md#open-leads)).
 - The drawing of the walk home is confirmed by the `walk-home`, `dismissed`, and `dismissed-with-log` recordings: the state `0x19` is drawn
   (the frame `0x52` picks the sequence) and the state `0x1c` is not ([Settlers](../rules/settlers.md#the-draw-path-emulated)).
 - The drawing of the goods on a flag (`0x44db26`, `0x44de9a`): the place offsets and the sprite entry 320 plus the good (a log is

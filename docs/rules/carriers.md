@@ -150,8 +150,12 @@ flag layer), he takes state `0x19` with the mode 0 and the timer 0. With it, he 
 - A debt of turns that overflows wraps around; it does not start again from the vector.
 
 **Stand-in** (ADR 0026). State `0x1b` has no test for its arrival. A target on the water leaves him there: with the vector used
-up and no walk's memory, he steps to the neighbor the vector (0, 0) asks for and back for good (**emulated**, the scenario
-`water-target`: he rows to and fro for more than 5000 passes). The engine gives him state `0x1a` again in place of that step,
+up and no walk's memory, he steps to the neighbor the vector (0, 0) asks for and back for good (**emulated**: in the run of the
+verb `remove` below he is in state `0x1b` from pass 2181 to pass 7395, the last pass with a change of his bytes, 5245 passes
+after the take-down at pass 2150). The command is that of the scenario `water-target`
+(`src/Adapters.Tests/Transport/boatman-removals.txt`) with 7400 passes in place of its 2268:
+`remove:1:1234,5678,9ABC:0:15,25:19,26;19,1:16,26,0501;19,26,321212223::0:7400:2150=r@17,26;2150=r@19,29#castle=8=1/`.
+The scenario itself ends where his vector is used up. The engine gives him state `0x1a` again in place of that step,
 where the node it leads to has the lake mark and is free. He searches or draws once more and so comes to land. **Inferred:** a
 lake wider than the 32 nodes a draw covers, in every direction from him, would keep him on it.
 

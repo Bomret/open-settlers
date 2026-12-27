@@ -66,9 +66,10 @@ dismissed as here (**confirmed** by the addresses; no recording of a capture hol
 **Emulated:** the games `road-with-log` (a carrier that waits next to the flag, at the pass 785 of the chain game; it goes home
 through the states `0x44`, `0x19`, `0x10`, and 2 with the mode `0xfe`) and `road-waiting` match the settlers' 16 bytes, the flag
 items, and the map bytes after the click and after every pass until the carriers reach the castle's flag
-(`src/Adapters.Tests/Buildings/removals.txt`). **Not run (inferred):** a carrier on the road that carries a good at the click (the
-code that counts it lost is read, and the counting back is shared with the other routines below, whose cases the games reach);
-the settler in state 2 with the mode `0xff` or a road direction (a worker or carrier on its way to the road).
+(`src/Adapters.Tests/Buildings/removals.txt`). **Emulated** with a boatman
+(`src/Adapters.Tests/Transport/boatman-removals.txt`): a good carried at the click is counted lost (`click-carrying`, the
+sawmill's fill byte), and a settler in state 2 with a road direction is dismissed (`castle-coming`). **Not run
+(inferred):** the settler in state 2 with the mode `0xff` (a worker on its way to a building at a flag).
 
 ## Taking a flag down
 
@@ -86,8 +87,8 @@ the settler in state 2 with the mode `0xff` or a road direction (a worker or car
    flag's direction in bits 3 to 5, each is marked as the road's other end, and the carrier-on-the-road bits of the two ends
    are cleared. The new road's length is the sum of the two, its class (`0x4454e7`) goes into the road bytes of both ends. The join writes
 neither the road bits nor the land bits (`+3`, `+4`) of the far flags: each keeps the kind it had for its road, so taking
-down a flag between two water roads leaves a water road (read in `0x462153`, not run: no emulated map holds a water road
-at a flag; [Roads](roads.md#water-roads)).
+down a flag between two water roads leaves a water road (read in `0x462153`, not run;
+[Roads](roads.md#water-roads)).
 3. With settlers on the old roads the status bit of the road is set at both ends, and the road byte's low nibble takes their
    number, up to the number its class holds (the table at `0x462acd`, read from the program at run time). Past that, the
    settlers of the lists are marked to go from the first: a waiting carrier (state `0x45`) takes state `0x44`, any other settler
