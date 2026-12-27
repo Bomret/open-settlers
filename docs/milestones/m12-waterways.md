@@ -4,14 +4,15 @@ Goal and done condition: [roadmap, M12](../roadmap.md#m12-waterways). Marks:
 [Leads](AGENTS.md#leads).
 
 The boat chain has four parts: the boat builder (building type 3, job 17), the boat as a good, the water road,
-and the boatman (job 1). The engine ports none of them.
+and the boatman (job 1). The engine ports the boat builder's house and its worker's start.
 
 ## The boat builder
 
-- `Building_HandleBoatBuilder` (`0x42e429`): known.
-- `0x43d475`: entry `0x11` of the job start table `0x43ca54`, the start routine of job 17. likely
-- `Player_SetDefaults2` (`0x445752`) and the player word `+0x14a`: known
-  ([Distribution settings](../rules/distribution.md#the-words)).
+The site, the request for the worker, and the worker's start are ported ([The boat builder](../rules/boat-builder.md)). Open:
+
+- The rank of the request for planks, from the player word `+0x14a`: known
+  ([The boat builder](../rules/boat-builder.md#the-request-for-the-worker)).
+- The worker's work on a boat (state `0x29`). unknown
 
 ## The boat
 

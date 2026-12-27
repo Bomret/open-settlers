@@ -41,7 +41,7 @@ A toolmaker's flag asks for two goods at once, one in each of its two request wo
   word at `+0x14e` (`0x42e65d`).
 - The handler has a branch for a player whose block byte `+0x163` has bit 1 set: the plank rank is 0 there. The bit belongs to every player's
   emergency program, which `Player_CheckWarnings` (`0x42abed`) runs ([The emergency program](emergency-program.md)). The engine takes the branch (the bit test at `0x42e59d`).
-  The boat builder's handler (`0x42e4a4`) has the same branch for its word at `+0x14a`. The engine has no boat builder.
+  The boat builder's handler (`0x42e4a4`) has the same branch for its word at `+0x14a`. The engine does not port it ([The boat builder](boat-builder.md#in-the-engine)).
 
 ## The worker's start
 

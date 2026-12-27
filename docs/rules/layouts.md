@@ -36,10 +36,10 @@ takes one of job 21, which is a jobless settler, and makes him a carrier, as `0x
 
 | Entry | Key | Routine that writes it |
 | --- | --- | --- |
-| Woodcutter, stonecutter, forester, miller, fisher, farmer, butcher, baker, or pig farmer in his building | the `buildings` entry of the type (below), the building's node | the entering of `Settler_Walk` (`0x4398ea`), which hands over to `Settler_PassDoor` (`0x43c96b`, then `0x43cf15`) |
+| Woodcutter, stonecutter, forester, miller, fisher, farmer, butcher, baker, pig farmer, or boat builder in his building | the `buildings` entry of the type (below), the building's node | the entering of `Settler_Walk` (`0x4398ea`), which hands over to `Settler_PassDoor` (`0x43c96b`, then `0x43cf15`) |
 | Carrier waiting on his road | `{"job": "carrier", "state": "waiting-on-road", "x", "y", "direction"}`, a flag of the road and the direction the road leaves it | `Carrier_WaitAtEnd` (`0x43bc52`), after the road's entering in `Settler_Walk` (`0x4398ea`) |
 
-The miller is a settler without a job that the castle makes the miller (the request names no tool), walked in as the forester is; his start routine `0x43d33d` then asks for grain ([Milling](milling.md)). The baker is made the same way, and his start routine `0x43d3d9` asks for flour ([Baking](baking.md)). The pig farmer is made and walked in the same way; his start routine `0x43d179` asks for grain too and sets the pigs the farm holds to one ([Pig farming](pig-farming.md)). The woodcutter is in state 4 at the hut's node, with the step through the door just taken. The timer holds the step's
+The miller is a settler without a job that the castle makes the miller (the request names no tool), walked in as the forester is; his start routine `0x43d33d` then asks for grain ([Milling](milling.md)). The baker is made the same way, and his start routine `0x43d3d9` asks for flour ([Baking](baking.md)). The pig farmer is made and walked in the same way; his start routine `0x43d179` asks for grain too and sets the pigs the farm holds to one ([Pig farming](pig-farming.md)). The boat builder is made of a settler without a job and a hammer where no boat builder waits, walked in as the farmer is, and his start routine `0x43d475` then asks for planks ([The boat builder](boat-builder.md)). The woodcutter is in state 4 at the hut's node, with the step through the door just taken. The timer holds the step's
 time. The target holds the part of it that the door's speed leaves. The stamp holds the clock, and the mode is 255.
 
 The carrier is in state `0x42` on the node of the road next to the flag at the road's far end. The far end is the end
@@ -158,7 +158,7 @@ player block's counter of goods on flags (`0x436b46`).
 
 `{"type": <stable name>, "x", "y"}` in the `buildings` list stands a finished building
 of that type on the node. The stable names of the original's types are `woodcutter-hut`, `stonecutter-hut`, `forester-hut`,
-`sawmill`, `fisher-hut`, `farm`, `baker`, `mill`, `pig-farm`, `butcher`, `guard-hut`, `watchtower`, `large-castle`, and `storehouse`, and the basic set names the same ones
+`sawmill`, `fisher-hut`, `farm`, `baker`, `mill`, `pig-farm`, `butcher`, `guard-hut`, `watchtower`, `large-castle`, `storehouse`, and `boat-builder`, and the basic set names the same ones
 (`content/basic/rules/buildings.jsonc`). The name is checked when the layout is built, against the building types of the game's
 content catalog, since the catalog is unknown while the file is read: a name the catalog lacks, a build-panel name, a number, or the
 name of the castle is refused with `<file>: buildings[i]: the building type <as written> is no stable
