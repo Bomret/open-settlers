@@ -84,4 +84,56 @@ public sealed class EmulatorWaterTests
 
         boats.Should().Equal(175, 177, 180);
     }
+
+    // One command: the water road over the lake, the boatman the original sends to it from the castle's one boat, and a log
+    // (good 7) laid on the far flag (slot 3) that he takes over the lake, from where it reaches the castle's stock (entry 6).
+    [TestMethod]
+    public void TheBoatmanCarriesAGoodOverTheLake()
+    {
+        var lines = Emulate($"remove:{Lake}::99999:1400::600,3,0,7,0#castle=8=1/");
+
+        lines.Should().Contain(line => line.EndsWith("road=19,26,321212223 BUILT", StringComparison.Ordinal));
+        CastleStock(lines, 8).Should().StartWith(1).And.EndWith(0);
+        HasSettlerOfJob(lines, 1).Should().BeTrue();
+        GoodsOnFlag(lines, 3).Should().Contain(7);
+        GoodsOnFlag(lines, 2).Should().Contain(7, because: "only the water road joins the two flags");
+        CastleStock(lines, 6).Last().Should().Be(1);
+    }
+
+    // The castle setting belongs to its command (INV-0018): its command prints the same lines alone and after a command of
+    // another verb, and a later command without it gets neither its boat nor its waiting boatman.
+    [TestMethod]
+    public void ACommandWithACastleSettingPrintsItsOwnLaunchLinesAfterAnotherVerb()
+    {
+        var stocked = $"carrier:{Lake}:120#castle=8=1/1=1";
+        var bare = $"carrier:{Lake}:120";
+        var other = $"goods:{Lake.Replace("19,26;19,1", "19,26;19,1;12,26")}:12,26,3:40:0::-1";
+        static string[] Carrier(string[] lines) =>
+            [
+                .. lines.Where(line =>
+                    line.StartsWith("EMU carrier ", StringComparison.Ordinal)
+                    || line.StartsWith("EMU castle ", StringComparison.Ordinal)
+                ),
+            ];
+
+        var alone = Emulate(stocked);
+
+        alone.Should().Contain(line => line.StartsWith("EMU castle ", StringComparison.Ordinal));
+        Carrier(Emulate(other, stocked)).Should().Equal(alone);
+        Carrier(Emulate(stocked, bare)).Skip(alone.Length).Should().Equal(Emulate(bare));
+    }
+
+    // A verb that builds no castle drops the setting: the call fails, names the setting, and prints no recording.
+    [TestMethod]
+    [DataRow("rng:0000,0000,0000#castle=8=1/")]
+    [DataRow("census:-:-:-:0,0#castle=8=1/")]
+    [DataRow("search:1:1234,5678,9ABC:0:10,10:1:1#castle=8=1/")]
+    public void ACommandWhoseVerbDropsTheCastleSettingFails(string command)
+    {
+        var run = Launch(null, [command]);
+
+        run.Exit.Should().NotBe(0);
+        run.Stdout.Should().Be("");
+        run.Stderr.Should().Contain("the verb does not apply the setting castle=8=1/");
+    }
 }
