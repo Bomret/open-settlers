@@ -317,6 +317,19 @@ public sealed record Smelts : Activity
 }
 
 /// <summary>
+/// State 0x29: the boat builder waits in the boat builder's house he stands in (<c>0x43d475</c>, <c>docs/rules/boat-builder.md</c>). His
+/// work on a boat is not ported.
+/// </summary>
+public sealed record MakesBoats : Activity
+{
+    /// <inheritdoc />
+    public override int Code => 0x29;
+
+    /// <summary>Waiting inside, he is not drawn.</summary>
+    public override bool IsDrawn => false;
+}
+
+/// <summary>
 /// State 0x28: the toolmaker works in the toolmaker's building he stands in (<c>0x432e04</c>, <c>docs/rules/toolmaking.md</c>). Without a plank
 /// and an iron on site he waits; with both, he takes one of each out of the building's fill and works in three stretches (byte 11 counts them
 /// from 1) of 0x600 clock units, the first one 0x5ff. After the last one he lets his node go, picks the tool by the player's tool weights, and

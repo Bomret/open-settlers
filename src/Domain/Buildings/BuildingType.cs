@@ -32,6 +32,12 @@ public readonly record struct BuildingType
     public static BuildingType Castle => new() { Name = "castle" };
 
     /// <summary>
+    /// The boat builder, a small building whose worker takes a hammer (<c>docs/rules/boat-builder.md</c>). **Inferred** name: the manual's
+    /// boat builder (PDF page 56).
+    /// </summary>
+    public static BuildingType BoatBuilder => new() { Name = "boat-builder" };
+
+    /// <summary>
     /// The woodcutter's hut: its handler asks for the job of the woodcutter, whose work is to cut trees
     /// (<c>docs/rules/woodcutting.md</c>).
     /// </summary>

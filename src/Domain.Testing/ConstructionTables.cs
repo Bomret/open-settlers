@@ -162,11 +162,13 @@ public static class ConstructionTables
     // The made-up planks the forester's site needs.
     public const int ForesterPlanks = 2;
 
-    // The made-up needs, a planks byte and a stones byte for each type: the forester two planks and no stone, every other type none.
+    // The made-up needs, a planks byte and a stones byte for each type: the forester two planks, the boat builder three, and no stone, every other type
+    // none.
     public static byte[] Needs()
     {
         var needs = new byte[2 * TestCatalog.BuildingSlots];
         needs[2 * TestCatalog.CodeOf(BuildingType.Forester)] = ForesterPlanks;
+        needs[2 * TestCatalog.CodeOf(BuildingType.BoatBuilder)] = BoatBuilderPlanks;
         foreach (var type in MiningTypes)
         {
             needs[2 * TestCatalog.CodeOf(type)] = (byte)2;
@@ -175,6 +177,10 @@ public static class ConstructionTables
 
         return needs;
     }
+
+    // The made-up planks the boat builder's site needs, and his worker's tool.
+    public const int BoatBuilderPlanks = 3;
+    public static readonly Good BoatBuilderTool = TestCatalog.GoodOf(16);
 
     // The made-up tool goods: the forester's worker needs the good 17 from the stock, the builder the good 18.
     public static readonly Good ForesterTool = TestCatalog.GoodOf(17);
@@ -194,6 +200,7 @@ public static class ConstructionTables
         void Ask(BuildingType type, WorkerRequest request) => workers[TestCatalog.CodeOf(type)] = request;
 
         Ask(BuildingType.Woodcutter, new WorkerRequest { Job = new Woodcutter(), Tool = Good.None });
+        Ask(BuildingType.BoatBuilder, new WorkerRequest { Job = new BoatBuilder(), Tool = BoatBuilderTool });
         Ask(BuildingType.Forester, new WorkerRequest { Job = Job.Of(8), Tool = ForesterTool });
         Ask(BuildingType.Sawmill, new WorkerRequest { Job = new Sawmiller(), Tool = SawTool });
         Ask(BuildingType.Mill, new WorkerRequest { Job = new Miller(), Tool = Good.None });
@@ -243,7 +250,7 @@ public static class ConstructionTables
     public static ushort[] BlowSteps()
     {
         var steps = new ushort[2 * TestCatalog.BuildingSlots];
-        foreach (var type in new[] { BuildingType.Woodcutter, BuildingType.Forester })
+        foreach (var type in new[] { BuildingType.Woodcutter, BuildingType.Forester, BuildingType.BoatBuilder })
         {
             steps[2 * TestCatalog.CodeOf(type)] = 0x1000;
             steps[2 * TestCatalog.CodeOf(type) + 1] = 0x1000;
