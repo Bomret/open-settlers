@@ -263,24 +263,21 @@ public sealed class CarrierBehavior(
     }
 
     /// <summary>
-    /// Entry state <c>waiting-on-road</c> of the carrier: the settler a storage sends for the road (<c>0x42b455</c>) has walked its road. That
-    /// settler
-    /// is the waiting settler of job 0, else a waiting settler of job 21 made a carrier. He waits on the node next to the flag at the road's far
-    /// end.
-    /// That is the end the storage's flag is not reached from first (<c>0x43bc52</c>: state <c>0x42</c>, timer <c>0x3f</c>, frame <c>0x6e</c> plus
-    /// the
-    /// direction, the node's settler word cleared). Both ends of the road count the carrier (<c>0x4398ea</c>). The entry is refused for a flag or
-    /// direction with no land road. It is refused for a road that has a carrier or one on the way. It is also refused for a road no land road joins
-    /// to a
-    /// storage,
-    /// and where the search finds no storage holding such a settler. It returns why it refused, or null.
+    /// Entry state <c>waiting-on-road</c> of the carrier and the boatman: the settler a storage sends for the road (<c>0x42b455</c>, for a water
+    /// road <c>0x42b4bc</c>) has walked its road. That settler is the waiting settler of the road's job (carrier or <paramref name="boatman"/>),
+    /// else a waiting settler of job 21 made one, for a boatman together with a boat of the same storage. He waits on the node next to the flag
+    /// at the road's far end. That is the end the storage's flag is not reached from first (<c>0x43bc52</c>: state <c>0x42</c>, timer <c>0x3f</c>,
+    /// frame <c>0x6e</c> plus the direction, the node's settler word cleared). Both ends of the road count him (<c>0x4398ea</c>). The entry is
+    /// refused for a flag or direction with no road of his kind (land for a carrier, water for a boatman). It is refused for a road that has its
+    /// settler or one on the way. It is also refused for a road no land road joins to a storage, and where the search finds no storage that can
+    /// give him. It returns why it refused, or null.
     /// </summary>
-    public string? PlaceCarrierOnRoad(int x, int y, int direction)
+    public string? PlaceCarrierOnRoad(int x, int y, int direction, bool boatman = false)
     {
         var start = flags.SlotAt(x, y);
-        if (start < 0 || roads.RoadAt(start, direction) is not { Water: false } road)
+        if (start < 0 || roads.RoadAt(start, direction) is not { } road || road.Water != boatman)
         {
-            return "no land road leaves a flag there in that direction";
+            return $"no {(boatman ? "water" : "land")} road leaves a flag there in that direction";
         }
 
         var (far, farDirection) = RoadNetwork.FarEnd(road, start, direction);
@@ -288,21 +285,26 @@ public sealed class CarrierBehavior(
         var farSide = flags[far].Side(farDirection);
         if (startSide.CarrierOnTheWay || startSide.Carriers != 0 || farSide.CarrierOnTheWay || farSide.Carriers != 0)
         {
-            return "the road has its carrier already";
+            return $"the road has its {(boatman ? "boatman" : "carrier")} already";
         }
 
-        if (roster.TakeCarrier(start, far, layout: true) is not var (slot, end))
+        if (roster.TakeCarrier(start, far, layout: true, boatman) is not var (slot, end))
         {
-            return roster.ReachesStorage(start, far)
-                ? "no storage holds a carrier or a settler without a job"
-                : "no land road leads from the road to a storage";
+            if (!roster.ReachesStorage(start, far))
+            {
+                return "no land road leads from the road to a storage";
+            }
+
+            return boatman
+                ? "no storage holds a boatman, or a settler without a job and a boat"
+                : "no storage holds a carrier or a settler without a job";
         }
 
         // The carrier enters the road at the end the storage is reached from and waits at the other.
         var (waitFlag, waitDirection) = end == 0 ? (far, farDirection) : (start, direction);
         var (dx, dy) = Direction.Steps[waitDirection];
         var settler = settlers[slot];
-        settler.TakeUp(new Carrier());
+        settler.TakeUp(boatman ? new Boatman() : new Carrier());
         settler.X = (flags[waitFlag].X + dx) & (Map.Size.Width - 1);
         settler.Y = (flags[waitFlag].Y + dy) & (Map.Size.Height - 1);
         settler.Frame = (byte)(waitDirection + 0x6e);

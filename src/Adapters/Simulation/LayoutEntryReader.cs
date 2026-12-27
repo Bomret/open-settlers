@@ -211,8 +211,8 @@ sealed class LayoutEntryReader(LayoutProblems problems)
 
     // The entry states a settler starts in (docs/rules/layouts.md): each job with its states.
     const string SettlerShape =
-        "{\"job\": \"carrier\", \"state\": \"waiting-on-road\", \"x\", \"y\", \"direction\"} (a flag of the road and "
-        + "the direction the road leaves it)";
+        "{\"job\": \"carrier\" on a land road or \"boatman\" on a water road, \"state\": \"waiting-on-road\", \"x\", \"y\", "
+        + "\"direction\"} (a flag of the road and the direction the road leaves it)";
 
     bool ReadSettler(string name, JsonElement entry, List<LayoutStep> steps)
     {
@@ -230,7 +230,7 @@ sealed class LayoutEntryReader(LayoutProblems problems)
 
         var job = Text("job");
         var state = Text("state");
-        if (job != "carrier" || state != "waiting-on-road")
+        if (job is not ("carrier" or "boatman") || state != "waiting-on-road")
         {
             Fail(name, $"no entry state: a settler is {SettlerShape}");
 
@@ -266,7 +266,7 @@ sealed class LayoutEntryReader(LayoutProblems problems)
             {
                 Name = name,
                 Command = default,
-                Place = game => game.PlaceCarrierOnRoad(x, y, direction),
+                Place = game => game.PlaceCarrierOnRoad(x, y, direction, boatman: job == "boatman"),
             }
         );
 
