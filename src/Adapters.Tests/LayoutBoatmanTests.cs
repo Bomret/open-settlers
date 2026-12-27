@@ -144,7 +144,8 @@ public sealed class LayoutBoatmanTests
     {
         const string Castle = """, "stock": {"boat": 1}""";
         var extra =
-            Built + $"\"settlers\": [{Boatman}], \"goods\": [{{\"x\": 17, \"y\": 11, \"place\": 0, \"good\": \"log\"}}]";
+            Built
+            + $"\"settlers\": [{Boatman}], \"goods\": [{{\"x\": 17, \"y\": 11, \"place\": 0, \"good\": \"log\"}}]";
 
         var first = Applied(Castle, extra);
         var second = Applied(Castle, extra);

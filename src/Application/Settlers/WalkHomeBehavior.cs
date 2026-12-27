@@ -8,7 +8,7 @@ namespace OpenSettlers.Application.Settlers;
 // docs/rules/settlers.md, "Walking home"). It starts with the claim of the node it stands on (state 0x1c). Then comes the search for the nearest
 // flag of its player that a land road leaves (state 0x19). Then come the free walk to it (state 0x10, the woodcutter behaviour's) and the
 // arrival (0x4385ab), which starts the walk along the land roads to a storage (state 2 with the mode 0xfe). Last comes the entry into a
-// storage (EnterStorage). **Not ported:** the boatman's own state 0x1a (the boatman is not ported), the arrival of the jobs whose
+// storage (EnterStorage). **Not ported:** the boatman's own state 0x1a, the arrival of the jobs whose
 // branch of 0x437ddd is not the generic one (see Job.ArrivesHomeGenerically).
 
 /// <summary>

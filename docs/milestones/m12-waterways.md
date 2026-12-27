@@ -4,7 +4,8 @@ Goal and done condition: [roadmap, M12](../roadmap.md#m12-waterways). Marks:
 [Leads](AGENTS.md#leads).
 
 The boat chain has four parts: the boat builder (building type 3, job 17), the boat as a good, the water road,
-and the boatman (job 1). The engine ports none of them.
+and the boatman (job 1). The engine ports the water road, the boatman's request, and his work on the road
+([Carriers](../rules/carriers.md#the-boatman)).
 
 ## The boat builder
 
@@ -26,7 +27,7 @@ and the boatman (job 1). The engine ports none of them.
 
 ## The boatman
 
-- `Road_RequestBoatman` (`0x42b4bc`): known, not ported.
+- `Road_RequestBoatman` (`0x42b4bc`): known and ported.
 - `0x4350f8`: known, not ported.
 - Entry 1 of `0x43ca54` is `Settler_EnterStorage` (`0x43cd06`): job 1 has no start routine of its own. likely
 

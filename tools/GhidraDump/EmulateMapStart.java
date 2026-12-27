@@ -420,7 +420,7 @@
 // Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). The verbs that build their world
 // through startWorld take them (the mini-world verbs census, settings, recruit, review, needs, distribute, and warn take stores; supply lists the words of every item as st= under stores).
 //   #boatmen=coming          (the verbs remove, home, and worker) marks, after the roads of ROADS, both ends of every water road as expecting its carrier (bit 7 of byte +6 + the
-//                            direction), so that no flag asks for a boatman, which the engine does not port
+//                            direction), so that no flag asks for a boatman
 // A command whose verb drops a stores entry (an @ entry only capture applies), slots, dummy, or castle ends in an error, as do the search verbs, entry, and cycle given a setting.
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
 //   #dummy=settler           takes the slot 0 of the settler table before the castle, as MapGen_InitParams (0x421530) does, so the castle's keeper has slot 1

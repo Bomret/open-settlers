@@ -349,7 +349,10 @@ static class RemovalReplay
             {
                 // The keeper the harness stands in a storehouse (stores=) holds bytes of its start that the engine's stood keeper
                 // does not: only the castle's own keeper, slot 0, is compared among the keepers then.
-                if (slot < game.Settlers.Count && !(storesStood && slot > 0 && game.Settlers[slot].Job is CastleSettler))
+                if (
+                    slot < game.Settlers.Count
+                    && !(storesStood && slot > 0 && game.Settlers[slot].Job is CastleSettler)
+                )
                 {
                     Masked(expected, (hexOf ?? WorkerBytes.Hex)(game.Settlers[slot], width))
                         .Should()
