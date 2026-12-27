@@ -11,8 +11,8 @@ _Avoid_: game folder, game directory, assets folder
 **Import port**
 An interface through which the engine reads one kind of game data, such as the rule tables, the walk
 steps, the assets, or the graphics source, as dedicated types (`OpenSettlers.Import`, ADR 0017). A source
-assembly implements the ports it can fill: the History Edition install every port, the content set the
-graphics source.
+assembly implements the ports it can fill: the History Edition source the rule tables, the walk steps, the
+assets, and the graphics source, and the Open Settlers source all of these but the assets.
 _Avoid_: loader, reader (a reader decodes one file format inside a source assembly)
 
 **Asset**
@@ -329,8 +329,8 @@ _Avoid_: core, model layer
 
 **Adapter**
 The assembly that converts the original's packed bytes, map layers, and bare codes to and from the typed
-model (`src/Adapters/`, ADR 0013). It references the domain, the application, and the History Edition source
-assembly, of which it names only `JobTableNames`, for the state names (INV-0011).
+model (`src/Adapters/`, ADR 0013). It references the domain, the application, the ports assembly, and the History
+Edition source assembly, of which it names only `JobTableNames`, for the state names (INV-0011).
 _Avoid_: converter layer, edge
 
 **Platform layer**
