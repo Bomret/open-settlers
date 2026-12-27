@@ -111,12 +111,13 @@ from both ends of a road ([Carriers](carriers.md#the-request)). The flags are th
 link for each of the six directions (east 0 to north 5), and a building at its north-west.
 
 The search takes a generation number (`0x42ca7a`), marks the flag it starts from, and seeds a queue with the flag at
-the other end of each land road that leaves it ([Water roads](#water-roads)), trying the directions from 5 down to 0 and giving each the direction it
-was reached by. It then takes the flags off the queue in order, tries their directions from 5 down to 0, and for each
-flag not yet marked marks it, gives it the first direction of the flag it came from, and queues it. A flag therefore
-keeps the first direction of the first route that reached it: of several routes with the same number of flags, the one
-whose first flag came first in the order of the directions. The search ends when the flag it looks for is marked, or
-the queue is empty (no route). The engine's `RoadNetwork.Route(flagCount, from, to)` (`Game.Network`) returns the first direction, or -1.
+the other end of each land road that leaves it ([Water roads](#water-roads)). It tries the directions from 5 down to 0
+and gives each flag the direction it was reached by. It then takes the flags off the queue in order, tries their
+directions from 5 down to 0, and for each flag not yet marked marks it, gives it the first direction of the flag it came
+from, and queues it. A flag therefore keeps the first direction of the first route that reached it: of several routes
+with the same number of flags, the one whose first flag came first in the order of the directions. The search ends when
+the flag it looks for is marked, or the queue is empty (no route). The engine's `RoadNetwork.Route(flagCount, from, to)`
+(`Game.Network`) returns the first direction, or -1.
 
 The marks of a generation are 16-bit words in the flag items; when the generation counter wraps, the program clears
 all marks (`0x42ca7a`). The queue holds 994 flags a level; the computer player's flag search stops a layer at 994 ([Computer roads](computer-roads.md#the-flag-search)), and the person's `RoadNetwork.Route` has no limit.
@@ -128,14 +129,14 @@ all marks (`0x42ca7a`). The queue holds 994 flags a level; the computer player's
 lake).
 
 Only a boatman crosses a water road. A flag item holds one bit a direction for a road at byte `+3`, and another at byte
-`+4` for a land road; a water road has the first alone ([Roads](roads.md#water-roads)). The searches of the settlers read
-the land bits:
+`+4` for a land road. A water road has the first alone ([Roads](roads.md#water-roads)). The searches of the settlers
+read the land bits:
 
-- the route search of the walk (`0x4398ea`);
-- the requests of a settler (`0x42be63`, and [the carriers' request](carriers.md#the-request));
-- the pick of a storage to walk to (`Storage_Pick`, `0x45d09b`);
+- the route search of the walk (`0x4398ea`)
+- the requests of a settler (`0x42be63`, and [the carriers' request](carriers.md#the-request))
+- the pick of a storage to walk to (`Storage_Pick`, `0x45d09b`)
 - the search for a flag to walk home from (`0x4353ef`) and the arrival at it (`0x4385ab`), which take a flag only with a
-  land road;
+  land road
 - the walk of the computer player's flag search (`0x46a599`, [Computer roads](computer-roads.md#the-flag-search)).
 
 The searches of the goods read the carrier bits (byte `+5`), so they follow every road that holds a carrier.
@@ -151,14 +152,15 @@ was for (`0x4398ea`), by its mode:
 - On the walk of a geologist (mode 6), nothing else changes.
 
 The settler then takes mode `0xfe`, target 0, and timer 0, and walks to a storage
-([Walking home](#walking-home)). On the walk to a storage (mode `0xfe`) it takes state `0x19` instead. So a settler that only
-water separates from a storage is not lost: it walks free and searches until it reaches a flag with a land road that leads on.
+([Walking home](#walking-home)). On the walk to a storage (mode `0xfe`) it takes state `0x19` instead. So a settler that
+only water separates from a storage is not lost. It walks free and searches until it reaches a flag with a land road
+that leads on.
 
 **In the engine.** `RoadNetwork.LandNeighbour` answers the flag at the other end of a land road. `RoadNetwork.Route`,
 `StorageSearch`, `WalkHomeBehavior`, and `ComputerRoads` walk those alone. `WalkBehavior` gives up the walk's purpose where
 no route leads on. A flag pass asks for the boatman of a water road ([The boatman](carriers.md#the-boatman)). The recordings of
-this section mark both ends of each water road as expecting its boatman (the harness setting `boatmen=coming`), so that no flag
-asks for one in them.
+this section mark both ends of each water road as expecting its boatman (the harness setting `boatmen=coming`). So no
+flag asks for one in them.
 
 ## The walk
 
@@ -300,12 +302,13 @@ The tile pass draws the carriers and boatmen in 0x42 to 0x45 instead ([Carriers]
 
 The time left is the timer less the clock units since the settler's turn, so the animation moves with the game's ticks. The view
 draws the settlers in every wrap copy and rebuilds them after each tick. A settler has a figure where the graphics source draws its
-job. Both sources draw every job the engine ports, the carrier (job 0), the boatman (job 1,
-[Carriers](carriers.md#the-boatman)), and the boat builder (job 17) among them, except the settler without a job (job 21).
-The History Edition source holds a look for each of those jobs. The Open Settlers source draws the boatman from four frames of its
-own and holds a look for each of the others. The engine draws no figure for the settler without a job or for a job it does not port. That is a limit of the port. The program draws
-settlers of every job. A term the source has no image for gives no quad, and the viewer neither warns nor throws. The tests fail
-on a term the figure tables pick a sprite for that the archive has no image for (`HistoryEditionSettlersTests`).
+job. Both sources draw every job the engine ports except the settler without a job (job 21). Those jobs include the
+carrier (job 0), the boatman (job 1, [Carriers](carriers.md#the-boatman)), and the boat builder (job 17). The History
+Edition source holds a look for each of those jobs. The Open Settlers source draws the boatman from four frames of its
+own and holds a look for each of the others. The engine draws no figure for the settler without a job or for a job it
+does not port. That is a limit of the port. The program draws settlers of every job. A term the source has no image for
+gives no quad, and the viewer neither warns nor throws. The tests fail on a term the figure tables pick a sprite for
+that the archive has no image for (`HistoryEditionSettlersTests`).
 
 The draw runs ([The draw path, emulated](#the-draw-path-emulated)) confirm the rules below. They cover the carrier in states 2,
 3, 5, 0xe, 0x10, 0x19, 0x42, 0x44, and 0x45, with and without each good the recordings carry. They cover the woodcutter in states
@@ -374,12 +377,12 @@ skips the sound request of the felling bytes 0x85 and 0x86 (`0x44fe13`).
 For each pass of its windows, in drawing order, the harness records each settler's record: the slot and the sprites blitted. Each
 sprite is an entry, a fill colour (-1 for none), and a position. The view is a stand-in that the harness builds. It is the
 640 by 480 view of `0x4200b6` (38 columns, 28 rows), looking at a node. Its screen origin is chosen so that a position is the
-node's map pixel. `0x42f512` scans 15 pairs of rows of 21 nodes. The first row lies 14 rows north of the camera's node and starts 16
-columns west of it, and each pair starts one column east of the pair above. The second row of a pair lies under the first. `0x43f537`
-keeps a record for the view's 28 rows alone, after it adds the frame's row of `Settler_FrameRows` to the node's row. The graphics
-archive is read from the install. The rule data of its entry 2 is prepared as `0x41e8e0` does. The
-passes before the first window run without the view, so a game's first settlers walk as in the other recordings. From the first
-window on, each settler in view takes a turn every pass.
+node's map pixel. `0x42f512` scans 15 pairs of rows of 21 nodes. The first row lies 14 rows north of the camera's node
+and starts 16 columns west of it. Each pair starts one column east of the pair above. The second row of a pair lies
+under the first. `0x43f537` keeps a record for the view's 28 rows alone, after it adds the frame's row of
+`Settler_FrameRows` to the node's row. The graphics archive is read from the install. The rule data of its entry 2 is
+prepared as `0x41e8e0` does. The passes before the first window run without the view, so a game's first settlers walk as
+in the other recordings. From the first window on, each settler in view takes a turn every pass.
 
 **Recordings** (`src/Import.HistoryEdition.Tests/settler-draws.txt`, from the History Edition's `Siedler1.exe`, SHA-256 in `docs/rules/AGENTS.md`):
 - `carrier`: a hut of the woodcutter with a road to the castle and a log laid on the hut's flag at pass 5 (`goods:`), the carrier walking
@@ -430,23 +433,29 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
 - **No flag found.** The settler draws random offsets: ten tries with the generator's low and high byte masked with 15 and
   less 8, twenty with 31 and 16, twenty with 63 and 32, then without end with 15 and 8. A node with no object and a height
   not 0 is taken where it carries the settler's owner bits (always in the last phase). The offsets become the vector as above.
-- **Arrival (`0x4385ab`, from `0x437ddd`).** The free walk ends at a vector of 0. The jobs 0 to 4, 6, 9, 10, 12, 13, 15 to 19,
-  and 21 take `0x4385ab` at once; the jobs 5, 7, 8, 11, 14, and 20 take it where byte 13 is `0x80` and byte 14 negative (the
-  knights, 22 to 26, where byte 13 is `0x80`). On an own flag with a land road the settler takes state 2 with mode `0xfe`, bytes 12
-  to 15 and the timer 0; anywhere else it takes state `0x19` with mode 0 and timer 0, and searches again.
+- **Arrival (`0x4385ab`, from `0x437ddd`).** The free walk ends at a vector of 0. The jobs 0 to 4, 6, 9, 10, 12, 13, 15
+  to 19, and 21 take `0x4385ab` at once. The jobs 5, 7, 8, 11, 14, and 20 take it where byte 13 is `0x80` and byte 14
+  negative. The knights, 22 to 26, take it where byte 13 is `0x80`. On an own flag with a land road the settler takes
+  state 2 with mode `0xfe`, bytes 12 to 15 and the timer 0. Anywhere else it takes state `0x19` with mode 0 and timer 0,
+  and searches again.
 
 - **The walk to the storage (state 2 with mode `0xfe`, `0x4398ea`).** A byte of 0x80 or more in the mode (the mode `0xff` of a
   worker to its hut is one) enters the building north-west of the flag it walks to; the mode `0xfe` has no target yet (word 12
   is 0), so at the first flag the settler picks its storage (`0x45d09b`): a breadth-first search over the flags, six
   directions from north to east, for the nearest flag whose item has bit 7 in byte `0x42` (the castle's flag does from the
-  start of the game); the storage's flag is the building's word at 6. Without a storehouse the castle is the only storage, so the pick is the
-  castle's flag where a land road leads to it, or where the settler stands on it. With storehouses, the pick is the nearest storage flag, made once at the first flag and kept in word 12 to the end of the walk (the engine's `ToStorage.Target`); a settler whose storage is gone is sent home again by `0x4312ed` (the mode below 0 with that target) and picks again after its search. A pick that fails sends the settler to state
-  `0x19` with mode 1 and timer 0, as does a route search that finds no road on (`0x43a24e`: for the modes `0x80` to
-  `0xfe`). The walk is the walk of a worker to its hut: it steps along the route, at the castle's flag enters the castle
-  (`0x43c7c2`), and takes state 4. Each player has storages of its own: its castle and its storehouses. A settler of a player with no storage, such as
-  a second party's knight sent home, finds no storage flag. Its pick fails, and it keeps searching. It never enters another
-  player's storage. **Emulated** (`home-no-storage-left` of `src/Adapters.Tests/Storage/settler-searches.txt`, the castle taken down before the walk): the pick finds no flag and the settler
-  goes on in the states `0x10`, `0x19`, and 2 to the end of the run. `WalkHomeBehaviorTests` pins the missing fallback and `RemovalTests` the game running on.
+  start of the game); the storage's flag is the building's word at 6. Without a storehouse the castle is the only
+  storage, so the pick is the castle's flag. That holds where a land road leads to it, or where the settler stands on
+  it. With storehouses, the pick is the nearest storage flag. The pick is made once at the first flag and kept in word
+  12 to the end of the walk (the engine's `ToStorage.Target`). A settler whose storage is gone is sent home again by
+  `0x4312ed` (the mode below 0 with that target). It picks again after its search. A pick that fails sends the settler
+  to state `0x19` with mode 1 and timer 0. A route search that finds no road on does the same (`0x43a24e`: for the modes
+  `0x80` to `0xfe`). The walk is the walk of a worker to its hut: it steps along the route, at the castle's flag enters
+  the castle (`0x43c7c2`), and takes state 4. Each player has storages of its own: its castle and its storehouses. A
+  settler of a player with no storage, such as a second party's knight sent home, finds no storage flag. Its pick fails,
+  and it keeps searching. It never enters another player's storage. **Emulated** (`home-no-storage-left` of
+  `src/Adapters.Tests/Storage/settler-searches.txt`, the castle taken down before the walk): the pick finds no flag and
+  the settler goes on in the states `0x10`, `0x19`, and 2 to the end of the run. `WalkHomeBehaviorTests` pins the
+  missing fallback and `RemovalTests` the game running on.
 - **Passing (`0x43a6c1`).** A step east, south-east, or south onto a node that a walking settler (state 2 or 3) holds, and
   that settler is blocked on the node of this one (its byte 14 is the opposite direction less 6), swaps the two: each takes
   the node of the other, the stepping settler the shape `4 + 9 * (direction + 6) + rise` and the byte 14 `(direction + 3) mod
@@ -478,8 +487,9 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
 A boatman whose water road goes takes state `0x1a` in place of state `0x19` ([The boatman](carriers.md#a-road-that-goes)).
 **Not ported:** the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, and the chain of
 blocked settlers. **Confirmed** by the `walk-home`, `dismissed`, and `dismissed-with-log` recordings: the
-state `0x19` is drawn (the frame `0x52` picks the sequence) and the state `0x1c` is not. **Inferred:** the second and third rings of the random search and its last phase without end (no run
-reaches them: the scenarios find a node in the first ring), the ring masks of those phases are read from the code only.
+state `0x19` is drawn (the frame `0x52` picks the sequence) and the state `0x1c` is not. **Inferred:** the second and
+third rings of the random search and its last phase without end. No run reaches them: the scenarios find a node in the
+first ring. The ring masks of those phases are read from the code only.
 
 ## Open leads
 
@@ -495,8 +505,8 @@ reaches them: the scenarios find a node in the first ring), the ring masks of th
 
 `Game.Buildings` (a `BuildingTable` of `Building`s, each with a `BuildingType`) and `Game.Settlers` (a `SettlerTable` of
 `Settler`s) hold the items (`src/Domain/Buildings/Building.cs`, `src/Domain/Settlers/Settler.cs`). A `Settler` is one object for its whole life. It has an
-identity and body (node, player, timer, stamp, frame). It has a `Job` that can change: a settler without a job becomes a
-carrier or a boatman when a road takes it, and stays the same settler with the same thing ID. It has one `Activity`
+identity and body (node, player, timer, stamp, frame). It has a `Job` that can change. A settler without a job becomes a
+carrier or a boatman when a road takes it. It stays the same settler with the same thing ID. It has one `Activity`
 record that holds only that activity's data (`src/Domain/Settlers/Activity.cs`).
 
 Each activity type keeps the code of the original's state it stands for (`Activity.Code`). `src/Domain/Settlers/Activity.cs` lists the

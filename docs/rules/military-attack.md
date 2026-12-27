@@ -105,11 +105,12 @@ engine's slot 11 at pass 11), and the alternation is observed, not explained: th
 differ by a few passes, which `AttackEmulatorTests` accounts for. **Not emulated:** the knight turned back by a
 settler of another player on the flag, and the walk of several knights.
 
-State 0x41 (`0x43de75`) is the step from the building's door onto its flag, south-east of it, as state 7 is: the knight waits the step out in
-state 5 and takes up its next state, 0x35. Where a settler of another player stands on the flag the original turns the knight back inside
-(**not ported**, **not emulated**). In state 0x35 the knight walks the free walk along its vector, the walk of [Woodcutting](woodcutting.md#the-walk) behind
-the check for a knight of another player (the fight, [The fight](military-fight.md)). The vector is applied from the building's flag, so a vector from node to
-node ends the walk on the target's flag.
+State 0x41 (`0x43de75`) is the step from the building's door onto its flag, south-east of it, as state 7 is. The knight
+waits the step out in state 5 and takes up its next state, 0x35. Where a settler of another player stands on the flag
+the original turns the knight back inside (**not ported**, **not emulated**). In state 0x35 the knight walks the free
+walk along its vector. That is the walk of [Woodcutting](woodcutting.md#the-walk) behind the check for a knight of
+another player (the fight, [The fight](military-fight.md)). The vector is applied from the building's flag, so a vector
+from node to node ends the walk on the target's flag.
 
 When the vector is used up the knight takes state 0x34 (`0x43013b`), its bytes holding the used-up walk with the memory 8. The routine that ends
 the walk is the generic free walk's arrival. The decompiled reading of that arrival names another state, and the emulator's run decides: 0x34.

@@ -64,11 +64,11 @@ key, for example these:
 - `TerrainKey`: `terrain/<code>/<upper|lower>`;
 - `RoadKey`: a road strip by direction and height difference;
 - `ObjectKey`: `object/<code>`;
-- `GoodKey`: `good/<stable name>`. The boat that grows beside a boat builder's house is the image of `good/boat`, shown from
-  its bottom by one eighth of its height for each step of its progress;
+- `GoodKey`: `good/<stable name>`. The boat that grows beside a boat builder's house is the image of `good/boat`. It is
+  shown from its bottom by one eighth of its height for each step of its progress.
 - `SettlerKey`: `settler/<job>/<kind>`;
 - `BoatmanWalksKey` to `BoatmanWaitsKey`: the boatman's four frames, `settler/boatman/walks` (on land and handing a good
-  over), `rows` (empty, and on the way ashore), `rows-loaded` (with any good), and `waits`;
+  over), `rows` (empty, and on the way ashore), `rows-loaded` (with any good), and `waits`.
 - `FlameKey`, `MarkerKey`, and `MarkKey`: flames, build markers, and enemy marks.
 
 The engine refuses a manifest that is not valid JSON, holds a key twice, names a missing or undecodable image, has a

@@ -46,7 +46,7 @@ The importer reads these tables:
 | Transport priorities, from the immediates of the player setup | `TransportPriority` | Rank per good | Goods transport |
 | The distribution settings' default words, from the immediates of the four player setup routines | `DistributionDefaults` | `IReadOnlyDictionary<DistributionSetting, ushort>` | Distribution settings |
 | Good classes and the three storage hand-out orders | `ClassOfGood`, `DistributionOrder` | `GoodClass`, `DistributionStep` | Flag pass, storage distribution |
-| Worker requests of the four huts | `WorkerOf` | `WorkerRequest` | Hut work |
+| Worker requests of the producing buildings | `WorkerOf` | `WorkerRequest` | Hut work |
 | Material order and blow steps of the builder | `StoneAt`, `BlowStep` | `bool`, `ushort` per building type | Builder rules |
 | Figure bases, figure offsets, carried figures | `FigureBases`, `FigureOffsets`, `CarriedFigures` | `short[]` | `SettlerFigureTables`, `CarrierLook` |
 | Frame rows | `FrameRows` | `sbyte[]` | `MapViewControl` (draw order) |

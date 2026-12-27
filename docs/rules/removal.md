@@ -44,35 +44,38 @@ that returns to its start flag is taken down the same way: the two walks from th
 - A settler that stands on a node of the road in state 2 or 3 is sent home (`0x46385b`) with no regard to its heading; at the
   first node and at the flag at the end it must have come along the road (its heading, the direction back, is the direction of the
   walk).
-- A settler dismissed this way takes state `0x19`, the search for the nearest flag with a road, with the mode 0. A boatman
-  (job 1) in another state than 2 takes state `0x1a` and keeps his mode ([The boatman](carriers.md#a-road-that-goes)). Before that:
-  in state 2 with the mode `0xff` (a worker or a knight on its way to a building at a flag) the building's mark of a worker on the way
-  goes, and where the mark was clear its request counter (byte 8) goes down; in state 2 with a road direction as its mode (a
-  carrier on its way to a road) the carrier-on-the-way bit of the road's byte at both ends goes; in any other state a good it
-  carries (its mode byte) is counted lost (below).
+- A settler dismissed this way takes state `0x19`, the search for the nearest flag with a land road, with the mode 0. A boatman
+  (job 1) in another state than 2 takes state `0x1a` and keeps his mode ([The boatman](carriers.md#a-road-that-goes)).
+  Before that, the state decides what else goes. In state 2 with the mode `0xff` (a worker or a knight on its way to a
+  building at a flag) the building's mark of a worker on the way goes. Where the mark was clear, its request counter
+  (byte 8) goes down. In state 2 with a road direction as its mode (a carrier on its way to a road) the
+  carrier-on-the-way bit of the road's byte at both ends goes. In any other state a good it carries (its mode byte) is
+  counted lost (below).
 - At the flag at the end the flag's item loses the road's bit in the status byte, the road's byte loses the bit 7 (a carrier on the
   way) and keeps its length class and carrier count (the next road built there overwrites them), settlers on their way to the
   end of this road (state 1, 2, 15, or 5 or 7 on their way to state 2, with the flag as target and the road's direction as mode)
   take the mode `0xfe` and target 0 where the bit 7 had been set, the road's direction byte loses its good and place bits, and
   each good on a place with that direction loses it and gets the flag its turn again.
 
-State `0x44` (`0x43007b`): the carrier takes the node it stands on where the node's settler word is 0, takes the clock as its stamp, the
-timer 0, state `0x19`, and the mode 0. The boatman, job 1, takes state `0x1a` with his mode kept. Else it tries again at its next
-turn.
+State `0x44` (`0x43007b`): the carrier takes the node it stands on where the node's settler word is 0. It takes the
+clock as its stamp, the timer 0, state `0x19`, and the mode 0. The boatman, job 1, takes state `0x1a` with his mode
+kept. Else it tries again at its next turn.
 
 A capture takes down roads by the same walk: `0x430c5b` and `0x430985` call `Road_TakeDown` (`0x462e1d`), so its settlers are
-dismissed as here. **Emulated** with a water road: in the games `capture-carrying` and `capture-waiting` a knight of another
-player captures the guard hut whose flag holds two water roads, and their boatmen take state `0x1a`, come ashore, and walk to the
-castle; the good a boatman carries is counted lost once (`src/Adapters.Tests/Transport/boatman-removals.txt`).
+dismissed as here. **Emulated** with a water road. In the games `capture-carrying` and `capture-waiting` a knight of
+another player captures the guard hut whose flag holds two water roads. Their boatmen take state `0x1a`, come ashore,
+and walk to the castle. The good a boatman carries is counted lost once
+(`src/Adapters.Tests/Transport/boatman-removals.txt`).
 
-**Emulated:** the games `road-with-log` (a carrier that waits next to the flag, at the pass 785 of the chain game; it goes home
-through the states `0x44`, `0x19`, `0x10`, and 2 with the mode `0xfe`) and `road-waiting` match the settlers' 16 bytes, the flag
-items, and the map bytes after the click and after every pass until the carriers reach the castle's flag
-(`src/Adapters.Tests/Buildings/removals.txt`). **Emulated** with a boatman
-(`src/Adapters.Tests/Transport/boatman-removals.txt`): a good carried at the click is counted lost (`click-carrying`, the
-sawmill's fill byte), and a settler in state 2 with a road direction is dismissed (`castle-coming`). **Emulated** with a knight
-on his way to a guard hut: he is dismissed and the hut's byte 8 goes down by one (`knight-road-gone`,
-`src/Adapters.Tests/Buildings/military-removals.txt`). **Not run (inferred):** a worker on his way in state 2 with the mode `0xff`.
+**Emulated:** the games `road-with-log` and `road-waiting` match the settlers' 16 bytes, the flag items, and the map
+bytes. They match after the click and after every pass until the carriers reach the castle's flag. In `road-with-log` a
+carrier waits next to the flag at the pass 785 of the chain game. It goes home through the states `0x44`, `0x19`,
+`0x10`, and 2 with the mode `0xfe` (`src/Adapters.Tests/Buildings/removals.txt`). **Emulated** with a boatman
+(`src/Adapters.Tests/Transport/boatman-removals.txt`): a good carried at the click is counted lost (`click-carrying`,
+the sawmill's fill byte). A settler in state 2 with a road direction is dismissed (`castle-coming`). **Emulated** with a
+knight on his way to a guard hut: he is dismissed and the hut's byte 8 goes down by one (`knight-road-gone`,
+`src/Adapters.Tests/Buildings/military-removals.txt`). **Not run (inferred):** a worker on his way in state 2 with the
+mode `0xff`.
 
 ## Taking a flag down
 
@@ -89,8 +92,8 @@ on his way to a guard hut: he is dismissed and the hut's byte 8 goes down by one
 2. The two far flags' items are joined: each far flag's direction byte for the road keeps its good bits and takes the other far
    flag's direction in bits 3 to 5, each is marked as the road's other end, and the carrier-on-the-road bits of the two ends
    are cleared. The new road's length is the sum of the two, its class (`0x4454e7`) goes into the road bytes of both ends. The join writes
-neither the road bits nor the land bits (`+3`, `+4`) of the far flags: each keeps the kind it had for its road, so taking
-down a flag between two water roads leaves a water road (read in `0x462153`, not run;
+neither the road bits nor the land bits (`+3`, `+4`) of the far flags. Each keeps the kind it had for its road, so
+taking down a flag between two water roads leaves a water road (read in `0x462153`, not run;
 [Roads](roads.md#water-roads)).
 3. With settlers on the old roads the status bit of the road is set at both ends, and the road byte's low nibble takes their
    number, up to the number its class holds (the table at `0x462acd`, read from the program at run time). Past that, the

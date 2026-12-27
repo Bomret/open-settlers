@@ -107,7 +107,7 @@ public static class EventType
     /// <summary>A settler sent home searches for the nearest flag with a land road.</summary>
     public const string SearchedHome = "searched-home";
 
-    /// <summary>A settler on its way home ends its free walk; on a flag with a land road it starts the walk to the
+    /// <summary>A settler on its way home ends its free walk. On a flag with a land road it starts the walk to the
     /// storage.</summary>
     public const string ArrivedHome = "arrived-home";
 

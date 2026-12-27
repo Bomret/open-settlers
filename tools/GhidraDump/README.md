@@ -205,8 +205,9 @@ The verbs that build their world through `startWorld` (`capture`, `supply`, `gol
 `recruit`, `review`, `needs`, `distribute`, `warn`) take `stores`. An `@X,Y` entry of `stores` only `capture` applies, and `slots`, `dummy`, and `castle` only the
 world verbs. A command whose verb drops a setting it carries ends with an error and prints no recording, as does a setting without `=`
 and a `SWITCHES` field that is not three hexadecimal parts. A flag entry `X,Y,PLAYER` with a player other than 0 needs a node that
-player owns, as the flag button of player 0 puts the flag there. A command whose verb builds no game (`rng`, `parse`) or builds its world through
-`searchWorld` (`search`, `actions`, `choose`, `update`, `place`), `entry`, or `cycle` takes no `stores`, `slots`, `dummy`, or `castle` setting and ends with an error where one is given.
+player owns, as the flag button of player 0 puts the flag there. Some verbs take no `stores`, `slots`, `dummy`, or `castle` setting
+and end with an error where one is given. These are the verbs that build no game (`rng`, `parse`), the verbs `entry` and
+`cycle`, and the verbs that build their world through `searchWorld` (`search`, `actions`, `choose`, `update`, `place`).
 
 - `castle=STOCK/WAITING` sets the storage of player 0's castle after its placement. `STOCK` and `WAITING` take the forms of a `stores`
   entry below, and either may be empty. The value holds the two fields and the `/` between them: any other count ends in an error. `STOCK` entry 8 is the boats (good 9), so `castle=8=1/` holds one boat. `castle=/1=1` holds one
@@ -237,10 +238,10 @@ player owns, as the flag button of player 0 puts the flag there. A command whose
 The lines of the removal family (`remove`, `construct`, `mine`, and the like) list the storage items of the slots 1 to 7 as `st1=` to `st7=` (the 120 bytes
 of the item) where they changed, beside `st=` for the castle's item at slot 0, so the stock of a storehouse that the setting stood is recorded.
 
-The setting `tr=X0,Y0,X1,Y1,VALUE;...` writes the terrain byte VALUE (the lower triangle in the low nibble, decimal) to every node of the rectangle
-after the castle and before the flags and the roads, so that a scenario draws a lake and water roads. It applies to the verbs that build their
+The setting `tr=X0,Y0,X1,Y1,VALUE;...` writes the terrain byte VALUE (the lower triangle in the low nibble, decimal) to every node of the rectangle.
+It writes after the castle and before the flags and the roads, so that a scenario draws a lake and water roads. It applies to the verbs that build their
 world with `startWorld`, such as `home`, `worker`, `airoad`, and `remove`. The setting `boatmen=coming` (the verbs `home`, `worker`, and `remove`)
-marks both ends of every water road of ROADS as expecting its carrier, so that no flag asks for a boatman. A waiting boatman that the
+marks both ends of every water road of ROADS as expecting its carrier. Then no flag asks for a boatman. A waiting boatman that the
 setting `castle=` enters takes no place in the castle's list of waiting boatmen, so a scenario records him from a storehouse.
 
 The setting `down=PASS@X,Y;...` (the verbs `home` and `supply`) takes the building at the node X,Y down with `Building_Remove` (`0x4617fd`) before the pass PASS, after the settler was sent home where PASS is its `AT`.
@@ -272,7 +273,7 @@ The generated map of the size value 1 and the seed `1234,5678,9ABC` holds a lake
 scenario writes no terrain, lake mark, water mark, or height. The flags 19,26 and 19,1 lie on two shores. The land road `16,26,0501`
 runs from the castle's flag to 19,26, and the water road `19,26,321212223` crosses the lake to 19,1. The verbs `carrier`, `goods`, and
 `remove` draw it like any road, with the original's click step and commit. A water road gets its boatman from a waiting boatman
-in a storage, or from a settler without a job and a boat in one storage (the setting `castle` or `stores`). In the verb `remove` the castle's flag is slot 1, 19,26 slot 2, and 19,1 slot 3. This
+in a storage. Else a settler without a job and a boat in one storage make one (the setting `castle` or `stores`). In the verb `remove` the castle's flag is slot 1, 19,26 slot 2, and 19,1 slot 3. This
 command records the road, the boatman, and his trip with a log laid on the far flag:
 
 ```sh
@@ -281,15 +282,15 @@ python3 -I tools/GhidraDump/emulate.py --game "$SIEDLER_DIR" \
 ```
 
 To capture a building of this game, the click `q@x,y,L` of the verb `remove` takes the knights out of the building north-west of the flag
-x,y and stands a knight of player 1 of the level L (0 to 4) on that flag, as an attacker of the verb `capture` stands. The verb `capture`
-takes no roads, so a capture that meets a water road and its boatman is recorded this way
+x,y. It stands a knight of player 1 of the level L (0 to 4) on that flag, as an attacker of the verb `capture` stands. The
+verb `capture` takes no roads. So a capture that meets a water road and its boatman is recorded this way
 (`src/Adapters.Tests/Transport/boatman-removals.txt`, `capture-carrying` and `capture-waiting`).
 
 ### The boat builder
 
 A boat builder (type 3) that a command stands as a finished building holds its flag pointer at `+0xe`, so its handler ranks the flag's
-request for planks. In this command the planks are laid on the castle's flag one after the other, and the worker's two boats go from the
-boat builder's flag to the castle:
+request for planks. In this command the planks are laid on the castle's flag one after the other.
+The worker's two boats go from the boat builder's flag to the castle:
 
 ```sh
 python3 -I tools/GhidraDump/emulate.py --game "$SIEDLER_DIR" \
@@ -369,8 +370,8 @@ blits for them. That is each settler's sprite entries, fill colour, and position
 path reads settlers of that player (the verbs' game has none but player 0); `src/Import.HistoryEdition.Tests/settler-draws-players.txt`
 holds such runs. `site@X,Y` takes no player.
 
-`waiting@CX,CY` (and `waiting@CX,CY/PLAYER`) also draws what the tile pass appends for the nodes a carrier or boatman waits off:
-`0x44d77e` for each marked node of a row, then `0x44fff3` after the row's settlers. Each pass line gives the flag byte of each
+`waiting@CX,CY` (and `waiting@CX,CY/PLAYER`) also draws what the tile pass appends for the nodes a carrier or boatman waits off.
+That is `0x44d77e` for each marked node of a row, then `0x44fff3` after the row's settlers. Each pass line gives the flag byte of each
 such node as `w<slot>=` (`src/Import.HistoryEdition.Tests/boatman-draws.txt`). The plain form runs no tile pass, so it draws
 no waiting settler.
 

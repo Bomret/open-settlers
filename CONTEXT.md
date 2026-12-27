@@ -488,7 +488,7 @@ _Avoid_: sailor, ferryman, water carrier
 
 **Job**
 What a settler is employed as, such as carrier, woodcutter, or builder, with the number the original gives it.
-A settler keeps its identity when its job changes: a settler without a job takes up the carrier's job when it
+A settler keeps its identity when its job changes. A settler without a job takes up the carrier's job when it
 takes a land road, and the boatman's job when it takes a water road. A number the engine does not port yet is an
 unported job.
 _Avoid_: role, profession, class

@@ -6,10 +6,10 @@ namespace OpenSettlers.Application.Settlers;
 
 // The walk home of a settler whose work was taken away, as the teardown of a building sends it (0x461b77 sets state 0x1c,
 // docs/rules/settlers.md, "Walking home"). It starts with the claim of the node it stands on (state 0x1c). Then comes the search for the nearest
-// flag of its player that a land road leaves (state 0x19). Then come the free walk to it (state 0x10, the woodcutter behaviour's) and the
+// flag of its player that a land road leaves (state 0x19). Then come the free walk to it (state 0x10, HutWork's) and the
 // arrival (0x4385ab), which starts the walk along the land roads to a storage (state 2 with the mode 0xfe). Last comes the entry into a
 // storage (EnterStorage). A boatman on the water takes state 0x1a in place of state 0x19, the same search with its own fallback, and
-// rows (state 0x1b, the walk behaviour's) until he is on land.
+// rows (state 0x1b, HutWork's) until he is on land.
 
 /// <summary>
 /// The behaviour of the settlers on the walk home: the activities <see cref="ClaimsHomeNode"/>, <see cref="SearchesHome"/>, and

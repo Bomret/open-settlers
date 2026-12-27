@@ -39,7 +39,7 @@ A click is a press and release of the left mouse button, or a tap on a touchpad,
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
-The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, Weaponsmith, and Boat builder buttons, the button of each building type the content set adds, and the Remove, Geologist, and Attack buttons are on/off buttons. At most one is on: pressing one turns the others
+The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. These are on/off buttons: Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, Weaponsmith, Boat builder, the button of each building type the content set adds, Remove, Geologist, and Attack. At most one is on: pressing one turns the others
 off. The Remove and Geologist buttons share a row, and the Attack button shares the next with the Knights count. The Build help, Work areas, and Settings buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
@@ -105,6 +105,8 @@ does not return to the stock. His next water road takes no boat.
 
 #### From a new game to a water road
 
+The steps work on the History Edition set and on the basic set.
+
 1. Start the game view. Enter the seed `1554513368166385` in the seed field and press Enter. Keep the size `1: 32 x 32`.
    A lake lies at the left edge of the view. The view wraps, so its other part shows at the right edge.
 2. With no button on, place the castle on the meadow north of that lake, with its flag six rows above the north shore. In
@@ -112,8 +114,8 @@ does not return to the stock. His next water road takes no boat.
    the castle is near the middle.
 3. Press Boat builder and click the fourth node left of the castle. Press Road, click the castle's flag, then the four
    nodes to its left, up to the boat builder's flag.
-4. Press Settings, scroll the list down to `boat-builder-planks`, and press its "+" button twice. Press Settings again to
-   close the list.
+4. On the History Edition set, press Settings and scroll the list down to `boat-builder-planks`. Press its "+" button
+   twice, then press Settings again to close the list. On the basic set, skip this step.
 5. Press Flag. Put a flag on the north shore, six rows down and left of the castle's flag. Put a second flag on the shore,
    three nodes to the right of the first.
 6. Press Road. Click the castle's flag, then each node on the way down and left, up to the first shore flag.
@@ -154,8 +156,9 @@ A finished mine, smelter, toolmaker, or weaponsmith asks your storages for its w
 A finished storehouse asks your storages for a carrier, who becomes its keeper ([Storehouse](rules/storehouse.md#the-keeper)).
 A finished boat builder asks your storages for a boat builder, else makes one of a settler without a job with a hammer
 ([The boat builder](rules/boat-builder.md)).
-It then asks for planks and makes one boat of each, which travels to your storages. At the start of a game its planks rank
-too low for a storage to send one: raise `boat-builder-planks` in the Settings list by two steps.
+It then asks for planks and makes one boat of each, which travels to your storages. On the History Edition set, the
+planks of a new game rank too low for a storage to send one. Raise `boat-builder-planks` in the Settings list by two steps.
+On the basic set, a storage sends them at once.
 A miner eats the food the mine is sent and digs its deposit ([Mining](rules/mining.md)). The smelter workers make iron or gold from coal and ore
 ([Smelting](rules/smelting.md)). The toolmaker makes a tool from a plank and iron ([Toolmaking](rules/toolmaking.md)). The weaponsmith makes swords and shields from coal and iron
 ([Weaponsmithing](rules/weaponsmithing.md)).

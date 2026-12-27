@@ -55,8 +55,8 @@ public static class CommandKind
     public const int RemoveBuilding = 6;
 
     /// <summary>
-    /// Take down the road that passes the node (<c>0x462d88</c> with <c>0x462e1d</c>): the road's carrier walks home,
-    /// or its boatman rows ashore first, and the goods that were to go along it lose their direction. Refused for a
+    /// Take down the road that passes the node (<c>0x462d88</c> with <c>0x462e1d</c>). The road's carrier walks home,
+    /// or its boatman rows ashore first. The goods that were to go along the road lose their direction. Refused for a
     /// node that is no node of a road, a flag, or a node the player does not own.
     /// </summary>
     public const int RemoveRoad = 7;
@@ -76,8 +76,8 @@ public static class CommandKind
     /// <summary>
     /// Send a geologist to the flag on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>) (<c>0x447d21</c> into the request at
     /// <c>0x42bdab</c>, <c>docs/rules/geologist.md</c>). Refused, with no change, where the node holds no flag of the
-    /// player's, no land road reaches the flag, and no waiting geologist and no jobless settler with the tool can fill
-    /// the request.
+    /// player's and where no land road reaches the flag. Also refused where no waiting geologist and no jobless settler
+    /// with the tool can fill the request.
     /// </summary>
     public const int SendGeologist = 9;
 

@@ -8,7 +8,7 @@
 # The digest mixes in the player of each flag that is not player 0's (GameDigest) and player 0's settler cap, the whole settler table, since player 0 is the only player in the game and a second party shares neither the table nor its land (SettlerSupplies.UpdateCaps, docs/rules/new-settlers.md).
 # Values are those of the basic set's data (stand-ins, content/basic/rules/buildings.jsonc), no value of the original.
 # The morale reads 0x1000 throughout: the layout's map holds no gold of its own, so the routine writes the value it writes where the game holds none
-# (docs/rules/military-gold.md, "The morale step"), and only the capture of a castle changes the +0x15e adjustment.
+# (docs/rules/military-gold.md, "The morale step"). Only the capture of a castle changes the +0x15e adjustment.
 # The territory is not observable in the play language (no field names a node's owner); the shots "sent" and "captured" show the border posts that the
 # capture moves, and the owner of the captured hut is the checked consequence.
 # The strong attackers setting sends the castle's strongest knight, a level 1 knight (the one that leaves is named knight-level-1), against the enemy's level 0
@@ -23,8 +23,8 @@
 # reach the flags and the buildings, with the turns and the generator's draws that follow them.
 # Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
 # stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
-# Re-pinned when the basic set's boat builder and boatman became ported jobs: the digest mixes a 0 for each unported job's empty waiting list, and
-# a ported job with no original code is mixed only while a settler waits as it, so their two 0s are gone, with nobody waiting
+# Re-pinned when the basic set's boat builder and boatman became ported jobs. The digest mixes a 0 for each unported job's empty waiting list.
+# A ported job with no original code is mixed only while a settler waits as it. So their two 0s are gone, with nobody waiting
 # (docs/agents/verification.md, "Pinned digests after a change").
 wait 0.3
 name own 12 14 guard-hut

@@ -18,7 +18,7 @@ public readonly record struct SettlerFields
     /// <summary>Byte 15: the state after a step's wait, a walk's memory, or a count.</summary>
     public required int Next { get; init; }
 
-    /// <summary>The word at 8; for the carrier or boatman that waits next to a flag its low byte holds the
+    /// <summary>The word at 8. For the carrier or boatman that waits next to a flag, its low byte holds the
     /// approach.</summary>
     public required ushort Stamp { get; init; }
 }
@@ -62,7 +62,7 @@ public static class SettlerEncoder
         if (settler.Activity is WaitsOffRoad { Approach: var approach })
         {
             // The carrier or boatman that waits next to a flag keeps the heading it stopped with in the low byte of its
-            // stamp, from the state 0x42 to the states 0x43 to 0x45 its road's going leads it to.
+            // stamp. It keeps it from the state 0x42 to the states 0x43 to 0x45, which the going of its road leads it to.
             stamp = (ushort)((stamp & 0xff00) | (byte)approach.Value);
         }
 

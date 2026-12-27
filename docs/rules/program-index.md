@@ -397,7 +397,8 @@ Sites:
 - `0x43f742`: jumps by job through the table of 8-byte jumps at `0x43f744` to the job's figure routine (in `0x43f537`).
 - `0x43f551`: the entry of `0x43f537` that builds the record of another settler (the opponent), taken from a knight's figure handler in a blow state; `0x4408ed` is where that record is finished (in `Settler_BuildRecord`).
 - `0x43f904`: loads the carried-goods table at `0x43f4b7`; `0x43f92a`: the jump out at the end (in `Carrier_FigureWord`).
-- `0x43f952` and `0x43fa7c`: add the word on land and in the empty boat; `0x43f9f0`: loads the table at `0x43f4f7` (in `Boatman_FigureWord`).
+- `0x43f952` and `0x43fa7c`: add the word on land and in the empty boat. `0x43f9f0`: loads the table at `0x43f4f7` (in
+  `Boatman_FigureWord`).
 
 ### Simulation
 

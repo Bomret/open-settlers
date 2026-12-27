@@ -62,9 +62,9 @@ The routine writes the nine tool weights (`-0x80` to `-0x70`) and the 14 request
 occupation of the front line (the high nibble of the byte `-1`), and the census's stock words. The words are not multiples of a slider step, so
 the engine sends each as an exact word (`Command.Word` of `SetSetting`). The rule is in `ComputerDistribution`.
 
-The boat builder's planks word `+0x14a` (`0x473e43` to `0x473ebc`) is `(8 - boats) * 0x800` with fewer than eight boats in stock and 0 from
-eight, and 0 also where the toolmaker's request is at `0xc000` or above. Goal 3 of the build task writes the same word
-([Computer build task](computer-build.md)), and the later turn's word stays.
+The boat builder's planks word `+0x14a` (`0x473e43` to `0x473ebc`) is `(8 - boats) * 0x800` with fewer than eight boats
+in stock and 0 from eight. It is 0 also where the toolmaker's request is at `0xc000` or above. Goal 3 of the build task
+writes the same word ([Computer build task](computer-build.md)), and the later turn's word stays.
 
 ## Stand-ins
 

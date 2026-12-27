@@ -16,8 +16,8 @@ public static class WalkingActivity
             _ => null,
         };
 
-    /// <summary>The good a carrier or boatman carries on its road or hands over; null for one with none and for any
-    /// other activity.</summary>
+    /// <summary>The good a carrier or boatman carries on its road or hands over. It is null for one with none and for
+    /// any other activity.</summary>
     public static Load? LoadOf(Activity activity) =>
         activity switch
         {

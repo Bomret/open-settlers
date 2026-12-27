@@ -46,8 +46,7 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
 - The flag's colour bits in the object byte (`0x44db26`): open lead, inferred. The engine draws entry 1378 always.
 - `0x442002`, `0x44b6ce`, the click step `0x443f62` to `0x44477f` of `0x440c24`, the commit `0x444e68`, and the road
   strips `0x428008`, `0x428105`, and `0x4281cc`: known. Drawing a road, what it writes, and how it is drawn:
-  [Roads](../rules/roads.md). Open leads there: view `+1` bit 3 (a click on a road node places a flag), state `+0x37e`
-  bit 6 (the cursor update walks the road under a node), and a flag put on a road node (does the road split?). The
+  [Roads](../rules/roads.md). Open lead there: state `+0x37e` bit 6 (the cursor update walks the road under a node). The
   items' bytes at `+5` and the lengths at `+6` are written by the commit; no slice reads them yet.
 - `0x4615cf`, `0x462d88`, `0x4617fd`, `0x462153`, `0x462e1d` with `0x463204`, `0x46385b`, `0x463a40`, `0x463ef9`, `0x4312ed`,
   `0x462c8d`, and `0x42cf9d`: known and ported for a flag, a road, and the woodcutter's hut, and the engine matches the emulator
@@ -128,8 +127,8 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
   the column wrap, are **inferred** from the decompile. Lead: an emulator verb that sets a map byte before `flagput`, then a case
   for each (`FlagPlacementTests` pins both).
 - Test gaps that need harness capability the repository lacks (open leads, each with the exact reason):
-  the equal-length route tie-break (`Game.Route`) needs an emulator scenario with two equal-hop routes to a hut flag, and on the
-  `1234,5678,9ABC` map every second road found crosses the hut's node or a road node, so a map or verb that lays the roads is
+  the equal-length route tie-break (`RoadNetwork.Route`) needs an emulator scenario with two equal-hop routes to a hut flag. On the
+  `1234,5678,9ABC` map every second road found crosses the hut's node or a road node. So a map or verb that lays the roads is
   needed. The carrier request with no job-0 or job-21 settler is tested by emptying the castle's table of waiting
   settlers through an internal seam.
 - The phase count of a game with one player and no computer opponent (33, inferred from `0x42055e`).

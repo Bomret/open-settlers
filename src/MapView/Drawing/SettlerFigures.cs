@@ -11,13 +11,14 @@ namespace OpenSettlers.MapView.Drawing;
 /// more, plus the step's offsets (<c>0x43f537</c>). The record joins the row of the settler plus the byte of its frame's row
 /// (<c>0x43f402</c>), and the rows are drawn from the top; the records of one row come in the order of the nodes, row by row
 /// and from the west. A settler is drawn as three terms: its figure, then its overlay, then its second figure (a source
-/// that has no second figure for a job draws nothing for the third). A carrier or a boatman that waits off its node is drawn by the tile
-/// pass (<c>0x44d77e</c>), after the settlers of its row, at its node lifted by 4 times its height.
-/// <b>Confirmed</b> by the draw runs of <c>settler-draws.txt</c> (in the History Edition source's test project) for the carrier (with each good), the
-/// woodcutter, and the fisher (the settler of job 11), and by those of <c>boatman-draws.txt</c> for the boatman (with
-/// each good). A carrier or boatman that waits next to a flag (state 0x42), a carrier or boatman told to go home (0x44,
-/// 0x45), a settler that claims its node (0x1c), and a settler at work (0x12, 0x1f) have no record. <b>Inferred:</b>
-/// every state the recordings hold no settler of.
+/// that has no second figure for a job draws nothing for the third). A carrier or a boatman that waits off its node is
+/// drawn by the tile pass (<c>0x44d77e</c>). It comes after the settlers of its row, at its node lifted by 4 times its
+/// height.
+/// <b>Confirmed</b> by the draw runs of <c>settler-draws.txt</c> (in the History Edition source's test project) for the
+/// carrier (with each good), the woodcutter, and the fisher (the settler of job 11). The draw runs of
+/// <c>boatman-draws.txt</c> confirm the boatman (with each good). A carrier or boatman that waits next to a flag (state
+/// 0x42) has no record, and one told to go home (0x44, 0x45) has none. A settler that claims its node (0x1c) and a
+/// settler at work (0x12, 0x1f) also have no record. <b>Inferred:</b> every state the recordings hold no settler of.
 /// </summary>
 /// <param name="steps">The dx and dy of every step of every walk frame.</param>
 /// <param name="figures">The figure tables: for each frame what the record builder adds to the row of the settler's record (<c>0x43f402</c>); none for a frame past the rows.</param>

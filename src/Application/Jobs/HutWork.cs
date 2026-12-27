@@ -89,9 +89,9 @@ public sealed class HutWork(
     }
 
     /// <summary>
-    /// Registers the behaviour of the shared activities: the door, the entry into a hut, the step onto the flag, the free walk, and the step
-    /// out with a good and its put (those of a worker who makes a good inside his building and of a storage's keeper),
-    /// and the boatman's row to the shore.
+    /// Registers the behaviour of the shared activities: the door, the entry into a hut, the step onto the flag, and the
+    /// free walk. It also registers the step out with a good and its put (those of a worker who makes a good inside his
+    /// building and of a storage's keeper), and the boatman's row to the shore.
     /// </summary>
     public void Register(ActivityRegistry registry)
     {

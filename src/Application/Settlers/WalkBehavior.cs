@@ -118,7 +118,7 @@ public sealed class WalkBehavior(
 
                 if (errand is ToStorage && target < 0)
                 {
-                    // No storage chosen yet (0x45d09b); none a land road leads to sends the settler to look for a flag
+                    // No storage chosen yet (0x45d09b). Where a land road leads to none, the settler looks for a flag
                     // again, from the far end of the search.
                     movement.Become(settler, new SearchesHome { FarEndFirst = true });
                     settler.Timer = 0;
@@ -364,10 +364,11 @@ public sealed class WalkBehavior(
     static string NameOf(JobRules rules) =>
         System.Text.RegularExpressions.Regex.Replace(rules.JobType.Name, "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant();
 
-    // The refusal for a node with no building that stands a worker. It names the jobs whose modules let their settler stand in the hut:
-    // "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, boat
-    // builder's, or baker's building stands on the node" for ten, "a's or b's" for two, "a's" for one, and no job for
-    // none. The names are in descending ordinal order, so three names read woodcutter, stonecutter, forester.
+    // The refusal for a node with no building that stands a worker. It names the jobs whose modules let their settler
+    // stand in the hut. For all of them it reads "no finished woodcutter's, stonecutter's, pig farmer's, miller's,
+    // forester's, fisher's, farmer's, butcher's, boat builder's, or baker's building stands on the node". It reads "a's
+    // or b's" for two and "a's" for one. It names no job for none. The names are in descending ordinal order, so three
+    // names read woodcutter, stonecutter, forester.
     internal static string NoHutRefusal(IEnumerable<JobRules> modules)
     {
         var names = modules

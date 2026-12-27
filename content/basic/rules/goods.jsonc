@@ -10,8 +10,9 @@
   //   resource1 whether a lost good counts against the total of resource 1: "counts" or "none". Only gold-ore and gold
   //             count: the set's own rule, chosen so that a lost good lowers the total as it did before the key existed.
   //   priority  the transport priority, a rank from 1 up that no other good shares; a carrier takes the good of the
-  //             highest rank first. The order: building materials (plank, stone, log), then food, then grain, flour, and
-  //             pigs for the chain, then tools, then metals and ore, and last boats and weapons, which wait in storage.
+  //             highest rank first. The order starts with building materials (plank, stone, log), then food. Grain,
+  //             flour, and pigs for the chain follow, then tools, then metals and ore. Boats and weapons are last, and
+  //             they wait in storage.
   //   request   "storage" for a good that goes to storage at once, or { "class": 0 to 7, "word": "first" | "second" }
   //             for a good a flag asks for: the class names what is asked, the word is the request word that holds it.
   "goods": {

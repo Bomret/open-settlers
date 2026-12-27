@@ -220,8 +220,8 @@ So no search reaches either one.
 `Road_RequestCarrier` (`0x42b455`), and `Road_RequestBoatman` (`0x42b4bc`). It asks for a carrier, a boatman, a worker,
 a storehouse's keeper, a knight, a geologist, or a settler without a job. It takes a settler from a storage that refuses
 settlers or empties them out, as from any other storage. **Emulated** (`settler-searches.txt`): each of the scenarios
-`*-refusing-storehouse*` and `*-emptying-storehouse*` presses a settlers button on the nearest storage of one request,
-and the request takes that storage's settler. A request passes by a storehouse whose flag is unmarked
+`*-refusing-storehouse*` and `*-emptying-storehouse*` presses a settlers button on the nearest storage of one request.
+The request then takes that storage's settler. A request passes by a storehouse whose flag is unmarked
 (`worker-storehouse-without-keeper`) or that is taken down (`geologist-storehouse-taken-down`).
 
 **A good with no request** takes `Flag_StorageSearch` (`0x45d3ea`), which the goods turn calls:
@@ -265,9 +265,9 @@ site](construction-materials.md#the-castles-hand-out)):
 ## The switches
 
 **Status:** confirmed (`0x447956` to `0x447ba6`, `0x429784`, `0x438eeb`, `0x42ede2`, `0x45d10f`). **Emulated**
-(`src/Adapters.Tests/Storage/storage-switches.txt`) for the six handlers and the two empty-outs. Also emulated (`settler-searches.txt`,
-`storage-searches.txt`) for a request that meets a pressed storage and for a press while a settler or a good is on its way to
-the storage.
+(`src/Adapters.Tests/Storage/storage-switches.txt`) for the six handlers and the two empty-outs. Also emulated
+(`settler-searches.txt`, `storage-searches.txt`) are two cases: a request that meets a pressed storage, and a press
+while a settler or a good is on its way to the storage.
 
 A storage has two switches, one for goods and one for settlers, each set to accept, refuse, or empty out. The panel of a castle
 and of a storehouse (screen `0x26`) has six buttons. They are the panel actions 195 to 200 of the table at `0x44668c`, and
@@ -311,8 +311,8 @@ What the switches change:
 - **The searches.** A flag with bit 7 of `+0x44` clear is no storage to the search for a good with no request. A flag with bit
   7 of `+0x42` clear is no pick for a settler who looks for a storage to walk to. The settlers' requests read neither bit, so no
   switch hides a storage from them ([The searches](#the-searches)). **Emulated:** the bits the buttons write
-  (`storage-switches.txt`, `panel-buttons`), the good's search and the pick of a settler on his way home past a refusing
-  storehouse, and the requests of a refusing and of an emptying storage.
+  (`storage-switches.txt`, `panel-buttons`), and the requests of a refusing and of an emptying storage. Also emulated
+  are the good's search and the pick of a settler on his way home past a refusing storehouse.
 - **Emptying goods.** The hand-out routine (`0x42965c`) lists a storage for the race only with byte 1 bit 1 clear. For an item
   with the bit set (`0x429784`), the branch to `0x42992b` goes through the good numbers 25 down to 0. It takes a good whose
   stock word is not 0. Of those, it takes the one with the greatest byte in the player's evacuation order. The byte must be
@@ -332,8 +332,8 @@ What the switches change:
 - **Emptying settlers.** A settler in state 1 (`Settler_WaitInStorage`, `0x438eeb`, `0x438f2d` to `0x438f78`) leaves the list
   instead of entering it. That needs bit 3 set and the item's count of leaving settlers (`+0x4a`) below 3. The list head goes
   where it names him, the mode becomes `0xfd`, and the count rises. The state becomes 15 (`0x43dd4a`), which steps out through
-  the door and lowers the count again. The branch runs on into that step in the same turn, so the settler leaves at once where
-  the door is free, and the count does not rise past that turn.
+  the door and lowers the count again. The branch runs on into that step in the same turn, so the settler leaves at once
+  where the door is free. The count then does not rise past that turn.
 - **After the door.** The next state after state 15 is `0x49` for mode `0xfd` (`0x43de51`). State `0x49` (`0x43584a`) draws
   the generator for two bytes, each masked with 15. A value below 8 becomes the value less 15, so each offset is 8 to 15 nodes
   away to either side. The state redraws until the node has no object and a height other than 0. It takes the offsets as its

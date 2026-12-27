@@ -499,9 +499,9 @@ public static class GameFactory
         IReadOnlyList<int> directions
     ) => new RoadPlanner(tables, map, players, player).Check(x, y, directions, flagAtEnd: true) == RoadStatus.Complete;
 
-    // The build task (0x469a7a): its placement sends the player's commands through the game's sink, which exists once the game does, and its road search
-    // sends a flag where the road ends at a new one, then the take-in of roads where the plan asks for it, then the
-    // road.
+    // The build task (0x469a7a): its placement sends the player's commands through the game's sink, which exists once
+    // the game does. Its road search sends a flag where the road ends at a new one. Then it sends the take-in of roads
+    // where the plan asks for it, and then the road.
     static ComputerBuildTask BuildTask(
         PlayerBlocks players,
         Map map,

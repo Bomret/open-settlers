@@ -459,12 +459,13 @@ script alone. Add a layout only where none of them holds the situation.
 - `layouts/four-castles.jsonc` with `play/basic-four-keepers.play` (`--content content/basic`, no install): four players on mirrored ground. Each
   castle's keeper waits at the door with a log while eight goods lie on his flag, and lays it once a carrier has taken one.
 - `layouts/land-roads.jsonc` with `play/land-roads-basic.play` (`--content content/basic`, no install): a water road and a longer land road join two
-  flags. A carrier takes the land road, turns back to the castle once that road is taken down, and the road gets its carrier once it is built again. Then the settlers beside a flag with a water road alone walk on past it to a flag with a land road.
+  flags. A carrier takes the land road and turns back to the castle once that road is taken down. The road gets its carrier once
+  it is built again. Then the settlers beside a flag with a water road alone walk on past it to a flag with a land road.
 - `layouts/boatman.jsonc` with `play/boatman-basic.play` (`--content content/basic`, no install): two water roads. The layout stands a boatman on
   one and the other asks the castle for its own. Each carries a log from its far flag to the castle.
 - `layouts/boatman-removal.jsonc` with `play/boatman-removal.play` (`--content content/basic`, no install): a water road over a lake and one along
-  a strip of water. The remove click and the flag button refuse what the original refuses, a flag on a shore node splits a water road, and the
-  boatman of the road that is taken down rows ashore and walks to the castle.
+  a strip of water. The remove click and the flag button refuse what the original refuses. A flag on a shore node
+  splits a water road. The boatman of the road that is taken down rows ashore and walks to the castle.
 - `play/basic-knight-road-gone.play` on `layouts/military-border.jsonc` with `--content content/basic` and no install: the road of a
   knight on his way to a guard hut is taken down. The hut counts him no longer, and once the road is drawn again it asks for a knight
   and gets one. The run line is in the script's header.
@@ -516,14 +517,14 @@ script alone. Add a layout only where none of them holds the situation.
   `CheckedInLayoutsTests` loads this layout under the basic set only.
 - `play/boat-builder.play` on the game view (seed `1234567812345634`, size 1) and `play/boat-builder-layout.play` on
   `layouts/boat-builder.jsonc`, each with the install or `--content content/basic`: a boat builder placed with its button and refused on a
-  flag's node, its site, its house and waiting worker, and, from the layout, a finished one with its worker, taken down to show it
-  burning. The run lines are in each script's header.
+  flag's node, its site, and its house and waiting worker. From the layout, a finished one with its worker is taken down to
+  show it burning. The run lines are in each script's header.
 - `play/boat-builder-boat.play` on `layouts/boat-builder-boat.jsonc`, with the install or `--content content/basic`: a boat builder makes a
   boat of each of two planks. It shoots the growing boat and the boat on the flag, and checks the castle's stock and panel. The run lines are
   in the script's header.
 - `play/boat-builder-takedown.play` on the same layout, with the install or `--content content/basic`: with no plank left in the castle the
-  flag's rank is 0, a take-down removes a working boat builder's growing boat and lets the worker out, and a castle that empties its goods
-  out lays its boat on its flag. The run lines are in the script's header.
+  flag's rank is 0. A take-down removes a working boat builder's growing boat and lets the worker out. A castle that empties
+  its goods out lays its boat on its flag. The run lines are in the script's header.
 - `play/computer-boat-builder.play` on `layouts/computer-boat-builder.jsonc`, with the install or `--content content/basic`: the computer
   opponent places a boat builder, and a boat reaches its castle. The run lines are in the script's header.
 - `play/computer-water-road.play` on `layouts/computer-water-road.jsonc`, with the install or `--content content/basic`: the computer
@@ -532,7 +533,7 @@ script alone. Add a layout only where none of them holds the situation.
   `layouts/waterways.jsonc`: the whole boat chain through the game view's controls. The computer player's boatman carries
   a log. A person builds a boat builder, raises its planks in the Settings list, and draws a water road with the Road
   button. A boatman carries grain over the lake, and a carrier takes it into the mill. A water road with no road on land
-  stays without a boatman, a flag splits the first water road, and a half is taken down under its boatman, who walks into
+  stays without a boatman. A flag splits the first water road. A half is taken down under its boatman, who walks into
   the castle.
 - `play/mining-site-history.play` on the game view with the install, seed `4455544685788642`: a coal mine site on the mountain, drawn with the original's scaffold object 185.
 - `play/mining-chain-basic.play` on the game view with `--content content/basic`, seed `4455544685788647`, size 1, and no install.

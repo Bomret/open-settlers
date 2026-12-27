@@ -38,9 +38,9 @@ public abstract record Activity
     public virtual bool TakesEveryPassTurn => IsDrawn;
 
     /// <summary>
-    /// Whether this is one of the activities the play script's <c>fast-forward &lt;job&gt; carrying</c> waits for: a
-    /// carrier or boatman on its road with a good in its hands, a settler on its free walk back to its hut with the
-    /// good it took, or the worker of a hut or the keeper of a storage with a good at the door and on the step out of
+    /// Whether this is one of the activities the play script's <c>fast-forward &lt;job&gt; carrying</c> waits for. One is
+    /// a carrier or boatman on its road with a good in its hands. Another is a settler on its free walk back to its hut
+    /// with the good it took. So is a hut's worker or a storage's keeper with a good at the door and on the step out of
     /// it. The activities where a settler hands a good over or puts it down are not among them.
     /// </summary>
     public virtual bool Carries => false;

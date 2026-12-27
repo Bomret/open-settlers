@@ -22,9 +22,9 @@ public sealed class BuildingPlacement(
 )
 {
     /// <summary>The building types of the original that a placement builds, in the order of the game view's build
-    /// panel: the types of the construction milestone, the six food buildings, the three military buildings, the
-    /// storehouse, the four mines, the two smelters, the toolmaker, the weaponsmith, and the boat builder. A content
-    /// set's own types come after them (<see cref="PlaceableOf"/>).</summary>
+    /// panel. They are the types of the construction milestone, the six food buildings, and the three military
+    /// buildings. Then come the storehouse, the four mines, the two smelters, the toolmaker, the weaponsmith, and the
+    /// boat builder. A content set's own types come after them (<see cref="PlaceableOf"/>).</summary>
     public static IReadOnlyList<BuildingType> Types { get; } =
     [
         BuildingType.Woodcutter,
