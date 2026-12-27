@@ -1771,6 +1771,23 @@ public sealed class OpenSettlersSourceTests
     }
 
     [TestMethod]
+    public void ABoatBuilderWorkingDrawsTheCutsFrame()
+    {
+        using var folder = new ContentFolder();
+        folder.Png("walks.png", "2x2:1");
+        folder.Png("carries.png", "2x2:2");
+        folder.Png("cuts.png", "2x2:3");
+        folder.Entries["settler/boat-builder/walks"] = ContentFolder.Entry("walks.png", "0, 0");
+        folder.Entries["settler/boat-builder/carries"] = ContentFolder.Entry("carries.png", "0, 0");
+        folder.Entries["settler/boat-builder/cuts"] = ContentFolder.Entry("cuts.png", "0, 0");
+        var source = folder.Load();
+
+        var working = source.Draw(Settler(new BoatBuilder(), new MakesBoats { Stroke = 1 }))!.Image!;
+
+        ((int)working.Rgba[0]).Should().Be(3);
+    }
+
+    [TestMethod]
     public void AWeaponsmithMakingWeaponsDrawsTheCutsFrame()
     {
         using var folder = new ContentFolder();
