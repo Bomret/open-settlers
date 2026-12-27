@@ -2694,6 +2694,34 @@
       -21
     ]
   },
+  "settler/boatman/walks": {
+    "image": "settler/boatman-walks.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/boatman/rows": {
+    "image": "settler/boatman-rows.png",
+    "anchor": [
+      -10,
+      -21
+    ]
+  },
+  "settler/boatman/rows-loaded": {
+    "image": "settler/boatman-rows-loaded.png",
+    "anchor": [
+      -10,
+      -21
+    ]
+  },
+  "settler/boatman/waits": {
+    "image": "settler/boatman-waits.png",
+    "anchor": [
+      -10,
+      -21
+    ]
+  },
   "settler/knight/fights": {
     "image": "settler/knight-fights.png",
     "anchor": [
