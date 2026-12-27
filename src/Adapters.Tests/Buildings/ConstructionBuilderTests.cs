@@ -227,7 +227,10 @@ public sealed class ConstructionBuilderTests
                         var slotAndRest = Convert.FromHexString(engine[24..32]);
                         (BinaryPrimitives.ReadUInt32LittleEndian(slotAndRest) + 1)
                             .Should()
-                            .Be((address - FlagTable) / FlagItemSize, because: $"{when}: the flag the settler {slot} waits at");
+                            .Be(
+                                (address - FlagTable) / FlagItemSize,
+                                because: $"{when}: the flag the settler {slot} waits at"
+                            );
                         expected = value[..24] + engine[24..32];
                     }
 
