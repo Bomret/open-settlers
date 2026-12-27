@@ -11,6 +11,8 @@ layout and usage.
 
 - Domain terms: `CONTEXT.md`.
 - Decisions: `docs/adr/`. Invariants: `docs/invariants.md`.
+- Target architecture: `docs/architecture.md`. It holds the modules, their dependencies, the seams, and where the code
+  differs from the target.
 - Milestone plan: `docs/roadmap.md`; per-milestone scopes: `docs/milestones/`.
 - Rules recovered from the game's program: `docs/rules/` (start at `docs/rules/AGENTS.md`). Where
   routines and data lie in the program: `docs/rules/program-index.md`.
