@@ -55,9 +55,9 @@ public sealed class CommandHandlerTests
     }
 
     [TestMethod]
-    public void TheCommandKindsAreTwelveAndDistinct()
+    public void TheCommandKindsAreThirteenAndDistinct()
     {
-        CommandKind.All.Distinct().Count().Should().Be(12);
+        CommandKind.All.Distinct().Count().Should().Be(13);
     }
 
     // The handler's answer, read through the game's public operations: the command is queued for the game's tick and applied, and

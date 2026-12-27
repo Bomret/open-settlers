@@ -290,43 +290,6 @@ public sealed class ComputerRoadsTests
     }
 
     [TestMethod]
-    public void InTheFreeSiteModeASiteIsListedButNoRoadToItIsHandedOver()
-    {
-        // The original's commit leaves the road's +4 bits alone in this mode and calls 0x4655d4 for a site in node state 7, which the road
-        // command does not do, so no plan reaches the caller (docs/rules/computer-roads.md, "The commit").
-        var map = OwnedMap();
-        for (var dy = -6; dy <= 6; dy++)
-        {
-            for (var dx = -6; dx <= 6; dx++)
-            {
-                map.At(Start + dx, Start + dy).Upper = new Terrain { Code = 0 };
-                map.At(Start + dx, Start + dy).Lower = new Terrain { Code = 0 };
-            }
-        }
-
-        map.At(Start + 3, Start).Upper = Terrain.Lowland;
-        map.At(Start + 3, Start).Lower = Terrain.Lowland;
-        var roads = RoadsOn(map);
-        var settings = new RoadSearchSettings { FreeSites = true, Mode = -1 };
-        var sent = new List<RoadPlan>();
-
-        roads.Candidates(0, Start, Start, settings).Should().Contain(candidate => candidate.IsSite);
-        roads.Run(
-            0,
-            Start,
-            Start,
-            settings,
-            plan =>
-            {
-                sent.Add(plan);
-                return true;
-            }
-        );
-
-        sent.Should().BeEmpty();
-    }
-
-    [TestMethod]
     public void AFarmAddsTheCostsOfTheTablesShapeAroundItAndAForestersHutAddsItsOwn()
     {
         var plain = ScoreOfTheFlagTwoEastWith(map => RoadsOn(map));

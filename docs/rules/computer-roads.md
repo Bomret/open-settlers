@@ -1,10 +1,10 @@
 # Computer roads
 
 This note records how the computer player finds and builds a road: the road search, its judgment of a node, its commit,
-and the flag search that starts it. Addresses and routine names are in the
+the follow-up of a placed flag, and the flag search that starts a road. Addresses and routine names are in the
 [Program index](program-index.md#simulation). The executor that calls the searches is in
 [Computer player](computer-player.md). The person's road rule is in [Roads](roads.md). Evidence: the program index rows
-of `0x46e00b`, `0x470032`, `0x46f7cb`, `0x46a599`, `0x46fe00`, and `0x46fe6d`, and the emulator verb `airoad`
+of `0x46e00b`, `0x470032`, `0x46f7cb`, `0x4655d4`, `0x465d55`, `0x46a599`, `0x46fe00`, and `0x46fe6d`, and the emulator verb `airoad`
 (`tools/GhidraDump/README.md`), whose recording `src/Adapters.Tests/Computer/computer-roads.txt` the tests of `ComputerRoads` replay.
 
 ## The road search
@@ -26,7 +26,7 @@ A node that another player owns is left out. Then, in this order:
 - **A flag** is a target of the first kind (up to 16 of them) when the player's word `+0x1a4` is 0 or more. Where the word is
   below 0, a flag the flag search stamped in the word `+0x1a6` is left out. With `+0x1a4` other than -1 a stamped flag whose
   byte 2 is not 0 (a flag more than three roads from the start) stays a target.
-- **With bit 4 of player byte 3 set** (the free-site mode), a node with a road or an object is left out. A node whose own
+- **With bit 4 of player byte 3 set** (the water road mode), a node with a road or an object is left out. A node whose own
   terrain and the terrain around it are water costs 2. For another node 3 or more rings from the start, the evaluator
   `BuildSite_Evaluate` judges it: with node state 7 or 4, site 1, and bit 1 of player byte 3 clear (below), the node is a
   target of the second kind. The original's last water test reads the wrong byte and always passes. The engine does as the
@@ -77,23 +77,42 @@ the word `+0x1a8` where it was 0. Above 0: the word counts down, and at 0 the th
 `Road_Commit` (`0x444e68`) does for the person's road ([Roads](roads.md)). The emulator recordings show the same map bytes and
 flag item bytes as the engine's `BuildRoad` command gives for the same path (`+3`, `+4`, the far-end direction byte at
 `+0x3c + direction`, the length class, and the far flag pointer), for every built road in the recording, so the engine sends the
-path as the `BuildRoad` command and adds nothing to it (ADR 0024) for every road built with bit 4 of player byte 3 clear,
-site ends included (the recordings `-sites`, `-huts`).
+path as the `BuildRoad` command and adds nothing to it (ADR 0024), site ends included (the recordings `-sites`, `-huts`).
 
-**The free-site mode (bit 4 set).** Confirmed for the missing `+4` writes, inferred for `0x4655d4`. The commit differs in two
-writes that the road command does not make:
+**The water road mode (bit 4 set).** The search of this mode runs over water nodes and ends on a shore node, so its
+road is a water road. The commit differs in two writes:
 
-- It leaves the `+4` bytes of both flag items alone (the writes of the commit's tail test the bit). The recording `-bit4`
-  shows a built road whose changed flag item bytes hold `+3` and none at `+4`. The person's rule sets `+4` for a land road, so
-  a land road the engine built for this mode would differ.
+- It leaves the `+4` bytes of both flag items alone (the writes of the commit's tail test the bit), which is what makes the road a
+  water road ([Water roads](settlers.md#water-roads)). The `BuildRoad` command gives a path whose triangles are water the same
+  bytes (the recordings `computer-roads-water-shore` and `-water-take-in`).
 - For a second-kind target whose last node the evaluator gives state 7 (site other than 0, bit 1 clear), it puts the flag and
-  then calls `0x4655d4`. That routine reads the player's node, looks at the six nodes around it for the road bit and owner of
-  a neighbor, runs `0x465d55` for each hit, takes down roads through `Road_TakeDown`, and calls `0x45086a`. It is not
-  recovered further (**inferred**), and nothing in the person's rules matches it.
+  then runs [the follow-up of a placed flag](#the-follow-up-of-a-placed-flag).
 
-So the engine refuses every road of the mode: `ComputerRoads` lists the mode's targets (the recording `-bit4` pins the list,
-sites 3 or more rings away included) and `Run` hands none of them to the caller. A slice that needs the mode ports the two
-writes first, with an emulator recording of the state-7 commit.
+## The follow-up of a placed flag
+
+**Status:** confirmed: the recordings `src/Adapters.Tests/Transport/takein-roads.txt` (the emulator verb `remove`, click `a`) and
+`computer-roads-water-take-in` show it.
+
+The routine `0x4655d4` leads each road that passes around a new flag through the flag, so that the flag splits it. It reads the
+flag's node in the words `+0xfc` and `+0xfe` and does nothing where the node holds no flag. For each direction `d`, 0 to 5 in order,
+with `e` the next one:
+
+- The flag must have no road in `d` and none in `e`.
+- A road must run between the neighbor in `d` and the neighbor in `e`, and the neighbor in `d` must have the owner of the flag's
+  node.
+
+Each such pair goes to `0x465d55`: the road leaves the edge between the two neighbors and goes through the flag's node, over the
+edges in `d` and `e`. A carrier waiting on either neighbor takes the next turn, a settler walking along the replaced edge takes
+the direction of the new one, and the road is split at the flag as `Road_SplitAtFlag` (`0x4662e2`) splits a road under a new flag
+([Roads](roads.md#a-flag-on-a-road)). The road keeps its kind.
+
+Where at least one pair was found, the routine then takes down (`Road_TakeDown`) each road of the flag that leads back to the flag
+itself, and repaints (`0x45086a`). The routine's sign tells its caller whether a pair was found.
+
+The callers are the commit, for a site end of the water road mode, and the placement of the build task, after the flag of a flag goal
+of the water road mode (`0x46db32`), a geologist (`0x46dd78`), and a building (`0x46df62`). The engine runs it for the first two as the
+player's command `TakeInRoads` (`Removal.TakeInPassingRoads`, ADR 0024). The geologist's and the building's calls stay a
+**stand-in** ([Computer build task](computer-build.md)).
 
 ## The flag search
 
@@ -124,4 +143,6 @@ has no named target. It scores every flag and every site in reach from the start
 that wants a road to a named node would have to filter the list, and no routine of the program does. Porting the original's
 shape outranks the planned name, so the callers of this slice use `Run` and `ConnectFlag`.
 
-Where the engine departs from the program: the free-site mode builds no road (above), and the basic set's avoidance shapes are its own.
+Where the engine departs from the program: the game's road rules judge the path before the flag at its far end goes out, and a
+refused road places neither (**stand-in**). The mode's water test can admit a node the road rules refuse, so the original builds some
+roads the engine does not. The basic set's avoidance shapes are its own.

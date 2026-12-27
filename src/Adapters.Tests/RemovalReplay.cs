@@ -507,7 +507,7 @@ static class RemovalReplay
                         game.TakeCastleDown(0).Should().BeTrue(because: $"{name}: the castle stands");
                     }
 
-                    if (click.Kind is not ('d' or 'h' or 'g' or 'x'))
+                    if (click.Kind is not ('a' or 'd' or 'h' or 'g' or 'x'))
                     {
                         game.RemovalCommandAt(node[0], node[1])
                             .Should()

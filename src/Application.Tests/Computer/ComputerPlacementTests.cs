@@ -12,7 +12,7 @@ namespace OpenSettlers.Tests.Computer;
 // the world of the verb update with a goal word, player block words, and goal lists, the calls into the game recorded and skipped. A recorded call is a
 // command of the engine's placement: Building_Place (b) a PlaceBuilding, Flag_Place (f) a PlaceFlag, the geologist's request (g) a SendGeologist,
 // Flag_TakeDown (d) a RemoveFlag, and Building_Remove (k) a RemoveBuilding; the road search (r) and the follow-up 0x4655d4 (a) are the placement's two
-// callbacks. The placement must make the same calls at the same nodes with the same words of the player block and leave the same goal lists.
+// callbacks, and the follow-up of the water road mode's flag is a TakeInRoads command. The placement must make the same calls at the same nodes with the same words of the player block and leave the same goal lists.
 [TestClass]
 public sealed class ComputerPlacementTests
 {
@@ -100,7 +100,7 @@ public sealed class ComputerPlacementTests
         OpponentFields Fields,
         GoalLists Goals,
         List<Command> Sent
-    ) Replay(string name, Func<Command, bool>? accept = null, bool freeSiteRoads = true, ContentCatalog? catalog = null)
+    ) Replay(string name, Func<Command, bool>? accept = null, ContentCatalog? catalog = null)
     {
         var scenario = EmulatorFixture.Load(Recording).Single(candidate => candidate.Name == name);
         var arguments = scenario.Command.Split(':');
@@ -220,11 +220,13 @@ public sealed class ComputerPlacementTests
                     CommandKind.PlaceFlag => ("f", command.X, command.Y),
                     CommandKind.SendGeologist => ("g", command.X, command.Y),
                     CommandKind.RemoveFlag => ("d", command.X, command.Y),
+                    CommandKind.TakeInRoads => ("a", command.X, command.Y),
                     _ => ("k", (command.X + 1) & (map.Size.Width - 1), (command.Y + 1) & (map.Size.Height - 1)),
                 };
                 calls.Add(Snapshot(call, x, y));
 
-                return accept?.Invoke(command) ?? true;
+                // The recording gives the follow-up a result of its own.
+                return command.Kind == CommandKind.TakeInRoads ? Outcome() == 'o' : accept?.Invoke(command) ?? true;
             },
             (_, x, y, settings) =>
             {
@@ -235,7 +237,6 @@ public sealed class ComputerPlacementTests
             RingSearchesTests.Fixture
         )
         {
-            FreeSiteRoads = freeSiteRoads,
             AfterFlagHit = (_, x, y) =>
             {
                 calls.Add(Snapshot("a", x, y));

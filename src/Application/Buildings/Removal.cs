@@ -1410,13 +1410,141 @@ public sealed class Removal(
     /// </summary>
     public void SplitRoad(int index, int slot, Cause cause)
     {
-        if (RoadThrough(index) is not { } road)
+        if (RoadThrough(index) is { } road)
+        {
+            Split(road, index, slot, SplitBits(index), cause);
+        }
+    }
+
+    /// <summary>
+    /// The roads that pass around the flag in the slot are led through it (<c>0x4655d4</c>, which the computer player runs after a flag it placed,
+    /// <c>docs/rules/computer-roads.md</c>, "The follow-up of a placed flag"): for each direction and the next one in which the flag has no road,
+    /// a road that runs between those two neighbors of the player goes by the flag instead (<c>0x465d55</c>) and is split there as
+    /// <see cref="SplitRoad"/> splits it. A road that leads from the flag back to it afterwards is taken down. Returns false, and changes nothing,
+    /// where no road passes around the flag.
+    /// </summary>
+    /// <param name="index">The flag's node.</param>
+    /// <param name="slot">The flag's slot.</param>
+    /// <param name="cause">The cause of the command.</param>
+    public bool TakeInPassingRoads(int index, int slot, Cause cause)
+    {
+        var taken = false;
+        for (var direction = 0; direction < Direction.Count; direction++)
+        {
+            var next = (direction + 1) % Direction.Count;
+            var around = Map.At(index).Roads;
+            if (around.Has(direction) || around.Has(next))
+            {
+                continue;
+            }
+
+            // The two neighbors lie one step apart, two directions on from the one that leads to the first.
+            var first = NodeAfter(index, direction);
+            var second = NodeAfter(index, next);
+            var along = (direction + 2) % Direction.Count;
+            if (
+                !Map.At(first).Roads.Has(along)
+                || Map.At(first).Owner != Map.At(index).Owner
+                || Bend(index, first, second, direction) is not { } bent
+            )
+            {
+                continue;
+            }
+
+            Turn(first, along, (direction + 3) % Direction.Count);
+            Turn(second, (direction + 5) % Direction.Count, (direction + 4) % Direction.Count);
+            Map.At(index).Roads = around.With(direction).With(next);
+            Split(bent, index, slot, (direction, next), cause);
+            taken = true;
+        }
+
+        if (taken)
+        {
+            _raze = cause;
+            for (var direction = Direction.Count - 1; direction >= 0; direction--)
+            {
+                if (roads.RoadAt(slot, direction) is { } loop && loop.FromSlot == loop.ToSlot)
+                {
+                    TakeRoadDownAt(NodeAfter(index, direction));
+                }
+            }
+
+            _raze = null;
+        }
+
+        return taken;
+    }
+
+    // The road with the step between the two neighbors of the flag node replaced by the two steps through the flag, in the network in place of
+    // the old one; null where no road takes that step.
+    Road? Bend(int flagNode, int first, int second, int direction)
+    {
+        foreach (var road in roads.Roads)
+        {
+            var node = Map.Index(flags[road.FromSlot].X, flags[road.FromSlot].Y);
+            for (var step = 0; step < road.Directions.Count; step++)
+            {
+                var from = node;
+                node = NodeAfter(node, road.Directions[step]);
+                int[]? through =
+                    from == first && node == second
+                        ? [(direction + 3) % Direction.Count, (direction + 1) % Direction.Count]
+                    : from == second && node == first ? [(direction + 4) % Direction.Count, direction]
+                    : null;
+                if (through is null)
+                {
+                    continue;
+                }
+
+                var bent = road with
+                {
+                    Directions =
+                    [
+                        .. road.Directions.Take(step),
+                        .. through.Select(value => new Direction { Value = value }),
+                        .. road.Directions.Skip(step + 1),
+                    ],
+                };
+                carriers.ForgetCause(road);
+                roads.Remove(road);
+                roads.Add(bent);
+
+                return bent;
+            }
+        }
+
+        return null;
+    }
+
+    // The road bit of the node moves to another direction, and a settler on the node that came from the old one now came from the new one
+    // (0x465d55, the settler states 2 and 3).
+    void Turn(int node, int from, int to)
+    {
+        Map.At(node).Roads = Map.At(node).Roads.Without(from).With(to);
+        if (movement.Occupant(node) is not { } slot)
         {
             return;
         }
 
-        var (first, second) = SplitBits(index);
+        var settler = settlers[slot];
+        if (WalkingActivity.HeadingOf(settler.Activity) is not { } heading || heading.Direction != from)
+        {
+            return;
+        }
 
+        var turned = Heading.Facing(new Direction { Value = to });
+        turned = heading.IsRetried ? turned.Retried : turned;
+        settler.Activity = settler.Activity switch
+        {
+            Walks walks => walks with { Heading = turned },
+            WalksRoad walks => walks with { Heading = turned },
+            var other => other,
+        };
+    }
+
+    void Split(Road road, int index, int slot, (int First, int Second) directions, Cause cause)
+    {
+        var (first, second) = directions;
         _raze = cause;
         var a = Gather(index, first);
         var b = Gather(index, second);
