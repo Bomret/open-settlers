@@ -7,7 +7,7 @@ The build task of a computer player is the entry `0x469a7a`, slots 2, 6, 10, 11,
 vectors, `needs` verb of `tools/GhidraDump/EmulateMapStart.java`), the can-build check against `computer-canbuild.txt` (100 vectors), the entry against
 `computer-entry.txt` (160 vectors, `entry` verb), and the placement against `computer-placement.txt` (112 runs, `place` verb) with the calls into the
 game recorded and skipped. The follow-up of a placed flag, `0x4655d4` ([Computer roads](computer-roads.md#the-follow-up-of-a-placed-flag)), runs
-for the flag goal of the water road mode alone (**stand-ins**, below).
+for the two flags of the water road mode, the flag goal's and the commit's site end (**stand-ins**, below).
 
 ## The needs
 
