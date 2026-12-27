@@ -193,7 +193,9 @@ public sealed class NameTableTests
             )
             .Select(entry => entry.Code);
 
-        core.ToList().Should().BeEquivalentTo(new[] { 1, 2, 3, 4, 5, 6, 7, 0xf, 0x10, 0x19, 0x1c, 0x42, 0x4a });
+        core.ToList()
+            .Should()
+            .BeEquivalentTo(new[] { 1, 2, 3, 4, 5, 6, 7, 0xf, 0x10, 0x19, 0x1a, 0x1b, 0x1c, 0x42, 0x4a });
     }
 
     [TestMethod]
