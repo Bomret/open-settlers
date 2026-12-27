@@ -1,9 +1,9 @@
 # A game with waterways on layouts/waterways.jsonc, played through the game view's controls (docs/rules/boat-builder.md and docs/rules/carriers.md,
 # "The boatman"). The computer player lays a water road of its own first, and its boatman carries a log. Then a person builds a boat builder with its
-# button, raises its planks in the Settings list, and draws a water road with the Road button: the castle's two boats of the boat builder give one
-# to a boatman, who carries grain over the lake to the mill. A second water road with no road on land at either end gets no boatman, although a
-# boat waits. A flag on a shore node splits the first water road, and the half that has a land road asks for the second boat. The other half is
-# then taken down under its boatman, who rows to the shore and walks into the castle. The digest of two runs is checked with --repro:
+# button, raises its planks in the Settings list, and draws a water road with the Road button. The boat builder makes two boats, and one goes to a
+# boatman, who carries grain over the lake to the mill. A second water road with no road on land at either end gets no boatman, although a boat
+# waits. A flag on a shore node splits the first water road. The first boatman stays with one half, and the other half asks for the second boat.
+# The half at the castle's shore is then taken down under its boatman, who rows to the shore and walks into the castle. The digest of two runs is checked with --repro:
 #   sh tools/play-run.sh waterways --layout layouts/waterways.jsonc --content "$SIEDLER_DIR" --fps 10 --repro
 # play/waterways-basic.play is the same play on the basic set.
 wait 0.3
@@ -75,11 +75,20 @@ name rower 6 5 boatman
 expect rower.player = 0
 expect rower.carrying = grain
 list carried
+# The carrier of the road from the far shore to the mill's flag. Only grain that crossed the lake goes over that road toward the mill.
+name hauler 4 8 carrier
 shot carried 7 7 5 2
 fast-forward until ticks >= 8300 max 60000
 wait 0.3
 name far 5 7 flag
 expect far.goods = grain
+fast-forward until ticks >= 8400 max 60000
+wait 0.3
+expect hauler.carrying = grain
+# He takes the grain into the mill: his first handover into a building.
+fast-forward until ticks >= 8510 max 60000
+wait 0.3
+expect-event hauler handover
 # The game ticks no more after a fast-forward until the next shot: without this one the clicks below would change nothing.
 shot far 5 7 2 4
 
@@ -101,11 +110,11 @@ fast-forward until ticks >= 11500 max 60000
 wait 0.3
 expect stock:boat = 1
 expect-count boatman = 2
-expect stock:flour >= 10
+expect stock:flour >= 16
 list unserved
 shot unserved 8 7 6 2
 
-# A flag on a shore node splits the water road. The half with a road on land gets a boatman of its own for the second boat.
+# A flag on a shore node splits the water road. The half without the first boatman gets one of its own for the second boat.
 button Flag
 click-tile 8 6
 button Flag
@@ -119,7 +128,7 @@ wait 0.3
 list split
 shot split 7 7 5 2
 
-# The half from the castle's shore goes. Its boatman looks for the shore, rows there, and walks into the castle, and no boat returns to the stock.
+# The half at the castle's shore goes. Its boatman looks for the shore, rows there, and walks into the castle, and no boat returns to the stock.
 name ashore 7 8 boatman
 button Remove
 click-tile 7 8
