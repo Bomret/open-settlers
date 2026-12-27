@@ -89,7 +89,7 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
                             X = x,
                             Y = y,
                             Part = part,
-                            Job = settler.Job,
+                            Job = DrawnAs(settler.Job),
                             Activity = settler.Activity,
                             Heading = WalkingActivity.HeadingOf(settler.Activity),
                             Frame = settler.Frame,
@@ -117,6 +117,9 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
         ];
     }
 
+    // A stand-in until the boat is drawn: the boatman takes the carrier's figure.
+    static Job DrawnAs(Job job) => job is Boatman ? new Carrier() : job;
+
     // The records the tile pass makes for the nodes marked by a waiting carrier (0x44d77e). The position is the node lifted by
     // 4 times its height (no lift of 2, unlike 0x43f537); the source picks the figure by the node and the clock, and moves it
     // by the offsets of the node's road directions.
@@ -128,7 +131,7 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
     {
         foreach (var settler in settlers)
         {
-            if (settler.Job is not Carrier || settler.Activity is not WaitsOffRoad)
+            if (DrawnAs(settler.Job) is not Carrier || settler.Activity is not WaitsOffRoad)
             {
                 continue;
             }
@@ -155,7 +158,7 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
                         X = x,
                         Y = y,
                         Part = part,
-                        Job = settler.Job,
+                        Job = DrawnAs(settler.Job),
                         Activity = settler.Activity,
                         Heading = null,
                         Frame = settler.Frame,
