@@ -131,7 +131,8 @@ public static class ConstructionTables
     public static readonly Good WeaponsmithTool = TestCatalog.GoodOf(24);
     public static readonly Good WeaponsmithSecondTool = TestCatalog.GoodOf(25);
 
-    // The sizes of the types: the sawmill (0x11), the butcher's shop (0xd), the pig farm, and the storehouse (0xa) are large, the others small.
+    // The sizes of the types: the sawmill (0x11), the butcher's shop (0xd), the pig farm, and the storehouse (0xa) are
+    // large. The mines are mines, the other mining types are large, and the rest are small.
     public static byte[] Sizes()
     {
         var sizes = Enumerable.Repeat((byte)1, TestCatalog.BuildingSlots).ToArray();
@@ -162,8 +163,8 @@ public static class ConstructionTables
     // The made-up planks the forester's site needs.
     public const int ForesterPlanks = 2;
 
-    // The made-up needs, a planks byte and a stones byte for each type: the forester two planks, the boat builder three, and no stone, every other type
-    // none.
+    // The made-up needs, a planks byte and a stones byte for each type. The forester needs two planks and the boat
+    // builder three. A mining type needs two planks, and a large one also one stone. No other type needs any.
     public static byte[] Needs()
     {
         var needs = new byte[2 * TestCatalog.BuildingSlots];
@@ -192,8 +193,8 @@ public static class ConstructionTables
     // The made-up sawmiller's tool: the good 20.
     public static readonly Good SawTool = TestCatalog.GoodOf(20);
 
-    // The made-up workers: the woodcutter's hut asks for the woodcutter's job with no tool, the forester's for job 8 with a tool, the
-    // sawmill for the sawmiller's job with a tool, the mill for the miller's job with no tool.
+    // The made-up workers of the buildings. The woodcutter, miller, baker, butcher, pig farmer, and smelter workers
+    // need no tool. The others need their made-up tools.
     public static WorkerRequest?[] Workers()
     {
         var workers = new WorkerRequest?[TestCatalog.BuildingSlots];

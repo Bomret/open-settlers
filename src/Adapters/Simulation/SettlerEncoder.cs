@@ -6,7 +6,7 @@ public readonly record struct SettlerFields
     /// <summary>Byte 10, the state.</summary>
     public required int State { get; init; }
 
-    /// <summary>Byte 11, what the settler walks to, or the good a carrier carries.</summary>
+    /// <summary>Byte 11, what the settler walks to, or the good a carrier or boatman carries.</summary>
     public required int Mode { get; init; }
 
     /// <summary>The word at 12: the flag the settler walks to, a good's destination, the door's time, or a vector.</summary>
@@ -18,7 +18,8 @@ public readonly record struct SettlerFields
     /// <summary>Byte 15: the state after a step's wait, a walk's memory, or a count.</summary>
     public required int Next { get; init; }
 
-    /// <summary>The word at 8; for the carrier that waits next to a flag its low byte holds the approach.</summary>
+    /// <summary>The word at 8; for the carrier or boatman that waits next to a flag its low byte holds the
+    /// approach.</summary>
     public required ushort Stamp { get; init; }
 }
 
@@ -60,8 +61,8 @@ public static class SettlerEncoder
         var stamp = settler.Stamp;
         if (settler.Activity is WaitsOffRoad { Approach: var approach })
         {
-            // The carrier that waits next to a flag keeps the heading it stopped with in the low byte of its stamp, from
-            // the state 0x42 to the states 0x43 to 0x45 its road's going leads it to.
+            // The carrier or boatman that waits next to a flag keeps the heading it stopped with in the low byte of its
+            // stamp, from the state 0x42 to the states 0x43 to 0x45 its road's going leads it to.
             stamp = (ushort)((stamp & 0xff00) | (byte)approach.Value);
         }
 

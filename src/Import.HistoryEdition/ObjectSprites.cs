@@ -111,7 +111,8 @@ static class ObjectSprites
 
     /// <summary>
     /// The sprite entries of the building types' sites and finished buildings, besides the castle's: the scaffolds, the finished buildings of
-    /// the huts, the sawmill, the food types, the military types, the four mines, the two smelters, the toolmaker, and the weaponsmith, and the two site bases.
+    /// the huts, the sawmill, the food types, the military types, the storehouse, the four mines, the two smelters, the
+    /// toolmaker, the weaponsmith, the boat builder, and the two site bases.
     /// </summary>
     public static IEnumerable<int> BuildingEntries { get; } =
     [

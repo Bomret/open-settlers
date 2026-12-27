@@ -104,10 +104,11 @@ public static class EventType
     /// <summary>A settler sent home takes the node it stands on.</summary>
     public const string ClaimedHome = "claimed-home";
 
-    /// <summary>A settler sent home searches for the nearest flag with a road.</summary>
+    /// <summary>A settler sent home searches for the nearest flag with a land road.</summary>
     public const string SearchedHome = "searched-home";
 
-    /// <summary>A settler on its way home ends its free walk; on a flag with a road it starts the walk to the storage.</summary>
+    /// <summary>A settler on its way home ends its free walk; on a flag with a land road it starts the walk to the
+    /// storage.</summary>
     public const string ArrivedHome = "arrived-home";
 
     /// <summary>A settler on its way home enters the storage.</summary>
@@ -294,7 +295,7 @@ public static class EventType
     /// <summary>The worker of a building taken down walks home (removal).</summary>
     public const string SendWorkerHome = "send-worker-home";
 
-    /// <summary>A carrier marked to go reaches a flag and walks to a storage (carriers, 0x43aea4).</summary>
+    /// <summary>A carrier or boatman marked to go reaches a flag and walks to a storage (carriers, 0x43aea4).</summary>
     public const string CarrierGoesHome = "carrier-goes-home";
 
     /// <summary>What waits for a building taken down is released (removal).</summary>
@@ -309,7 +310,8 @@ public static class EventType
     /// <summary>A flag's slot is freed: the event that ends the flag (removal).</summary>
     public const string FreeFlagSlot = "free-flag-slot";
 
-    /// <summary>A road asks the storages for a carrier: the settler sent, and the status and road bytes of the road's flags.</summary>
+    /// <summary>A road asks the storages for a carrier or a boatman: the settler sent, and the status and road bytes of
+    /// the road's flags.</summary>
     public const string CarrierRequested = "carrier-requested";
 
     /// <summary>A flag's turn changes the status bits of its roads.</summary>
@@ -318,7 +320,7 @@ public static class EventType
     /// <summary>The retry scan clears a flag's bit for a request that found no carrier.</summary>
     public const string ClearFlagRetryBits = "clear-flag-retry-bits";
 
-    /// <summary>A carrier takes the road it was sent to.</summary>
+    /// <summary>A carrier or boatman takes the road it was sent to.</summary>
     public const string EnterRoad = "enter-road";
 
     /// <summary>A carrier on its road waits out a step at a node.</summary>

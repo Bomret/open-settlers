@@ -421,13 +421,15 @@ static class ProgramTablesImporter
     public const int BuilderRequestAddress = 0x42d5fc;
 
     /// <summary>
-    /// The same instructions in the handlers of the 18 types that ask for a worker: the woodcutter's (<c>0x42d945</c>), the stonecutter's
-    /// (<c>0x42d987</c>), the forester's (<c>0x42d9c9</c>), the sawmill's (<c>0x42da0b</c>), the fisher's (<c>0x42e0b8</c>), the farm's
-    /// (<c>0x42e25e</c>), the butcher's (<c>0x42e1b3</c>), the pig farm's (<c>0x42e0fa</c>), the mill's (<c>0x42e2a0</c>), the baker's
-    /// (<c>0x42e37e</c>), the four mines', the two smelters', the toolmaker's, and the weaponsmith's, the entries below. The first ten ask 13 bytes
-    /// into the handler, except the mill's, whose handler first reads the building's bytes (<c>0x42e2a0</c> to <c>0x42e2c5</c>) and asks at
-    /// <c>0x42e2d2</c>; the other eight ask further in (<c>docs/rules/mining-buildings.md</c>). A tool word is 0 for no tool: the second is 0 in
-    /// every handler but the toolmaker's and the weaponsmith's.
+    /// The same instructions in the handlers of the types that ask for a worker: the woodcutter's (<c>0x42d945</c>),
+    /// the stonecutter's (<c>0x42d987</c>), the forester's (<c>0x42d9c9</c>), the sawmill's (<c>0x42da0b</c>), the
+    /// fisher's (<c>0x42e0b8</c>), the farm's (<c>0x42e25e</c>), the butcher's (<c>0x42e1b3</c>), the pig farm's
+    /// (<c>0x42e0fa</c>), the mill's (<c>0x42e2a0</c>), the baker's (<c>0x42e37e</c>), the four mines', the two
+    /// smelters', the toolmaker's, the weaponsmith's, and the boat builder's (<c>0x42e429</c>), the entries below. The
+    /// first ten ask 13 bytes into the handler, except the mill's, whose handler first reads the building's bytes
+    /// (<c>0x42e2a0</c> to <c>0x42e2c5</c>) and asks at <c>0x42e2d2</c>; the others ask further in
+    /// (<c>docs/rules/mining-buildings.md</c>). A tool word is 0 for no tool: the second is 0 in every handler but the
+    /// toolmaker's and the weaponsmith's.
     /// </summary>
     public static readonly (BuildingType Type, int Address)[] WorkerRequestAddresses =
     [

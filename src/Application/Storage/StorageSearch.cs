@@ -5,10 +5,12 @@ using System.Linq;
 namespace OpenSettlers.Application.Storage;
 
 /// <summary>
-/// The search of the settlers' requests over the flags of a player's roads (<c>Building_RequestWorker</c> <c>0x42be63</c>, <c>Road_RequestCarrier</c>
-/// <c>0x42b455</c>, <c>Storage_Pick</c> <c>0x45d09b</c>; <c>docs/rules/storehouse.md</c>, "The searches"): a breadth first search from one flag or two,
-/// generation by generation, the directions of a flag from north (5) to east (0), that examines the flags of storages as it takes them off its
-/// queue. It tests no player: the land roads reach the flags of the player alone.
+/// The search of the settlers' requests over the flags of a player's land roads (<c>Building_RequestWorker</c>
+/// <c>0x42be63</c>, <c>Road_RequestCarrier</c> <c>0x42b455</c>, <c>Road_RequestBoatman</c> <c>0x42b4bc</c>,
+/// <c>Storage_Pick</c> <c>0x45d09b</c>; <c>docs/rules/storehouse.md</c>, "The searches"): a breadth first search from
+/// one flag or two, generation by generation, the directions of a flag from north (5) to east (0), that examines the
+/// flags of storages as it takes them off its queue. It tests no player: the land roads reach the flags of the player
+/// alone.
 /// </summary>
 /// <param name="flags">The flag table.</param>
 /// <param name="roads">The roads between the flags.</param>

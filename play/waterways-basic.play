@@ -16,7 +16,7 @@ expect theirs.player = 1
 expect theirs.carrying = log
 shot opponent 18 8 5 2
 
-# The boat builder and its road, then its planks' rank in the Settings list: the start rank is below what a storage serves.
+# The boat builder and its road, then a higher rank for its planks in the Settings list.
 button Boat builder
 click-tile 12 8
 button Boat builder

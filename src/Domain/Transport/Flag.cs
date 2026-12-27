@@ -70,8 +70,8 @@ public sealed class Flag(int x, int y, int player = 0)
     public bool IsFree => X < 0;
 
     /// <summary>
-    /// Whether a request of this flag for a carrier found none; the retry scan clears it, and while it is set the flag asks
-    /// for no further carrier.
+    /// Whether a request of this flag for a carrier or boatman found none; the retry scan clears it, and while it is
+    /// set the flag asks for no further carrier.
     /// </summary>
     public bool CarrierRequestFailed { get; internal set; }
 

@@ -136,12 +136,13 @@ bit in the recordings.
 
 The search is `ComputerRoads` in `src/Application/Computer/ComputerRoads.cs`, over the typed map. Its interface keeps the shape of the
 original's code: `Candidates(player, x, y, settings)` lists the targets of one search, `Run(...)` takes the cheapest under the
-threshold and the limit and hands each accepted road to a callback that sends it as `PlaceFlag` and `BuildRoad`, and
-`ConnectFlag(...)` is the flag search. The plan for this slice named one call, `ComputerRoads.Find(player, from, to)`, that
-returns the directions of a road from one node to another. The port has no such method: the original's search (`0x46e00b`)
-has no named target. It scores every flag and every site in reach from the start node and takes the cheapest, so a caller
-that wants a road to a named node would have to filter the list, and no routine of the program does. Porting the original's
-shape outranks the planned name, so the callers of this slice use `Run` and `ConnectFlag`.
+threshold and the limit and hands each accepted road to a callback that sends it as `PlaceFlag`, `TakeInRoads` where the
+plan asks for it, and `BuildRoad`, and `ConnectFlag(...)` is the flag search. The plan for this slice named one call,
+`ComputerRoads.Find(player, from, to)`, that returns the directions of a road from one node to another. The port has no
+such method: the original's search (`0x46e00b`) has no named target. It scores every flag and every site in reach from
+the start node and takes the cheapest, so a caller that wants a road to a named node would have to filter the list, and
+no routine of the program does. Porting the original's shape outranks the planned name, so the callers of this slice use
+`Run` and `ConnectFlag`.
 
 Where the engine departs from the program: the game's road rules judge the path before the flag at its far end goes out, and a
 refused road places neither (**stand-in**). The mode's water test can admit a node the road rules refuse, so the original builds some

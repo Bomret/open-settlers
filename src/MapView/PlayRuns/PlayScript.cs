@@ -329,13 +329,15 @@ public sealed record ExpectThingStep : PlayStep
     /// <summary>The tick or game time after <c>@</c> as written, which a failing step quotes; null for a mark or none.</summary>
     public string? At { get; init; }
 
-    /// <summary>One of <c>&lt;</c>, <c>&lt;=</c>, <c>=</c>, <c>&gt;=</c>, <c>&gt;</c>; a link field takes only <c>=</c>.</summary>
+    /// <summary>One of <c>&lt;</c>, <c>&lt;=</c>, <c>=</c>, <c>&gt;=</c>, <c>&gt;</c>; a link field and a text field
+    /// take only <c>=</c>.</summary>
     public required string Op { get; init; }
 
-    /// <summary>The value as written: a number, a thing ID, or an alias.</summary>
+    /// <summary>The value as written: a number, a thing ID, an alias, or good names.</summary>
     public required string Value { get; init; }
 
-    /// <summary>The value as a number, read when the script is parsed; 0 for a link field, whose value is no number.</summary>
+    /// <summary>The value as a number, read when the script is parsed; 0 for a link field or a text field, whose value
+    /// is no number.</summary>
     public double Number { get; init; }
 }
 

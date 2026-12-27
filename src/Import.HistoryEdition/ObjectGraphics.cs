@@ -7,9 +7,9 @@ namespace OpenSettlers.Import.HistoryEdition;
 
 /// <summary>
 /// The object sprites of a History Edition install, by archive entry (ADR 0014): the sprites of codes 8 to 127 (entries
-/// 1250 to 1369), the castle's, the flag's with its further frames, the hut's, the goods', the water's, the build markers', and the
-/// flames' (456 to 471), the border posts' (entries 610 to 619), and the
-/// shadow masks of those that have one. Only the History Edition source reads it.
+/// 1250 to 1369), the castle's, the flag's with its further frames, the hut's, the goods', the growing boat's, the
+/// water's, the build markers', and the flames' (456 to 471), the border posts' (entries 610 to 619), and the shadow
+/// masks of those that have one. Only the History Edition source reads it.
 /// </summary>
 sealed class ObjectGraphics
 {

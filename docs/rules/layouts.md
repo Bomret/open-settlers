@@ -120,7 +120,7 @@ jobs have a name:
 - `carrier`, `boatman`, `digger`, `builder`, and `woodcutter`;
 - `sawmiller`, `stonecutter`, `forester`, and `fisher`;
 - `pig-farmer`, `butcher`, `farmer`, and `miller`;
-- `baker` and `jobless`;
+- `baker`, `boat-builder`, and `jobless`;
 - the knights, `knight-level-0` to `knight-level-4`.
 
 A building type's name is not a job's. `mill` and `sawmill` are no job's names, and `woodcutter` names the job. A job the engine
@@ -128,7 +128,8 @@ does not port has no stable name (`UnportedJob`), so no layout names it. The cas
 
 Requests take a named settler as they take a first settler ([Where a settler comes from](#where-a-settler-comes-from)). A
 building takes a settler of its job first. Else it takes a settler without a job and the job's tool from the castle's goods. A
-road takes a named carrier before a settler without a job.
+land road takes a named carrier before a settler without a job. A water road takes a named boatman first. Else it takes
+a settler without a job and a boat.
 
 A finished-building entry can name a worker that the named settlers and goods cannot give. The load then fails with the
 problem "the castle holds no ... for the building".
@@ -174,7 +175,7 @@ sites](build-sites.md#the-building-types)). The placement and its refusals are t
 judges the node the same way, and a node that holds no site for the type's size, or no room for the flag, fails the load with
 the entry named. A type the placement does not build (the castle, any other name; the food types are in [Food buildings](food-buildings.md), and a mill's miller, a fisher's fisher, a farm's farmer, a baker's baker, and a pig farm's pig farmer are placed as below, the other food buildings' workers not yet) fails the
 build as above, and an entry with no type fails the read, naming the entry's shape. A storehouse entry stands the keeper in as the other workers are: a carrier the castle gives walks in and steps through the door (`WalkBehavior.StandWorkerInHut`), and the storehouse's first turn at the first pass takes its item ([Storehouse](storehouse.md#in-the-engine)). **Stand-ins:** the finished building has no status bit 4 and no pointer in its item, and its progress
-word is 0, so the digests of the M3 layouts stay (`Game.PlaceFinishedBuilding`). Its object code is 2 for the three small
+word is 0, so the digests of the M3 layouts stay (`Game.PlaceFinishedBuilding`). Its object code is 2 for the small
 types, following the size-table caller `0x42cf9d` of `Building_Place`, where the mission start writes 2 only for type `0xb` and
 3 for every other type. The woodcutter's worker is the castle's woodcutter, and the stonecutter's the castle's stonecutter, walked in as above, where the mission
 start creates a new settler. The forester's worker is a settler without a job that the castle makes the forester (the request's second way, no tool,

@@ -31,8 +31,8 @@ public static class CommandKind
     public const int BuildRoad = 3;
 
     /// <summary>
-    /// Places a building site of the type <see cref="Command.Building"/> names (a woodcutter, a stonecutter, a forester, or a
-    /// sawmill) on the node of the command. A building brings its flag on the node south-east of it, takes the flag already
+    /// Places a building site of the type <see cref="Command.Building"/> names (one of the types a placement builds)
+    /// on the node of the command. A building brings its flag on the node south-east of it, takes the flag already
     /// there, or splits the road there (<c>docs/rules/build-sites.md</c>, "Placing a building"). Refused, with no change, for a
     /// command with no type or a type no placement builds, where the node holds no site for the type's size (a small type
     /// needs a small, large, or castle site, a large type a large site), and where its flag has no room. No command gives a finished building.
@@ -55,9 +55,9 @@ public static class CommandKind
     public const int RemoveBuilding = 6;
 
     /// <summary>
-    /// Take down the road that passes the node (<c>0x462d88</c> with <c>0x462e1d</c>): the road's carrier walks home and the
-    /// goods that were to go along it lose their direction. Refused for a node that is no node of a road, a flag, or a node the
-    /// player does not own.
+    /// Take down the road that passes the node (<c>0x462d88</c> with <c>0x462e1d</c>): the road's carrier walks home,
+    /// or its boatman rows ashore first, and the goods that were to go along it lose their direction. Refused for a
+    /// node that is no node of a road, a flag, or a node the player does not own.
     /// </summary>
     public const int RemoveRoad = 7;
 
@@ -75,8 +75,9 @@ public static class CommandKind
 
     /// <summary>
     /// Send a geologist to the flag on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>) (<c>0x447d21</c> into the request at
-    /// <c>0x42bdab</c>, <c>docs/rules/geologist.md</c>). Refused, with no change, where the node holds no flag of the player's, no road
-    /// reaches the flag, and no waiting geologist and no jobless settler with the tool can fill the request.
+    /// <c>0x42bdab</c>, <c>docs/rules/geologist.md</c>). Refused, with no change, where the node holds no flag of the
+    /// player's, no land road reaches the flag, and no waiting geologist and no jobless settler with the tool can fill
+    /// the request.
     /// </summary>
     public const int SendGeologist = 9;
 

@@ -9,8 +9,7 @@ namespace OpenSettlers.Application.Settlers;
 // flag of its player that a land road leaves (state 0x19). Then come the free walk to it (state 0x10, the woodcutter behaviour's) and the
 // arrival (0x4385ab), which starts the walk along the land roads to a storage (state 2 with the mode 0xfe). Last comes the entry into a
 // storage (EnterStorage). A boatman on the water takes state 0x1a in place of state 0x19, the same search with its own fallback, and
-// rows (state 0x1b, the walk behaviour's) until he is on land. **Not ported:** the arrival of the jobs whose branch of 0x437ddd is not
-// the generic one (see Job.ArrivesHomeGenerically).
+// rows (state 0x1b, the walk behaviour's) until he is on land.
 
 /// <summary>
 /// The behaviour of the settlers on the walk home: the activities <see cref="ClaimsHomeNode"/>, <see cref="SearchesHome"/>, and
@@ -84,8 +83,9 @@ public sealed class WalkHomeBehavior(
 
     /// <summary>
     /// The storage the walk home goes to (0x45d09b). It is the flag of the nearest storage by land roads from the flag the settler stands on. That is
-    /// the first of the storages the search over the flags takes off its queue (the directions of a flag from north to east, and the flag itself
-    /// where it is a storage's). It is -1 where no land road leads to a storage, also for a player who has none.
+    /// the first storage, among those whose flag takes settlers, that the search over the flags takes off its queue
+    /// (the directions of a flag from north to east, and the flag itself where it is a storage's). It is -1 where no
+    /// land road leads to a storage, also for a player who has none.
     /// </summary>
     public int StorageFlag(int flag) => _search.Pick(flag);
 

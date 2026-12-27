@@ -47,9 +47,8 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
 - `0x442002`, `0x44b6ce`, the click step `0x443f62` to `0x44477f` of `0x440c24`, the commit `0x444e68`, and the road
   strips `0x428008`, `0x428105`, and `0x4281cc`: known. Drawing a road, what it writes, and how it is drawn:
   [Roads](../rules/roads.md). Open leads there: view `+1` bit 3 (a click on a road node places a flag), state `+0x37e`
-  bit 6 (the cursor update walks the road under a node), a flag put on a road node (does the road split?), and what
-  the clear `+4` bit of a water road's items means. The items' bytes at `+5` and the lengths at `+6` are written by the
-  commit; no slice reads them yet.
+  bit 6 (the cursor update walks the road under a node), and a flag put on a road node (does the road split?). The
+  items' bytes at `+5` and the lengths at `+6` are written by the commit; no slice reads them yet.
 - `0x4615cf`, `0x462d88`, `0x4617fd`, `0x462153`, `0x462e1d` with `0x463204`, `0x46385b`, `0x463a40`, `0x463ef9`, `0x4312ed`,
   `0x462c8d`, and `0x42cf9d`: known and ported for a flag, a road, and the woodcutter's hut, and the engine matches the emulator
   (the verb `remove`): [Removal](../rules/removal.md). Open leads (inferred, not run): a worker on its way to a building at a
@@ -131,8 +130,8 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
 - Test gaps that need harness capability the repository lacks (open leads, each with the exact reason):
   the equal-length route tie-break (`Game.Route`) needs an emulator scenario with two equal-hop routes to a hut flag, and on the
   `1234,5678,9ABC` map every second road found crosses the hut's node or a road node, so a map or verb that lays the roads is
-  needed; a water road skipped by `VisitFlag` and `StorageEnd` needs a map with a road across water. (The carrier
-  request with no job-0 or job-21 settler is tested by emptying the castle's table of waiting settlers through an internal seam.)
+  needed. The carrier request with no job-0 or job-21 settler is tested by emptying the castle's table of waiting
+  settlers through an internal seam.
 - The phase count of a game with one player and no computer opponent (33, inferred from `0x42055e`).
 - The passing of two settlers going opposite ways and the walk home (mode 254) are known and ported
   ([Settlers](../rules/settlers.md#walking-home)). A blocked step is settled: the settler tries it again

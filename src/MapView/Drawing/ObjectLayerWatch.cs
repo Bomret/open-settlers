@@ -5,7 +5,8 @@ namespace OpenSettlers.MapView.Drawing;
 /// <summary>
 /// Tells the view when the objects it draws changed: a tree cut, a stump gone, a log laid on a flag. The castle, the
 /// flags, the roads, and the huts are counted by the view; this watches the map objects, the heights, the goods on the
-/// flags, and the progress of the building sites and of the castle under construction, which change with no count changing.
+/// flags, the progress of the building sites and of the castle under construction, and the boat in a boat builder's
+/// house, which change with no count changing.
 /// </summary>
 public sealed class ObjectLayerWatch
 {

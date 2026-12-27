@@ -70,7 +70,8 @@ public sealed class RoadSearchSettings
 /// (<c>0x46f7cb</c>), over the typed map (<c>docs/rules/computer-roads.md</c>). The search works on a grid of 19 by 19 nodes
 /// around the start node and finds the cheapest paths of up to 21 steps to the flags and the sites it marked. The commit's
 /// own writes are not made here: <see cref="Run"/> hands each accepted road to the caller, who sends it as the commands
-/// <see cref="CommandKind.PlaceFlag"/> and <see cref="CommandKind.BuildRoad"/> (ADR 0024).
+/// <see cref="CommandKind.PlaceFlag"/>, <see cref="CommandKind.TakeInRoads"/>, and <see cref="CommandKind.BuildRoad"/>
+/// (ADR 0024).
 /// </summary>
 public sealed class ComputerRoads(
     RuleTables tables,

@@ -603,7 +603,7 @@ The entries follow, and the game applies them in the file's order:
 - `buildings`: finished-building entries `{"type","x","y"}`. The type is the stable name of a building type the content set can place,
   such as `woodcutter-hut` or `storehouse`. [The layout rules](../rules/layouts.md#finished-buildings) state which buildings
   stand with their worker inside.
-- `settlers`: a carrier waiting on a road.
+- `settlers`: a carrier waiting on a land road, or a boatman waiting on a water road.
 - `goods`: `{"x","y","place","good"}` on a flag.
 
 A refused or repeated entry fails the load with `<file>: <entry>: <reason>`. [The map form](../rules/map-form.md#a-hand-drawn-map)

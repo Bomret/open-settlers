@@ -7,13 +7,14 @@ namespace OpenSettlers.Application.Buildings;
 
 // Taking down a flag, a road, or a building (docs/rules/removal.md): the click routines of the original, the check 0x44b6e6 that
 // says what a node is, the flag's removal 0x462153, the road's take-down 0x462e1d with 0x463204, the building's 0x4617fd with the
-// release of its goods 0x4312ed, and the states the settlers take (0x19 and 0x1c walk home, 0x44 and 0x45 for a carrier that
-// waited); and the split of a road by a flag put on one of its nodes (docs/rules/roads.md#a-flag-on-a-road): Road_SplitAtFlag
-// 0x4662e2 with the walk Road_GatherSettlers 0x463a40 (Gather) and the join of the flag to each end flag, Road_LinkHalf 0x466719.
-// The split is the inverse of the join of a flag taken down (JoinRoads). **Not ported:** what the player's own block holds (the
-// per-player request words, the counts of the buildings), and the click on the castle (the check
-// gives it class 0, so the click is refused). A military building (types 0xb, 0x15, 0x16) takes its knights home and runs the territory update (0x4617fd), and the
-// update's pass 0x45ed5f takes down what stands on a node that loses its owner (TakeDownLostNode); docs/rules/removal.md.
+// release of its goods 0x4312ed, and the states the settlers take (0x19 and 0x1c walk home, 0x1a for a boatman on the
+// water, 0x44 and 0x45 for a carrier or boatman that waited); and the split of a road by a flag put on one of its nodes
+// (docs/rules/roads.md#a-flag-on-a-road): Road_SplitAtFlag 0x4662e2 with the walk Road_GatherSettlers 0x463a40 (Gather)
+// and the join of the flag to each end flag, Road_LinkHalf 0x466719. The split is the inverse of the join of a flag
+// taken down (JoinRoads). **Not ported:** what the player's own block holds (the per-player request words, the counts
+// of the buildings), and the click on the castle (the check gives it class 0, so the click is refused). A military
+// building (types 0xb, 0x15, 0x16) takes its knights home and runs the territory update (0x4617fd), and the update's
+// pass 0x45ed5f takes down what stands on a node that loses its owner (TakeDownLostNode); docs/rules/removal.md.
 
 /// <summary>
 /// The removal: the click class of a node (the remove tool's command for it is the game's), the take-down of a flag, a building, or a road, the dismissal and the rejoining of the
@@ -1412,10 +1413,10 @@ public sealed class Removal(
     /// <summary>
     /// The flag in the slot has just been put on the node of a road: the road becomes two roads that meet at the flag, and the
     /// settlers on it go to the half they stand on or walk to (Gather and the carrier on its way). The half that holds no
-    /// carrier asks the castle for one at the next flag pass of its flags, with a request that takes the cause. A node that holds
-    /// no road changes nothing. A node of a road whose bits hold no two directions among 0 to 5 throws
-    /// <see cref="InvalidOperationException"/> naming the node; a caller runs <see cref="CheckSplit"/> before it puts the flag
-    /// down, so the failure leaves no flag behind.
+    /// carrier or boatman asks the storages for one at the next flag pass of its flags, with a request that takes the
+    /// cause. A node that holds no road changes nothing. A node of a road whose bits hold no two directions among 0 to
+    /// 5 throws <see cref="InvalidOperationException"/> naming the node; a caller runs <see cref="CheckSplit"/> before
+    /// it puts the flag down, so the failure leaves no flag behind.
     /// </summary>
     public void SplitRoad(int index, int slot, Cause cause)
     {
@@ -1605,7 +1606,8 @@ public sealed class Removal(
         LinkHalf(slot, first, a);
         LinkHalf(slot, second, b);
 
-        // A half that holds no carrier and none on its way is asked for at the next flag pass, with the cause of this command.
+        // A half that holds no carrier or boatman and none on its way is asked for at the next flag pass, with the
+        // cause of this command.
         carriers.ForgetCause(road);
         // The cause only attributes the request (INV-0007): a request is made with or without it.
         if (cause.IsCommand)

@@ -391,8 +391,9 @@ once given, the direction of the first road toward it.
 _Avoid_: item, cargo
 
 **Road**
-A path between two flags, built one of six directions at a time. One carrier serves a road, and a busy road gets more,
-up to the number its [length class](docs/rules/roads.md#drawing-a-road) holds ([the numbers](docs/rules/carriers.md#a-busy-road)).
+A path between two flags, built one of six directions at a time. One carrier serves a land road, and one boatman serves
+a water road. A busy road gets more, up to the number its [length class](docs/rules/roads.md#drawing-a-road) holds
+([the numbers](docs/rules/carriers.md#a-busy-road)).
 _Avoid_: edge, path, street
 
 **Water road**
@@ -403,8 +404,8 @@ _Avoid_: waterway, canal, sea route
 **Busy road**
 A road with three or more waiting goods at one of its flags that head along it. Its flag asks for another carrier for it
 while the road's carriers differ from the number its [length class](docs/rules/roads.md#drawing-a-road) holds
-([the numbers](docs/rules/carriers.md#a-busy-road)). A carrier of a road with two or more walks the road back and forth
-instead of waiting. It leaves the road for a storage after four turns at a flag with nothing to take.
+([the numbers](docs/rules/carriers.md#a-busy-road)). A carrier or boatman of a road with two or more walks the road back
+and forth instead of waiting. It leaves the road for a storage after four turns at a flag with nothing to take.
 _Avoid_: congested road, crowded road, jam
 
 **Road marker**
@@ -488,7 +489,8 @@ _Avoid_: sailor, ferryman, water carrier
 **Job**
 What a settler is employed as, such as carrier, woodcutter, or builder, with the number the original gives it.
 A settler keeps its identity when its job changes: a settler without a job takes up the carrier's job when it
-takes a road. A number the engine does not port yet is an unported job.
+takes a land road, and the boatman's job when it takes a water road. A number the engine does not port yet is an
+unported job.
 _Avoid_: role, profession, class
 
 **Job module**

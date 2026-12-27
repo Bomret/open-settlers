@@ -7,7 +7,8 @@ namespace OpenSettlers.Application.Computer;
 /// The build task's placement (<c>0x46d832</c>, <c>docs/rules/computer-build.md</c>, "The placement"): for the goal the entry chose it takes the best site of
 /// the goal's list that still suits, weighs it again against the counters of its surroundings, and places the goal's building, flag, or geologist there
 /// through the player's commands (ADR 0024), then joins it to the roads with the road search. The original's calls into the game (<c>0x449a63</c>,
-/// <c>0x4422c5</c>, <c>0x42bdab</c>, <c>0x462153</c>, <c>0x4617fd</c>) are commands here, and the road search is <paramref name="roadSearch"/>.
+/// <c>0x4422c5</c>, <c>0x42bdab</c>, <c>0x462153</c>, <c>0x4617fd</c>, <c>0x4655d4</c>) are commands here, and the road
+/// search is <paramref name="roadSearch"/>.
 /// </summary>
 /// <param name="players">The player blocks: the goal lists and the opponent fields.</param>
 /// <param name="map">The map.</param>

@@ -11,6 +11,7 @@ namespace OpenSettlers.Application.Jobs;
 /// module's arrival runs; an event's cause is the layout's or the walk home's before the module's. A settler whose job has no module
 /// starts nothing, records as the settlers' rules, and arrives as <see cref="ArriveByDefault"/> does. The behaviour takes the
 /// activities of a door, the step onto the flag, the free walk, and the entry into a hut.
+/// It also takes the boatman's row to the shore.
 /// </summary>
 /// <param name="movement">The settlers' ground: the node of each settler, the timer, the change of activity, the tables.</param>
 /// <param name="settlers">The settler table.</param>
@@ -89,7 +90,8 @@ public sealed class HutWork(
 
     /// <summary>
     /// Registers the behaviour of the shared activities: the door, the entry into a hut, the step onto the flag, the free walk, and the step
-    /// out with a good and its put (those of a worker who makes a good inside his building and of a storage's keeper).
+    /// out with a good and its put (those of a worker who makes a good inside his building and of a storage's keeper),
+    /// and the boatman's row to the shore.
     /// </summary>
     public void Register(ActivityRegistry registry)
     {

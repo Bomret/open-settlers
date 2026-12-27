@@ -6,7 +6,8 @@ using OpenSettlers.Domain;
 namespace OpenSettlers.Application.Transport;
 
 // The carriers: the roads' state in the flag sides and the flag table's pass. That pass asks the storages for a carrier for a road without one.
-// They also cover the carrier's walk from a storage to its road and along it (docs/rules/carriers.md).
+// They also cover the carrier's walk from a storage to its road and along it (docs/rules/carriers.md). A water road's
+// carrier is its boatman (job 1), and the word carrier in this file covers him too.
 
 /// <summary>
 /// The behaviour of the carriers: the flag table's pass with the carrier requests, the carrier's walk into its road and along
@@ -225,7 +226,7 @@ public sealed class CarrierBehavior(
     // The search goes on for some generations. Where none lies within them, the first storage that holds a settler of job 21 makes him a carrier
     // (no tool).
     // He stays the same settler. The carrier walks to the end of the road the storage's flag was reached from. A water road asks for a boatman
-    // (job 1) instead, made of a settler of job 21 and a boat of the same storage.
+    // (job 1) the same way. A storage makes one of a settler of job 21 only where it also holds a boat.
     bool RequestCarrier(int slot, int direction, Road road)
     {
         var (far, farDirection) = RoadNetwork.FarEnd(road, slot, direction);

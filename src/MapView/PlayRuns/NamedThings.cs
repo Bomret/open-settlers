@@ -15,7 +15,8 @@ namespace OpenSettlers.MapView.PlayRuns;
 /// </summary>
 public sealed class NamedThings
 {
-    /// <summary>The fields an <c>expect</c> on a named thing knows: the list fields, the fields of an event's state, and the links.</summary>
+    /// <summary>The fields an <c>expect</c> on a named thing knows: the list fields, the fields of an event's state,
+    /// the links, and the text fields.</summary>
     public static readonly IReadOnlyList<string> Fields =
     [
         "id",

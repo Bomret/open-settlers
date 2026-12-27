@@ -11,7 +11,7 @@
   //             count: the set's own rule, chosen so that a lost good lowers the total as it did before the key existed.
   //   priority  the transport priority, a rank from 1 up that no other good shares; a carrier takes the good of the
   //             highest rank first. The order: building materials (plank, stone, log), then food, then grain, flour, and
-  //             pigs for the chain, then tools, then metals and ore, and last boats and weapons, which nothing uses yet.
+  //             pigs for the chain, then tools, then metals and ore, and last boats and weapons, which wait in storage.
   //   request   "storage" for a good that goes to storage at once, or { "class": 0 to 7, "word": "first" | "second" }
   //             for a good a flag asks for: the class names what is asked, the word is the request word that holds it.
   "goods": {
@@ -134,7 +134,7 @@
     "gold-mine-food": 65500, // The most valuable mine is fed first.
     "construction-planks": 61440, // A building site's plank request: high, so sites fill before anything else.
     "boat-builder-planks": 13100, // The boat builder's planks come after the sites'.
-    "toolmaker-planks": 19650, // The toolmaker's planks come after the boat builder's.
+    "toolmaker-planks": 19650, // The toolmaker's planks come before the boat builder's.
     "toolmaker-iron": 45850, // The toolmaker's iron: below the weaponsmith's.
     "weaponsmith-iron": 65500, // The weaponsmith's iron: first.
     "iron-smelter-coal": 32750, // The smelters share coal evenly.

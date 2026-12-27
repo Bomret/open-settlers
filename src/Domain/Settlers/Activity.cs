@@ -38,10 +38,10 @@ public abstract record Activity
     public virtual bool TakesEveryPassTurn => IsDrawn;
 
     /// <summary>
-    /// Whether this is one of the activities the play script's <c>fast-forward &lt;job&gt; carrying</c> waits for: a carrier on its
-    /// road with a good in its hands, a settler on its free walk back to its hut with the good it took, or the worker of a hut or the
-    /// keeper of a storage with a good at the door and on the step out of it. The activities where a settler hands a good over or puts
-    /// it down are not among them.
+    /// Whether this is one of the activities the play script's <c>fast-forward &lt;job&gt; carrying</c> waits for: a
+    /// carrier or boatman on its road with a good in its hands, a settler on its free walk back to its hut with the
+    /// good it took, or the worker of a hut or the keeper of a storage with a good at the door and on the step out of
+    /// it. The activities where a settler hands a good over or puts it down are not among them.
     /// </summary>
     public virtual bool Carries => false;
 
@@ -94,7 +94,7 @@ public sealed record Walks : HasErrand
     public override bool IsDrawn => true;
 }
 
-/// <summary>State 3: a carrier walks its road, with a good in its hands or none.</summary>
+/// <summary>State 3: a carrier or boatman walks its road, with a good in its hands or none.</summary>
 public sealed record WalksRoad : Activity
 {
     /// <summary>The good the carrier carries, or null.</summary>
@@ -559,7 +559,7 @@ public sealed record BuiltCastle : Activity
     public override int Code => 0xc;
 }
 
-/// <summary>State 14: a carrier hands the good it carries over to the building at its flag.</summary>
+/// <summary>State 14: a carrier or boatman hands the good it carries over to the building at its flag.</summary>
 public sealed record HandsOver : Activity
 {
     /// <summary>The good still in the carrier's hands, or null once it is handed over.</summary>
@@ -818,7 +818,7 @@ public sealed record RowsToShore : Activity
     public override bool IsDrawn => true;
 }
 
-/// <summary>State 53: a knight walks free along a vector (the knights' own walk is not ported).</summary>
+/// <summary>State 53: a knight walks free along a vector and looks for a knight of another player.</summary>
 public sealed record KnightWalks : Activity
 {
     /// <summary>The walk.</summary>
@@ -920,8 +920,8 @@ public sealed record RawState : Activity
 }
 
 /// <summary>
-/// The activities of a carrier that stands next to the flag at the end of its road, off its node (states 0x42 to 0x45). The
-/// carrier keeps the heading it stopped with, marked as a step tried again.
+/// The activities of a carrier or boatman that stands next to the flag at the end of its road, off its node (states
+/// 0x42 to 0x45). The settler keeps the heading it stopped with, marked as a step tried again.
 /// </summary>
 public abstract record WaitsOffRoad : Activity
 {
@@ -929,7 +929,7 @@ public abstract record WaitsOffRoad : Activity
     public required Heading Approach { get; init; }
 }
 
-/// <summary>State 66: a carrier waits next to a flag at the end of its road, off its node.</summary>
+/// <summary>State 66: a carrier or boatman waits next to a flag at the end of its road, off its node.</summary>
 public sealed record WaitsAtFlag : WaitsOffRoad
 {
     /// <summary>The slot of the flag the carrier waits next to.</summary>
@@ -942,7 +942,8 @@ public sealed record WaitsAtFlag : WaitsOffRoad
     public override int Code => 0x42;
 }
 
-/// <summary>State 67: a carrier that waits next to a flag claims its node to go on with a good to fetch.</summary>
+/// <summary>State 67: a carrier or boatman that waits next to a flag claims its node to go on with a good to
+/// fetch.</summary>
 public sealed record ClaimsNode : WaitsOffRoad
 {
     /// <summary>The direction back to the node the carrier came from.</summary>
@@ -952,14 +953,15 @@ public sealed record ClaimsNode : WaitsOffRoad
     public override int Code => 0x43;
 }
 
-/// <summary>State 68: a carrier that waited next to a flag is told to go home because its road went.</summary>
+/// <summary>State 68: a carrier or boatman that waited next to a flag is told to go home because its road
+/// went.</summary>
 public sealed record WaitsToGoHome : WaitsOffRoad
 {
     /// <inheritdoc />
     public override int Code => 0x44;
 }
 
-/// <summary>State 69: a carrier that waited next to a flag is taken along when its road is joined.</summary>
+/// <summary>State 69: a carrier or boatman that waited next to a flag is taken along when its road is joined.</summary>
 public sealed record WaitsToRejoin : WaitsOffRoad
 {
     /// <inheritdoc />

@@ -108,7 +108,7 @@ state 6, sets result 0, threshold `0x1e`, limit `0xc`.
 
 The engine sends each placement as the computer player's command through the command sink (cause `build task`, ADR 0024): place building (`0x449a63`),
 place flag (`0x4422c5`), take in roads (`0x4655d4`), send geologist, remove flag, and remove building. Its road search is `ComputerRoads.Run` (`0x46e00b`), which sends a flag where the
-road ends at a new one, then the road.
+road ends at a new one. It then sends the take-in of roads where the plan asks for it, and then the road.
 
 **Stand-ins and departures:**
 

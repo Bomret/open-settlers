@@ -39,7 +39,7 @@ public sealed record MapObjectDraw : ObjectTerm
 }
 
 /// <summary>
-/// A building, by its type: the castle, a finished building of one of the four types of M4, or a building site. A site and the
+/// A building, by its type: the castle, a finished building, or a building site. A site and the
 /// castle under construction carry the progress word of their building (<c>SiteProgress</c>, null for a building that stands), which
 /// picks the drawing of the construction stage: a source draws the stage a site that has not started shows
 /// (<c>docs/rules/build-sites.md</c>), and the castle grown by the word (<c>docs/rules/construction.md</c>).
@@ -215,10 +215,11 @@ public sealed record WaitingNode
 
 /// <summary>
 /// One image of a settler, named in game terms (INV-0010): the settler's job, activity, heading (null for an activity with
-/// none), the frame of its walk, the animation step (the time left of its step in clock units; for a waiting carrier, the
-/// game's clock), its player, and the good it carries (none for none). <c>X</c> and <c>Y</c> are the settler's position
-/// in map pixels, placed by the shared step offsets, and <c>Row</c> is the tile row that orders it. <c>Part</c> says which
-/// of the settler's images this term asks for. <c>Node</c> is set for a carrier that waits off its node.
+/// none), the frame of its walk, the animation step (the time left of its step in clock units; for a waiting carrier or
+/// boatman, the game's clock), its player, and the good it carries (none for none). <c>X</c> and <c>Y</c> are the
+/// settler's position in map pixels, placed by the shared step offsets, and <c>Row</c> is the tile row that orders it.
+/// <c>Part</c> says which of the settler's images this term asks for. <c>Node</c> is set for a carrier or boatman that
+/// waits off its node.
 /// </summary>
 public sealed record SettlerDraw : ObjectTerm
 {
@@ -237,7 +238,8 @@ public sealed record SettlerDraw : ObjectTerm
     /// <summary>The frame of the settler's walk.</summary>
     public required int Frame { get; init; }
 
-    /// <summary>The animation step: the time left of the settler's step in clock units; for a waiting carrier, the game's clock.</summary>
+    /// <summary>The animation step: the time left of the settler's step in clock units; for a waiting carrier or
+    /// boatman, the game's clock.</summary>
     public required int Step { get; init; }
 
     /// <summary>The settler's player.</summary>
@@ -246,7 +248,7 @@ public sealed record SettlerDraw : ObjectTerm
     /// <summary>The good the settler carries; none for none.</summary>
     public required Good Carried { get; init; }
 
-    /// <summary>The node a carrier waits off; null for any other settler.</summary>
+    /// <summary>The node a carrier or boatman waits off; null for any other settler.</summary>
     public WaitingNode? Node { get; init; } = null;
 
     /// <inheritdoc />

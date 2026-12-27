@@ -39,7 +39,7 @@ A click is a press and release of the left mouse button, or a tap on a touchpad,
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
-The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons, the button of each building type the content set adds, and the Remove, Geologist, and Attack buttons are on/off buttons. At most one is on: pressing one turns the others
+The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, Weaponsmith, and Boat builder buttons, the button of each building type the content set adds, and the Remove, Geologist, and Attack buttons are on/off buttons. At most one is on: pressing one turns the others
 off. The Remove and Geologist buttons share a row, and the Attack button shares the next with the Knights count. The Build help, Work areas, and Settings buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
@@ -133,7 +133,7 @@ Where a road runs through the node south-east of the site, the flag splits that 
 be a site for the type's size. The woodcutter, the forester, the stonecutter, the fisher, the mill, the guard hut, and the boat builder are small buildings.
 They need a site for a small or a large building. The sawmill, the farm, the pig farm, the butcher, the baker, the watchtower, the large castle, and the storehouse are large
 buildings. They need a site for a large building. Such a site has, for example, no tree or stone on it,
-and nothing on or around the node south-east of it but such a flag. Connect the site's flag to the castle with a road. A
+and nothing on or around the node south-east of it but such a flag. Connect the site's flag to the castle with a road on land. A
 building site has no worker. A finished guard hut, watchtower, or large castle asks your storages for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). An occupied building
 then asks your storages for gold up to the room of its type and keeps what arrives ([Gold and morale](rules/military-gold.md)). The list of the things names each
@@ -204,7 +204,7 @@ A flag or a building takes the node over a sign. The event history of the settle
 A click sends nobody and changes nothing in these cases:
 
 - The node holds no flag of yours.
-- No road joins the flag to a storage.
+- No road on land joins the flag to a storage.
 - No geologist waits, and no settler without a job and a hammer is there.
 
 ### Build help

@@ -217,12 +217,12 @@ A storehouse with no keeper yet has an unmarked flag, and the take-down clears t
 So no search reaches either one.
 
 **A settler's request** is `Building_RequestWorker` (`0x42be63`), its second entry for a geologist (`0x42be14`), and
-`Road_RequestCarrier` (`0x42b455`). It asks for a carrier, a worker, a storehouse's keeper, a knight, a geologist, or a settler
-without a job. It takes a settler from a storage that refuses settlers or empties them out, as from any other storage.
-**Emulated** (`settler-searches.txt`): each of the scenarios `*-refusing-storehouse*` and `*-emptying-storehouse*` presses a
-settlers button on the nearest storage of one request, and the request takes that storage's settler. A request passes by a
-storehouse whose flag is unmarked (`worker-storehouse-without-keeper`) or that is taken down
-(`geologist-storehouse-taken-down`).
+`Road_RequestCarrier` (`0x42b455`), and `Road_RequestBoatman` (`0x42b4bc`). It asks for a carrier, a boatman, a worker,
+a storehouse's keeper, a knight, a geologist, or a settler without a job. It takes a settler from a storage that refuses
+settlers or empties them out, as from any other storage. **Emulated** (`settler-searches.txt`): each of the scenarios
+`*-refusing-storehouse*` and `*-emptying-storehouse*` presses a settlers button on the nearest storage of one request,
+and the request takes that storage's settler. A request passes by a storehouse whose flag is unmarked
+(`worker-storehouse-without-keeper`) or that is taken down (`geologist-storehouse-taken-down`).
 
 **A good with no request** takes `Flag_StorageSearch` (`0x45d3ea`), which the goods turn calls:
 
