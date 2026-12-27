@@ -4,7 +4,7 @@ using OpenSettlers.Import.HistoryEdition;
 
 // The original's states NameTable (the adapter assembly) names itself, without the shared word of an added converter's work, which is
 // no code of the original; NameTableTests checks the list against them, the generator against the modules (TAB006).
-[assembly: CoreStateCodes(1, 2, 3, 4, 5, 6, 7, 0xf, 0x10, 0x19, 0x1c, 0x42, 0x4a)]
+[assembly: CoreStateCodes(1, 2, 3, 4, 5, 6, 7, 0xf, 0x10, 0x19, 0x1a, 0x1b, 0x1c, 0x42, 0x4a)]
 
 namespace OpenSettlers.Import.HistoryEdition.Tables;
 

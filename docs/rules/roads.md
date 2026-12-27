@@ -289,7 +289,16 @@ its status, and the retry scan clears the bit one pass later; the pair repeats a
 
 ### Water roads
 
-**Status:** confirmed by reading; not run, because the emulated maps hold no water road beside a flag.
+**Status:** the split, the refused flag on a node with water all around, and the refused remove click on a flag with a road
+of water are confirmed and **emulated** (`src/Adapters.Tests/Transport/boatman-removals.txt`, the `split-` scenarios); the
+take-down of a flag between two roads is confirmed by reading and not run.
+
+A flag goes on a node of a water road by the rules of every flag ([Flags](flags.md#where-a-flag-may-go)): one of the six
+triangles around the node is land. So a node of the road at a shore takes one, and a node with water all around takes none. The
+flag splits the road as it splits a land road ([A flag on a road](#a-flag-on-a-road)). The two halves are water roads. The
+boatman stays with the half he is on, one on his way goes where the split sends a carrier, the other half asks for a boatman of
+its own, and the goods take the half that leads to their destination. A road with more boatmen than a half needs sends the excess
+home.
 
 The split carries the kind of the road to both halves (step 3: the land bit of the new flag's side is copied from the end
 flag's). The take-down of a flag between two roads writes no land bit at the far flags ([Removal](removal.md#taking-a-flag-down)):
