@@ -299,10 +299,11 @@ A settler whose activity is not drawn (`Activity.IsDrawn`) has no record, for ex
 The tile pass draws the carriers and boatmen in 0x42 to 0x45 instead ([Carriers](carriers.md#drawing)).
 
 The time left is the timer less the clock units since the settler's turn, so the animation moves with the game's ticks. The view
-draws the settlers in every wrap copy and rebuilds them after each tick. A settler has a figure where the graphics source holds a
-look for its job. Both sources hold one for every job the engine ports, the carrier (job 0), the boatman (job 1,
+draws the settlers in every wrap copy and rebuilds them after each tick. A settler has a figure where the graphics source draws its
+job. Both sources draw every job the engine ports, the carrier (job 0), the boatman (job 1,
 [Carriers](carriers.md#the-boatman)), and the boat builder (job 17) among them, except the settler without a job (job 21).
-The engine draws no figure for that settler or for a job it does not port. That is a limit of the port. The program draws
+The History Edition source holds a look for each of those jobs. The Open Settlers source draws the boatman from four frames of its
+own and holds a look for each of the others. The engine draws no figure for the settler without a job or for a job it does not port. That is a limit of the port. The program draws
 settlers of every job. A term the source has no image for gives no quad, and the viewer neither warns nor throws. The tests fail
 on a term the figure tables pick a sprite for that the archive has no image for (`HistoryEditionSettlersTests`).
 

@@ -465,6 +465,9 @@ script alone. Add a layout only where none of them holds the situation.
 - `layouts/boatman-removal.jsonc` with `play/boatman-removal.play` (`--content content/basic`, no install): a water road over a lake and one along
   a strip of water. The remove click and the flag button refuse what the original refuses, a flag on a shore node splits a water road, and the
   boatman of the road that is taken down rows ashore and walks to the castle.
+- `play/basic-knight-road-gone.play` on `layouts/military-border.jsonc` with `--content content/basic` and no install: the road of a
+  knight on his way to a guard hut is taken down. The hut counts him no longer, and once the road is drawn again it asks for a knight
+  and gets one. The run line is in the script's header.
 - `layouts/boatman-drawn.jsonc` with `play/boatman-drawn.play`, with the install or `--content content/basic`: the boatmen of two players walk
   to their water roads, wait in their boats, row empty, and row with a good. The shots show how each set draws them.
 - `play/basic-keeper-waits.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: the castle hands out nothing
