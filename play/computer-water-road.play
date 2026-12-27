@@ -1,7 +1,8 @@
 # The computer player lays a water road (docs/rules/computer-roads.md) on layouts/computer-water-road.jsonc: a lake lies west of its castle, which holds
-# boats, and two logs lie on a flag of player 1 across the lake. Nobody gives a command for player 1. Its flag goal places a flag on the near shore and lays
-# a water road to the far flag, a boatman comes out of its castle, and he carries a log over the water. He holds it at tick 981 on the basic set and at tick
-# 1141 on the History Edition. Run it on the install and on the basic set:
+# boats, and two logs lie on a flag of player 1 on the lake's north shore. Nobody gives a command for player 1. Its flag goal places a flag on the east
+# shore at 20,10, and the water road mode of its road search lays a water road from it to the flag with the logs at 16,6. A boatman comes out of its
+# castle, and he carries a log over the water. He holds it at tick 982 on the basic set and at tick 1190 on the History Edition. Run it on the install and
+# on the basic set:
 #   sh tools/play-run.sh computer-water-road --layout layouts/computer-water-road.jsonc --content "$SIEDLER_DIR" --fps 10
 #   sh tools/play-run.sh computer-water-road --layout layouts/computer-water-road.jsonc --content content/basic --fps 10
 wait 0.3
@@ -12,6 +13,10 @@ wait 0.3
 expect ticks <= 2000
 expect-count boatman = 1
 expect flag-goods:16,6 <= 1
+expect-at 20 10 flag
+expect-at 19 9 road
+expect-at 17 7 road
+expect-at 16 6 flag
 expect-at 17 7 boatman
 list water
 shot water 18 8 5 2
