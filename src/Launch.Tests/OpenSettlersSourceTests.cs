@@ -132,7 +132,8 @@ public sealed class OpenSettlersSourceTests
             var job = Job.Of(code);
             Settler Of(Activity activity) => new(job, 3, 4, 3, 0, activity) { Frame = 7 };
 
-            if (!SettlerCases.JobsWithAFigureHandler.Contains(job))
+            // The boatman takes the carrier's figure, a stand-in until the boat is drawn (SettlerFigures).
+            if (!SettlerCases.JobsWithAFigureHandler.Contains(job) && job is not Boatman)
             {
                 foreach (var activity in drawnActivities)
                 {
