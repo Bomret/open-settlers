@@ -180,7 +180,12 @@ public sealed class PlayNamedThingTests
                 .. Thing
                     .Of(game, null)
                     .Select(thing =>
-                        thing.Kind == ThingId.FlagKind ? thing with { Values = [.. thing.Values, ("goods", goods)] } : thing
+                        thing.Kind == ThingId.FlagKind
+                            ? thing with
+                            {
+                                Values = [.. thing.Values, ("goods", goods)],
+                            }
+                            : thing
                     ),
             ],
         };
