@@ -220,6 +220,12 @@ A capture dismisses through the same walk, so it does the same to him (**confirm
   emulator, 350 passes). With a good at either end of the road the carrier is told to fetch it and takes state 3 again:
   [Goods at a flag](goods.md#the-carrier-told-to-fetch).
 
+**The dword at 12.** The last step (`Settler_WalkRoad`, `0x43ad78`) leaves the memory address of the flag's item in bytes 12 to
+15, and each turn in state 0x42 reads the flag's road bytes through it (`0x42ff81`). The engine holds the flag's slot as the
+activity's target in its place, so its bytes 12 to 15 differ from the original's. **Emulated**: the address names the flag the
+engine holds (the carrier s6 of `src/Adapters.Tests/Buildings/construction-boat-builder.txt`). States 0x43, 3, and 0xe keep the
+low word of the address while the carrier carries no good; the word at 12 is a good's destination only where byte 11 is not 0.
+
 So the carrier of a road stands on the node of the road next to the flag at the road's far end, the end its storage's flag was
 not marked from, however long the road.
 

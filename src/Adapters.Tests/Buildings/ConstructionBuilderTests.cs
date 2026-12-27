@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -195,6 +196,11 @@ public sealed class ConstructionBuilderTests
         }
     }
 
+    // The original's flag table as the harness lays it out, and the size of a flag's item.
+    const uint FlagTable = 0x23000000;
+
+    const uint FlagItemSize = 0x46;
+
     static void Check(Game game, Dictionary<string, string> line, int width, string when)
     {
         foreach (var (key, value) in line)
@@ -210,6 +216,19 @@ public sealed class ConstructionBuilderTests
                         // The walk to the storage has no target word until the first flag, where the original writes its storage's flag
                         // slot (1 for the castle, the dummy before it); the engine's walk keeps the castle's flag, slot 0, in its errand.
                         expected = value[..24] + "0000" + value[28..];
+                    }
+
+                    if (settler.Job == new Carrier() && value[20..22] == "42")
+                    {
+                        // A waiting carrier holds in bytes 12 to 15 the address of his flag's item, where the engine keeps the flag's
+                        // slot. The item of the original's slot n lies 0x46 * n past the table, and its slot is one more than the engine's.
+                        var address = BinaryPrimitives.ReadUInt32LittleEndian(Convert.FromHexString(value[24..32]));
+                        var engine = WorkerBytes.BuilderHex(settler, width);
+                        var slotAndRest = Convert.FromHexString(engine[24..32]);
+                        (BinaryPrimitives.ReadUInt32LittleEndian(slotAndRest) + 1)
+                            .Should()
+                            .Be((address - FlagTable) / FlagItemSize, because: $"{when}: the flag the settler {slot} waits at");
+                        expected = value[..24] + engine[24..32];
                     }
 
                     if (settler.Job == new Carrier() && value[20..24] == "0300")
