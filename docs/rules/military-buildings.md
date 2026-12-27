@@ -300,7 +300,7 @@ players, the knight counts, and the nodes that changed hands. The large castle's
 (player 0 holds 214 nodes after it, not 217).
 
 **The request for a knight finds none for a second party.** The search of `Building_RequestWorker` (`0x42be63`) tests no player. It starts at
-the building's flag and follows roads, and a road joins only flags of one player's land, so it reaches only the storages of the building's
+the building's flag and follows land roads, and a road joins only flags of one player's land, so it reaches only the storages of the building's
 own player ([Settlers](settlers.md#the-request)). The player in the building's item picks the block whose counts the request moves. The
 second party has no storage, so its building asks and finds nobody.
 

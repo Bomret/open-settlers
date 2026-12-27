@@ -290,7 +290,7 @@ the frame's sequence names for the time left, by the program's figure tables. It
 asked and fills the overlay with the player's colour. It anchors the second figure by the header of its figure and draws the shadow
 before each figure. A source draws nothing for a term it has no image for.
 
-A settler in such a state has no record, among others:
+A settler whose activity is not drawn (`Activity.IsDrawn`) has no record, for example:
 - a carrier that waits next to a flag (0x42),
 - a carrier told to go home (0x44, 0x45),
 - a settler that claims its node on its way home (0x1c),

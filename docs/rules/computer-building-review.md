@@ -22,7 +22,7 @@ column and the row of the building's node into `Building_Remove`, `0x4617fd`) an
 
 ## The handlers
 
-**Status:** confirmed, emulated for the fisher, the woodcutter, the stonecutter, the four mines, the forester, the farm, and the storehouse.
+**Status:** confirmed, emulated for the fisher, the woodcutter, the stonecutter, the four mines, the forester, the farm, the storehouse, and the boat builder.
 
 Each search reads the spiral table's entries from 1 on round the building's node (the node itself is not read), so the entry count is the radius.
 The Type column is the original's type number, the index of the jump table. The engine picks the handler by the building's stable type (woodcutter, stonecutter, fisher,

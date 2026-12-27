@@ -3,7 +3,7 @@
 The build task of a computer player is the entry `0x469a7a`, slots 2, 6, 10, 11, and 14 of the executor's rotation
 ([Computer executor](computer-executor.md)). It weighs 25 needs, picks the largest, and places the goal's best site.
 
-**Status:** the 25 need routines are **confirmed** against emulator recordings (`src/Application.Tests/Computer/computer-needs.txt`, 330
+**Status:** the 25 need routines are **confirmed** against emulator recordings (`src/Application.Tests/Computer/computer-needs.txt`, 352
 vectors, `needs` verb of `tools/GhidraDump/EmulateMapStart.java`), the can-build check against `computer-canbuild.txt` (100 vectors), the entry against
 `computer-entry.txt` (160 vectors, `entry` verb), and the placement against `computer-placement.txt` (112 runs, `place` verb) with the calls into the
 game recorded and skipped. The follow-up of a placed flag, `0x4655d4` ([Computer roads](computer-roads.md#the-follow-up-of-a-placed-flag)), runs
@@ -73,8 +73,8 @@ is available where its type is an entry of the content catalog that a player's p
 ([Computer executor](computer-executor.md#the-rotation)): slot 0 runs the settings task and the slots 2, 6, 10, 11, and 14 run the build
 task, so the word holds what the later of the two turns wrote. The engine's rotation calls them in the same slots. Each writer sends a
 command of the player, `SetSetting` with the exact word (`Command.Word`, `DistributionSettings.TrySetWord`), where the word differs from
-the player's, so only the player's command path changes a player's setting (INV-0020). Goal 3's words are above the steps a person's
-slider makes. A word of 35000 gives a boat builder's empty house the rank 136, above the 15 a storage's hand-out asks for
+the player's, so only the player's command path changes a player's setting (INV-0020). Goal 3's words other than 0 are no multiple of a
+slider step, so the command carries the exact word. A word of 35000 gives a boat builder's empty house the rank 136, above the 15 a storage's hand-out asks for
 ([The boat builder](boat-builder.md#the-request-for-the-worker)).
 
 **Stand-in:** the word `-0x12` (read in goal 24's land gate, `owned / 128 + 3` against it) is not recovered and reads as 0. The gate then never holds, so the
