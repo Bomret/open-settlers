@@ -36,6 +36,17 @@ public sealed class EmulatorWaterTests
         HasSettlerOfJob(lines, 1).Should().BeTrue(because: "the water road asks for a boatman");
     }
 
+    // A waiting boatman (job 1) in the castle and no boat: the water road gets him, as the settler of the slot the setting took.
+    [TestMethod]
+    public void AWaterRoadGetsTheWaitingBoatmanOfTheCastle()
+    {
+        var lines = Emulate($"carrier:{Lake}:120#castle=/1=1");
+
+        lines.Should().Contain(line => line.EndsWith(" waiting=20:1.01", StringComparison.Ordinal));
+        lines.Should().Contain(line => line.Contains(" s20=040000003C19", StringComparison.Ordinal));
+        CastleStock(lines, 8).Should().OnlyContain(boats => boats == 0);
+    }
+
     // Stock entry e of the castle's storage item counts the good e + 1: the word at 6 + 2 * e, little-endian.
     static int[] CastleStock(string[] lines, int entry) =>
         [
