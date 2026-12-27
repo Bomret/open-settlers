@@ -39,7 +39,9 @@ its buildings of those types reviewed as the History Edition's are. A type of th
 | 12 | farm | none | none | see below |
 | 10 | storehouse | see below | 10 | |
 
-The types 0, 3, 11, and 13 to 24 (the castle, the guard hut, the watchtower, the large castle, the mills and smelters and the rest) have a handler that returns at once.
+The types 0, 3, 11, and 13 to 24 (the castle, the boat builder, the guard hut, the watchtower, the large castle, the mills and smelters and
+the rest) have a handler that returns at once: the review keeps their buildings and takes no price off the budget. The boat builder's
+handler is the `RET` at `0x46aeb8` (recording `boatbuilder-kept`).
 A deposit's byte is the node's link slot where the node holds a link, so the mine's and the fisher's tests read the link's low byte there. This is an oddity the
 engine keeps.
 

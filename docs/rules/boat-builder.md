@@ -93,6 +93,8 @@ building's are ([Construction](construction.md)).
   `boat-builder` scenarios of `src/Adapters.Tests/Storage/settler-searches.txt`, and the draws in `src/Import.HistoryEdition.Tests/`
   (`boat-draws.txt` for the boat). `play/boat-builder-boat.play` shows the work on both sets.
 - **Not ported:** the sound.
-- The computer player's goal 3 names no building type ([Computer build task](computer-build.md)). `OpponentNumbering` gives the type the
-  number 3, so the census, the ring searches, and the survey count it ([Computer survey](computer-survey.md)). The build task's counts of
-  finished buildings and sites leave it out.
+- The computer player builds the type as its goal 3 ([Computer build task](computer-build.md)), and raises the planks' word while it
+  holds fewer than eight boats, so a storage sends its boat builders planks. The census, the ring searches, and the survey count the type
+  by its number 3 (`OpponentNumbering`, [Computer survey](computer-survey.md)). The building review keeps it: the handler of the type 3 returns
+  at once ([Computer building review](computer-building-review.md#the-handlers)). `play/computer-boat-builder.play` shows the computer
+  player's boat builder on both sets.
