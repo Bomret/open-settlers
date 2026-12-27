@@ -98,6 +98,8 @@ public sealed class BoatBuilderWalkTests
                 Y = castle[1],
             }
         );
+        // One command at a time, so the flags and the roads take their slots in the order the command names them.
+        game.ApplyCommands();
         foreach (var flag in flags)
         {
             game.Enqueue(
@@ -110,9 +112,9 @@ public sealed class BoatBuilderWalkTests
                     Y = flag[1],
                 }
             );
+            game.ApplyCommands();
         }
 
-        game.ApplyCommands();
         var store = command.Split('#').SingleOrDefault(part => part.StartsWith("stores=", StringComparison.Ordinal))
             is { } setting
             ? Storehouses.Stand(game, setting)
@@ -147,9 +149,8 @@ public sealed class BoatBuilderWalkTests
                     Directions = [.. road[2].Select(c => c - '0')],
                 }
             );
+            game.ApplyCommands();
         }
-
-        game.ApplyCommands();
     }
 
     // What the command does before the pass: the late roads, the goods laid by hand, the player words, and the storage presses.
@@ -204,12 +205,14 @@ public sealed class BoatBuilderWalkTests
         return $"{hex[..16]}{fill & 0xff:X2}{fill >> 8:X2}{hex[20..]}";
     }
 
-    // The byte 4 of a flag's item and its eight goods bytes.
+    // Bit 7 of the byte 4 of a flag's item (its other bits are the flag's roads and building) and its eight goods bytes.
     static string Goods(Game game, int slot) =>
-        (game.Flags[slot].NeedsGoodsTurn ? "C1/" : "41/")
+        (game.Flags[slot].NeedsGoodsTurn ? "1/" : "0/")
         + string.Concat(
             game.Flags[slot].Places.Select(p => FlagEncoder.GoodWord(p, game.Tables.Catalog).ToString("X2"))
         );
+
+    static string TurnBitAlone(string goods) => (Convert.ToInt32(goods[..2], 16) >> 7) + goods[2..];
 
     static void Check(Run run, string name, int pass, Dictionary<string, string> line)
     {
@@ -234,6 +237,7 @@ public sealed class BoatBuilderWalkTests
             {
                 "w" => FlagWords.InEngineNumbers(value, 24, game.Flags.Count),
                 "b" => FlagWords.InEngineNumbers(value, 12, game.Flags.Count),
+                "g" or "sg" => TurnBitAlone(value),
                 _ => value,
             };
 
@@ -245,6 +249,8 @@ public sealed class BoatBuilderWalkTests
     [DataRow("two-planks")]
     [DataRow("rank-falls")]
     [DataRow("rank-nothing")]
+    [DataRow("flag-full")]
+    [DataRow("flag-settler")]
     public void TheBoatBuilderWorksAsTheOriginalsPassesRunHim(string name)
     {
         var scenario = Load(name);

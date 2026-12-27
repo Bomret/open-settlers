@@ -116,6 +116,16 @@ public sealed class BoatBuilderRules(JobParts parts) : JobRules<BoatBuilder>(par
             stroke++;
             if (stroke == BoatReady)
             {
+                // With a settler on the flag's node (south-east of the door, 0x432d63 to 0x432d95) the boat stays shown: byte 11 goes back to 8
+                // and the timer to 0, so the next turn that any time passed in tries again.
+                if (_movement.Occupant(_movement.Neighbour(settler, 1).Index) is not null)
+                {
+                    _movement.Become(settler, new MakesBoats { Stroke = BoatReady - 1 });
+                    settler.Timer = 0;
+
+                    return false;
+                }
+
                 house.BoatProgress = 0;
                 _movement.Release(node);
                 _movement.Become(settler, new StepsOutWithGood { Good = Good.Boat });
