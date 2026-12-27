@@ -1,0 +1,36 @@
+# Settlers keep to land roads (layouts/land-roads.jsonc): a water road of three steps and a land road of seven join the flags 13,11 and 16,11.
+#   sh tools/play-run.sh land-roads-basic --layout layouts/land-roads.jsonc --content content/basic --fps 10
+wait 0.3
+# The carrier of the road 16,11 to 18,11 walks out from the castle. At the flag 13,11 the water road leads to 16,11 in one road, and he
+# takes the two land roads over 13,13.
+fast-forward until time >= 0:12.00 max 0:30
+wait 0.3
+list to-the-far-road
+expect-at 15 13 carrier
+shot to-the-far-road 14 12 5 2
+# The land road from 13,13 to 16,11 is taken down before he gets there, so his only way leads over water: he turns back to the castle.
+button Remove
+click-tile 14 13
+button Remove
+fast-forward until time >= 0:14.00 max 0:30
+wait 0.3
+list turned-back
+shot turned-back 14 12 5 2
+fast-forward until time >= 0:25.00 max 1:00
+wait 0.3
+list cut-off
+expect-count road = 10
+# The land road is built again: the road asks for its carrier, who walks over land to it.
+button Road
+click-tile 13 13
+click-tile 14 13
+click-tile 15 13
+click-tile 16 13
+click-tile 16 12
+click-tile 16 11
+button Road
+fast-forward until time >= 0:45.00 max 2:00
+wait 0.3
+list joined
+expect-at 17 11 carrier
+shot joined 14 12 5 2
