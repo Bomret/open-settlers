@@ -2026,6 +2026,9 @@ public class EmulateMapStart extends GhidraScript {
     // The sawmill's building type, a large building (size table 0x42d307).
     private static final int SAWMILL = 17;
 
+    // The boat builder's building type, a small building whose handler (0x42e429) reads the flag pointer at +0xe.
+    private static final int BOAT_BUILDER = 3;
+
     // The mill's building type, a small building (size table 0x42d307) whose handler (0x42e2a0) reads the flag pointer too.
     private static final int MILL = 15;
     // The farm's building type, a large building (size table 0x42d307): its node takes the object code 3, which the farmer's search for a
@@ -2067,10 +2070,10 @@ public class EmulateMapStart extends GhidraScript {
     }
 
     // What a placed building holds beyond the small building's: the object code at the node (2 for a small building, 3 for a large one such as the sawmill, the farm, the baker,
-    // the butcher's shop, and the pig farm, its top bit kept) and, for the sawmill, the mill, the baker, the butcher's shop, the pig farm, the iron and gold smelters, the military buildings, and the four mines (types 5 to 8), the flag pointer a building holds at +0xe once its site is built
-    // (0x43ef82), through which the handlers (0x42da0b, 0x42e2a0, 0x42e37e, 0x42e1b3, 0x42e0fa, 0x42de2e, 0x42df73, 0x42dab6 to 0x42dd50) keep their request's rank.
+    // the butcher's shop, and the pig farm, its top bit kept) and, for the sawmill, the mill, the boat builder, the baker, the butcher's shop, the pig farm, the iron and gold smelters, the military buildings, and the four mines (types 5 to 8), the flag pointer a building holds at +0xe once its site is built
+    // (0x43ef82), through which the handlers (0x42da0b, 0x42e429, 0x42e2a0, 0x42e37e, 0x42e1b3, 0x42e0fa, 0x42de2e, 0x42df73, 0x42dab6 to 0x42dd50) keep their request's rank.
     private void markBuilding(int type, long item, long flag, long codeAddress) throws Exception {
-        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == TOOLMAKER || type == WEAPONSMITH || isMilitary(type) || isMine(type)) {
+        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == TOOLMAKER || type == WEAPONSMITH || type == BOAT_BUILDER || isMilitary(type) || isMine(type)) {
             putInt(item + 0xe, flag);
         }
         emu.writeMemory(toAddr(codeAddress), new byte[] {(byte) ((emu.readMemory(toAddr(codeAddress), 1)[0] & 0x80) | (type == SAWMILL || type == FARM || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == TOOLMAKER || type == WEAPONSMITH || type == WATCHTOWER || type == LARGE_CASTLE ? 3 : 2))});

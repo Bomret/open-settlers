@@ -34,4 +34,36 @@ public sealed class EmulatorWaterTests
         lines.Should().Contain(line => line.StartsWith("EMU castle ", StringComparison.Ordinal));
         HasSettlerOfJob(lines, 1).Should().BeTrue(because: "the water road asks for a boatman");
     }
+
+    // Stock entry e of the castle's storage item counts the good e + 1: the word at 6 + 2 * e, little-endian.
+    static int[] CastleStock(string[] lines, int entry) =>
+        [
+            .. lines
+                .Select(line => Regex.Match(line, " st=([0-9A-F]{240})"))
+                .Where(match => match.Success)
+                .Select(match => match.Groups[1].Value.Substring(2 * (6 + 2 * entry), 4))
+                .Select(word => Convert.ToInt32(word[2..] + word[..2], 16)),
+        ];
+
+    // The goods on the places of the flag in the slot, over all lines that list it: the good is bits 0 to 4 of a place's byte.
+    static int[] GoodsOnFlag(string[] lines, int slot) =>
+        [
+            .. lines
+                .Select(line => Regex.Match(line, $" f{slot}=([0-9A-F]{{140}})"))
+                .Where(match => match.Success)
+                .SelectMany(match => Convert.FromHexString(match.Groups[1].Value)[0x0c..0x14])
+                .Select(place => place & 0x1f),
+        ];
+
+    // A finished boat builder (type 3) at the flag 12,26 and two planks (good 8) laid on the castle's flag, one after the
+    // other: its worker makes two boats (good 9) and lays them on its flag (slot 2), from where they reach the castle's
+    // stock (entry 8).
+    [TestMethod]
+    public void ABoatBuilderTurnsTwoPlanksIntoTwoBoatsOnItsFlag()
+    {
+        var lines = Emulate("goods:1:1234,5678,9ABC:0:15,25:12,26:16,26,3333:12,26,3:4000:0::-1:600,0,8,1;1300,0,8,1");
+
+        GoodsOnFlag(lines, 2).Should().Contain(9, because: "the boat builder lays its boats on its flag");
+        CastleStock(lines, 8).Last().Should().Be(2);
+    }
 }
