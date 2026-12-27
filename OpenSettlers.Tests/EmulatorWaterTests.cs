@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -65,5 +66,22 @@ public sealed class EmulatorWaterTests
 
         GoodsOnFlag(lines, 2).Should().Contain(9, because: "the boat builder lays its boats on its flag");
         CastleStock(lines, 8).Last().Should().Be(2);
+    }
+
+    // The building draw of the finished boat builder at 11,25 while its worker builds the first boat: the growing boat is
+    // the one good sprite, drawn at its place beside the house, with a later entry the further the work is.
+    [TestMethod]
+    public void TheDrawOfABoatBuilderShowsItsGrowingBoat()
+    {
+        var lines = Emulate(
+            "draw:1000-1000,1500-1500,1900-1900:site@11,25:goods:1:1234,5678,9ABC:0:15,25:12,26:16,26,3333:12,26,3:1901:0::-1:600,0,8,1"
+        );
+
+        var boats = lines
+            .Select(line => Regex.Match(line, ";good([0-9]+)/-?[0-9]+,-?[0-9]+$"))
+            .Where(match => match.Success)
+            .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture));
+
+        boats.Should().Equal(175, 177, 180);
     }
 }
