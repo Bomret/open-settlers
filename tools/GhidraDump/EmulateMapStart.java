@@ -426,7 +426,7 @@
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
 //   #dummy=settler           takes the slot 0 of the settler table before the castle, as MapGen_InitParams (0x421530) does, so the castle's keeper has slot 1
 //   #castle=STOCK/WAITING    the storage of player 0's castle after its placement, STOCK and WAITING as in a stores entry (either may be
-//                            empty). The line "castle node=" lists the node, the item, and the waiting settlers.
+//                            empty; the value holds both, with the "/" between). The line "castle node=" lists the node, the item, and the waiting settlers.
 //   #down=PASS@X,Y;...       (the verbs home and supply) takes the building at the node X,Y down with Building_Remove (0x4617fd) before the pass PASS, after the
 //                            settler of the verb was sent home at its pass AT where PASS is AT
 //   #switch=PASS@X,Y,A;...   (the verbs home, worker, wood, and goods) presses the storage panel's button A (195 to 200, as the click u@x,y,A of remove) on the
@@ -777,7 +777,13 @@ public class EmulateMapStart extends GhidraScript {
             }
             switch (pair[0]) {
                 case "stores" -> storesSetting = pair[1];
-                case "castle" -> castleSetting = pair[1];
+                case "castle" -> {
+                    // Any other count of fields would lose a part of the value with no error.
+                    if (pair[1].split("/", -1).length != 2) {
+                        throw new IllegalArgumentException("the setting castle takes STOCK/WAITING, not '" + pair[1] + "'");
+                    }
+                    castleSetting = pair[1];
+                }
                 case "slots" -> slotsSetting = Integer.parseInt(pair[1]);
                 case "dummy" -> {
                     if (!pair[1].equals("settler")) {
@@ -4840,7 +4846,7 @@ public class EmulateMapStart extends GhidraScript {
         if (castleSetting.isEmpty()) {
             return;
         }
-        String[] fields = (castleSetting + "/").split("/", -1);
+        String[] fields = castleSetting.split("/", -1);
         long player = PLAYERS + 0x1000;
         long item = TABLES + 0x60000;
         long node = getInt(TABLES + 0x20000 + 0x12L * getWord(item + 4));

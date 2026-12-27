@@ -209,7 +209,7 @@ player owns, as the flag button of player 0 puts the flag there. A command whose
 `searchWorld` (`search`, `actions`, `choose`, `update`, `place`), `entry`, or `cycle` takes no `stores`, `slots`, `dummy`, or `castle` setting and ends with an error where one is given.
 
 - `castle=STOCK/WAITING` sets the storage of player 0's castle after its placement. `STOCK` and `WAITING` take the forms of a `stores`
-  entry below, and either may be empty. `STOCK` entry 8 is the boats (good 9), so `castle=8=1/` holds one boat. `castle=/1=1` holds one
+  entry below, and either may be empty. The value holds the two fields and the `/` between them: any other count ends in an error. `STOCK` entry 8 is the boats (good 9), so `castle=8=1/` holds one boat. `castle=/1=1` holds one
   waiting boatman (job 1). The line `EMU castle node=...` lists the castle's node, the 120 bytes of its storage item, and the waiting
   settlers.
 - `slots=N` sets the slot limit of the storage table (the word `+0x264`, 100 by default). `slots=1` leaves room for the castle only, so

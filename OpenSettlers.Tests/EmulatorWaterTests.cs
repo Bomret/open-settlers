@@ -80,7 +80,8 @@ public sealed class EmulatorWaterTests
     }
 
     // The building draw of the finished boat builder at 11,25 while its worker builds the first boat: the growing boat is
-    // the one good sprite, drawn at its place beside the house, with a later entry the further the work is.
+    // the one good sprite, drawn at its place beside the house (-42,501, as boat-draws.txt records it), with a later entry the
+    // further the work is.
     [TestMethod]
     public void TheDrawOfABoatBuilderShowsItsGrowingBoat()
     {
@@ -89,11 +90,13 @@ public sealed class EmulatorWaterTests
         );
 
         var boats = lines
-            .Select(line => Regex.Match(line, ";good([0-9]+)/-?[0-9]+,-?[0-9]+$"))
+            .Select(line => Regex.Match(line, ";good([0-9]+)/(-?[0-9]+,-?[0-9]+)$"))
             .Where(match => match.Success)
-            .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture));
+            .Select(match =>
+                (Entry: int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), Place: match.Groups[2].Value)
+            );
 
-        boats.Should().Equal(175, 177, 180);
+        boats.Should().Equal((175, "-42,501"), (177, "-42,501"), (180, "-42,501"));
     }
 
     // One command: the water road over the lake, the boatman the original sends to it from the castle's one boat, and a log
@@ -109,6 +112,18 @@ public sealed class EmulatorWaterTests
         GoodsOnFlag(lines, 3).Should().Contain(7);
         GoodsOnFlag(lines, 2).Should().Contain(7, because: "only the water road joins the two flags");
         CastleStock(lines, 6).Last().Should().Be(1);
+    }
+
+    // The verb goods takes the water road and the castle setting too: the road is built, and the boatman (job 1) comes of the
+    // castle's one boat. A road the verb fails to build prints REFUSED and ends no run.
+    [TestMethod]
+    public void AWaterRoadOfTheGoodsVerbGetsABoatmanFromABoatInTheCastle()
+    {
+        var lines = Emulate($"goods:{Lake.Replace("19,26;19,1", "19,26;19,1;12,26")}:12,26,3:120:0::-1#castle=8=1/");
+
+        lines.Should().Contain(line => line.EndsWith("road=19,26,321212223 BUILT", StringComparison.Ordinal));
+        lines.Should().Contain(line => line.StartsWith("EMU castle ", StringComparison.Ordinal));
+        HasSettlerOfJob(lines, 1).Should().BeTrue(because: "the water road asks for a boatman");
     }
 
     // The castle setting belongs to its command (INV-0018): its command prints the same lines alone and after a command of
@@ -132,6 +147,22 @@ public sealed class EmulatorWaterTests
         alone.Should().Contain(line => line.StartsWith("EMU castle ", StringComparison.Ordinal));
         Carrier(Emulate(other, stocked)).Should().Equal(alone);
         Carrier(Emulate(stocked, bare)).Skip(alone.Length).Should().Equal(Emulate(bare));
+    }
+
+    // The setting takes the two fields STOCK/WAITING. A value with another count of fields, an empty one included, would lose a
+    // part with no error, so the call fails and prints no recording, on every verb.
+    [TestMethod]
+    [DataRow($"carrier:{Lake}:120#castle=8=1/1=1/0,0,0", "8=1/1=1/0,0,0")]
+    [DataRow($"carrier:{Lake}:120#castle=8=1", "8=1")]
+    [DataRow($"carrier:{Lake}:120#castle=", "")]
+    [DataRow("rng:0000,0000,0000#castle=", "")]
+    public void ACastleSettingThatIsNotStockAndWaitingFails(string command, string value)
+    {
+        var run = Launch(null, [command]);
+
+        run.Exit.Should().NotBe(0);
+        run.Stdout.Should().Be("");
+        run.Stderr.Should().Contain($"the setting castle takes STOCK/WAITING, not '{value}'");
     }
 
     // A verb that builds no castle drops the setting: the call fails, names the setting, and prints no recording.
