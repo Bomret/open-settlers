@@ -190,6 +190,18 @@ static class ProgramTablesImporter
     /// <summary>The <c>add word [edi+8], imm16</c> of the sawmiller's handler for any other figure byte below 0x80 (the walk).</summary>
     public const int SawmillerWalkAddress = 0x43fccd;
 
+    /// <summary>The handler of the boat builder's figure (<c>0x440151</c>, the target of the stub of job 17).</summary>
+    public const int BoatBuilderHandlerAddress = 0x440151;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boat builder's handler for a figure byte from 0x80 (the work).</summary>
+    public const int BoatBuilderWorkAddress = 0x4401ae;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boat builder's handler for the step that takes a good out (state 5, byte 15 0xd).</summary>
+    public const int BoatBuilderCarryingAddress = 0x4401cb;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boat builder's handler for any other figure byte below 0x80 (the walk).</summary>
+    public const int BoatBuilderWalkAddress = 0x4401d6;
+
     /// <summary>The handler of the miller's figure (<c>0x4400d3</c>, the target of the stub of job 15).</summary>
     public const int MillerHandlerAddress = 0x4400d3;
 
@@ -419,6 +431,7 @@ static class ProgramTablesImporter
         (BuildingType.GoldSmelter, 0x42dfa5),
         (BuildingType.Toolmaker, 0x42e554),
         (BuildingType.Weaponsmith, 0x42e6be),
+        (BuildingType.BoatBuilder, 0x42e45b),
     ];
 
     /// <summary>
