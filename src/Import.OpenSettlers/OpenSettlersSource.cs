@@ -565,6 +565,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
             or Mines
             or Smelts
             or MakesTools
+            or MakesBoats
             or MakesWeapons
             or Fishes
             or Bakes

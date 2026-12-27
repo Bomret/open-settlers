@@ -253,10 +253,11 @@ public static class SettlerEncoder
                 Heading = r.Heading,
                 Next = r.Next,
             },
+            // The boat builder's work: byte 11 counts the strokes of the work (0 while he waits for a plank).
             MakesBoats a => new()
             {
                 State = a.Code,
-                Mode = 0,
+                Mode = a.Stroke,
                 Target = r.Target,
                 Heading = r.Heading,
                 Next = r.Next,
