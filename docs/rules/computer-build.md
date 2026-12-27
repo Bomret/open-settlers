@@ -6,8 +6,8 @@ The build task of a computer player is the entry `0x469a7a`, slots 2, 6, 10, 11,
 **Status:** the 25 need routines are **confirmed** against emulator recordings (`src/Application.Tests/Computer/computer-needs.txt`, 330
 vectors, `needs` verb of `tools/GhidraDump/EmulateMapStart.java`), the can-build check against `computer-canbuild.txt` (100 vectors), the entry against
 `computer-entry.txt` (160 vectors, `entry` verb), and the placement against `computer-placement.txt` (112 runs, `place` verb) with the calls into the
-game recorded and skipped. The follow-up of a placed flag, `0x4655d4`, is not recovered and the engine's road search leaves out the free-site mode
-(**stand-ins**, below).
+game recorded and skipped. The follow-up of a placed flag, `0x4655d4` ([Computer roads](computer-roads.md#the-follow-up-of-a-placed-flag)), runs
+for the flag goal of the water road mode alone (**stand-ins**, below).
 
 ## The needs
 
@@ -102,23 +102,20 @@ state 6, sets result 0, threshold `0x1e`, limit `0xc`.
 - **Geologist:** the flag at (x + 1, y + 1) is placed where the node's state is at least 6. Where `0x4655d4` hits the road words become threshold `0x32`,
   limit 8, result 0. The search runs with refill 8 (or limit 8 where the limit is set), and a result of `0x8000` or more takes the flag down again
   (`0x462153`). The geologist is sent to the flag's node (`0x42bdab`).
-- **Flag:** the flag is placed. A rescore under `0x9470` (the 0x88b8 flag score) calls `0x4655d4` and sets byte 3 bit 4 (the free-site mode of the road
-  search), otherwise the search takes mode 6. The result starts at `0xffff`. No take-down follows in this branch. The engine places the flag only for
-  the mode-6 case (stand-ins below).
+- **Flag:** the flag is placed. A rescore under `0x9470` (the 0x88b8 flag score: no road near, water nodes around, and a boat or a waiting
+  boatman) calls `0x4655d4` and sets byte 3 bit 4 (the water road mode of the road search), otherwise the search takes mode 6. The result starts
+  at `0xffff`. No take-down follows in this branch, so the flag stays where the search builds no road.
 
 The engine sends each placement as the computer player's command through the command sink (cause `build task`, ADR 0024): place building (`0x449a63`),
-place flag (`0x4422c5`), send geologist, remove flag, and remove building. Its road search is `ComputerRoads.Run` (`0x46e00b`), which sends a flag where the
+place flag (`0x4422c5`), take in roads (`0x4655d4`), send geologist, remove flag, and remove building. Its road search is `ComputerRoads.Run` (`0x46e00b`), which sends a flag where the
 road ends at a new one, then the road.
 
 **Stand-ins and departures:**
 
-- `0x4655d4` (the follow-up of a site's flag, which looks for a neighbor road to repair) is not recovered. The engine reports no hit: its flag and building
-  placement split a road themselves. **Outcome:** where the original's follow-up hits, the road words become result 0, so a road search that then fails
-  leaves the building standing. The engine's "no hit" leaves result `0xffff` in node state 7 (and the starting words of the building's state), so a failed
-  search takes the building down.
-- `ComputerRoads.Run` refuses the free-site mode (`0x46f7cb` leaves the road's `+4` bits unwritten and `0x4655d4` runs after the flag there; the road command
-  does neither). A flag whose rescore is under `0x9470` would stay with no road, so the engine **does not place it** (`ComputerPlacement.FreeSiteRoads`
-  false): the goal's score is spent and nothing changes. The free-site mode is not ported.
+- The follow-up `0x4655d4` of a building's and a geologist's flag is not run. The engine reports no hit: its flag and building
+  placement split a road under the node themselves. **Outcome:** a road that passes around such a flag stays where it is, and where the
+  original's follow-up hits, the road words become result 0, so a road search that then fails leaves the building standing. The engine's
+  "no hit" leaves result `0xffff` in node state 7 (and the starting words of the building's state), so a failed search takes the building down.
 - A goal 24 with no castle placed takes the castle's mode in the original. The engine places no castle and does nothing.
 - **Refused commands (INV-0020). Departure.** The sink refuses what the rules refuse, and the engine ends the placement there. The original does not:
   its caller tests no result of the building call or of the flag call. The raise of `+0x1b8` (`0x46def0`, `0x46df00`) runs before the call of
@@ -130,7 +127,7 @@ road ends at a new one, then the road.
   runs the follow-up and the road search over the site. The engine keeps the raise too. It departs only by skipping what would run over a node with
   nothing on it: a refused building site gets no follow-up and no road search, and a refused flag (a flag goal, or a geologist's flag) gets no road
   search and sends no geologist.
-  A road the game refuses (`GameFactory.BuildRoad`) takes down the flag the road would have ended at, so the search leaves no orphan flag.
+  The road rules judge a road before the flag at its far end goes out (`GameFactory.BuildRoad`), so a refused road places neither.
 - The decay lowers `+0x1b8` and the end of executor state 1 resets it (`computer-executor.md`).
 
 ## The writer of player byte 3 bit 0
