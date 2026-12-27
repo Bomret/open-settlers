@@ -463,6 +463,8 @@ script alone. Add a layout only where none of them holds the situation.
 - `layouts/boatman-removal.jsonc` with `play/boatman-removal.play` (`--content content/basic`, no install): a water road over a lake and one along
   a strip of water. The remove click and the flag button refuse what the original refuses, a flag on a shore node splits a water road, and the
   boatman of the road that is taken down rows ashore and walks to the castle.
+- `layouts/boatman-drawn.jsonc` with `play/boatman-drawn.play`, with the install or `--content content/basic`: the boatmen of two players walk
+  to their water roads, wait in their boats, row empty, and row with a good. The shots show how each set draws them.
 - `play/basic-keeper-waits.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: the castle hands out nothing
   while it rises, because the road's carrier waits in it and a hand-out goes only over roads that hold a carrier. Its keeper stays inside while a geologist leaves, and waits at the door while a settler stands on the flag's node.
 - `play/basic-storehouse.play`, `play/basic-storehouse-split.play`, `play/basic-storehouse-switches.play` (with a pinned digest), and

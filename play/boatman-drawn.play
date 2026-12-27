@@ -1,0 +1,34 @@
+# The boatman is drawn on land, waiting in his boat, rowing empty, and rowing with a good, for two players
+# (layouts/boatman-drawn.jsonc). Run it on the install and on the basic set, and look at the shots:
+#   sh tools/play-run.sh boatman-drawn --layout layouts/boatman-drawn.jsonc --content "$SIEDLER_DIR" --fps 10
+#   sh tools/play-run.sh boatman-drawn --layout layouts/boatman-drawn.jsonc --content content/basic --fps 10
+wait 0.3
+expect-count boatman = 2
+list start
+shot waiting 14 11 3 4
+shot waiting-other 27 21 3 4
+fast-forward until ticks >= 80 max 60000
+wait 0.3
+list t80
+shot walking 12 11 3 4
+fast-forward until ticks >= 100 max 60000
+wait 0.3
+shot walking-second 13 13 3 4
+fast-forward until ticks >= 120 max 60000
+wait 0.3
+list t120
+shot rowing-out 14 11 3 4
+shot rowing-out-other 27 21 3 4
+fast-forward until ticks >= 140 max 60000
+wait 0.3
+list t140
+shot rowing-back 14 11 3 4
+shot rowing-back-other 27 21 3 4
+fast-forward until ticks >= 210 max 60000
+wait 0.3
+shot rowing-second 15 13 3 4
+fast-forward until ticks >= 235 max 60000
+wait 0.3
+list t235
+shot rowing-second-back 14 13 3 4
+expect-count boatman = 3
