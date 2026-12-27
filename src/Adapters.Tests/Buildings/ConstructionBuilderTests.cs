@@ -67,6 +67,14 @@ public sealed class ConstructionBuilderTests
     public void AMiningBuildingAsksForItsWorkerAndHeWalksInAsTheOriginalDoes(string name) =>
         Replay("worker-tools.txt", name);
 
+    // The boat builder (docs/rules/boat-builder.md): his site takes 3 planks and no stone with no digger, and the finished house asks
+    // for him, with a settler without a job and a hammer, and again after the retry scan where the castle holds no hammer.
+    [TestMethod]
+    [DataRow("boat-builder")]
+    [DataRow("boat-builder-no-hammer")]
+    public void TheBoatBuildersHouseIsBuiltAndGetsItsWorkerAsTheOriginalDoes(string name) =>
+        Replay("construction-boat-builder.txt", name);
+
     internal static void Replay(string fixture, string name)
     {
         var scenario = EmulatorFixture.Load(fixture).Single(candidate => candidate.Name == name);
@@ -126,6 +134,13 @@ public sealed class ConstructionBuilderTests
                 if (click[0] == 'c')
                 {
                     // c@x,y: a classification the original made; it changes nothing the engine keeps.
+                    continue;
+                }
+
+                if (click[0] == 'w')
+                {
+                    // w@OFFSET,V: a player word written by hand. The one scenario with it sets the word the boat builder's handler
+                    // shifts for the rank of its planks, a rank the engine does not port.
                     continue;
                 }
 
