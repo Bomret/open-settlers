@@ -17,7 +17,9 @@ public sealed class RoadPlanner(RuleTables tables, Map map, PlayerBlocks players
     public RoadStatus Check(int x, int y, IReadOnlyList<int> directions, bool flagAtEnd = false) =>
         !players.HasCastle(player)
             ? RoadStatus.Refused
-            : RoadBuilding.Walk(tables, map, x, y, directions, keep: false, player: player, flagAtEnd: flagAtEnd).Status;
+            : RoadBuilding
+                .Walk(tables, map, x, y, directions, keep: false, player: player, flagAtEnd: flagAtEnd)
+                .Status;
 
     /// <summary>The road the directions draw from the flag on the node, with the status of the drawing; no road before the castle stands.</summary>
     public (RoadStatus Status, Road? Road) Plan(int x, int y, IReadOnlyList<int> directions) =>

@@ -1487,7 +1487,8 @@ public sealed class Removal(
                 var from = node;
                 node = NodeAfter(node, road.Directions[step]);
                 int[]? through =
-                    from == first && node == second ? [(direction + 3) % Direction.Count, (direction + 1) % Direction.Count]
+                    from == first && node == second
+                        ? [(direction + 3) % Direction.Count, (direction + 1) % Direction.Count]
                     : from == second && node == first ? [(direction + 4) % Direction.Count, direction]
                     : null;
                 if (through is null)

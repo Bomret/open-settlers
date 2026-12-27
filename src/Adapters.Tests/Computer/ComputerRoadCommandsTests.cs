@@ -22,7 +22,8 @@ public sealed class ComputerRoadCommandsTests
         Score = 3,
     };
 
-    static (bool Built, List<int> Kinds) Run(RoadPlan plan, params int[] refused) => Run(plan, roadAllowed: true, refused);
+    static (bool Built, List<int> Kinds) Run(RoadPlan plan, params int[] refused) =>
+        Run(plan, roadAllowed: true, refused);
 
     static (bool Built, List<int> Kinds) Run(RoadPlan plan, bool roadAllowed, params int[] refused)
     {

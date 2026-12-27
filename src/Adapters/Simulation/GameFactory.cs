@@ -504,7 +504,8 @@ public static class GameFactory
         var roads = new Lazy<ComputerRoads>(() => new ComputerRoads(tables, map, buildings, network, flags));
         // The road rules judge a road whose far flag is not placed yet, so that flag and road come together or not at all.
         bool Allows(int player, int x, int y, IReadOnlyList<int> directions) =>
-            new RoadPlanner(tables, map, players, player).Check(x, y, directions, flagAtEnd: true) == RoadStatus.Complete;
+            new RoadPlanner(tables, map, players, player).Check(x, y, directions, flagAtEnd: true)
+            == RoadStatus.Complete;
 
         var placement = new ComputerPlacement(
             players,

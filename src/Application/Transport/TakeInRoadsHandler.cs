@@ -6,7 +6,8 @@ namespace OpenSettlers.Application.Transport;
 /// <param name="history">The history.</param>
 /// <param name="causes">The causes.</param>
 /// <param name="removal">The rules of the roads that change.</param>
-public sealed class TakeInRoadsHandler(Map map, FlagTable flags, GameHistory history, Causes causes, Removal removal) : ICommandHandler
+public sealed class TakeInRoadsHandler(Map map, FlagTable flags, GameHistory history, Causes causes, Removal removal)
+    : ICommandHandler
 {
     /// <inheritdoc/>
     public int Kind => CommandKind.TakeInRoads;
