@@ -139,4 +139,29 @@ public sealed class LandRoadSettlerTests
 
         new StorageSearch(game.Flags, game.Network, game.Storages).Pick(FarFlag).Should().Be(-1);
     }
+
+    [TestMethod]
+    public void AFlagWithWaterRoadsAloneIsNoFlagToWalkHomeFrom()
+    {
+        var game = World();
+        GameBench.Apply(game, CommandKind.PlaceFlag, 22, 6).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.BuildRoad, 20, 6, [0, 0]).Should().BeTrue();
+        // A settler of the castle stands south of the flag over the water, its work taken away.
+        var settler = ((SettlerTable)game.Settlers).Add(
+            new Settler(new Jobless(), 0, 22, 7, 0, new ClaimsHomeNode())
+        );
+
+        for (var tick = 0; tick < 200 && game.Settlers[settler].Activity is not WalksFree; tick++)
+        {
+            game.Tick();
+        }
+
+        var walk = (WalksFree)game.Settlers[settler].Activity;
+        var target = (
+            X: game.Settlers[settler].X + walk.Trip.Remaining.East,
+            Y: game.Settlers[settler].Y + walk.Trip.Remaining.South
+        );
+        target.Should().NotBe((22, 6));
+        game.Flags.SlotAt(target.X, target.Y).Should().BeOneOf(CastleFlag, FarFlag, WayFlag);
+    }
 }
