@@ -421,7 +421,9 @@ public sealed class ComputerRoadsTests
     }
 
     [TestMethod]
-    public void AFlagWithAllSixRoadsStartsNoSearch()
+    [DataRow(false, DisplayName = "six land roads")]
+    [DataRow(true, DisplayName = "five land roads and a water road")]
+    public void AFlagWithAllSixRoadsStartsNoSearch(bool oneWater)
     {
         var flags = new FlagTable();
         var network = new RoadNetwork();
@@ -437,7 +439,7 @@ public sealed class ComputerRoadsTests
                     ToSlot = other,
                     ToDirection = 0,
                     Directions = [direction],
-                    Water = false,
+                    Water = oneWater && direction == 0,
                 }
             );
         }

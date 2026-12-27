@@ -199,21 +199,40 @@ public sealed class LandRoadSettlerTests
     [TestMethod]
     public void AWorkerWhoseWayIsCutIsNoLongerOnTheWayToTheBuilding()
     {
+        var (game, hut, worker) = WorkerOnTheWayToAHut();
+
+        CutTheLandWay(game);
+        RunUntil(game, () => game.Settlers[worker].Activity.GoingTo is ToStorage);
+
+        hut.WorkerOnTheWay.Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void ASettlerWhoseWayIsCutLeavesOneKnightFewerOnTheWayToABuildingThatExpectsNoWorker()
+    {
+        var (game, hut, settler) = WorkerOnTheWayToAHut();
+        // A knight on his way counts in the building's byte 8, as a worker does in the bit 7 of its byte 5.
+        hut.WorkerOnTheWay = false;
+        hut.KnightsComing = 1;
+
+        CutTheLandWay(game);
+        RunUntil(game, () => game.Settlers[settler].Activity.GoingTo is ToStorage);
+
+        hut.KnightsComing.Should().Be(0);
+    }
+
+    // A finished woodcutter's hut whose worker has been asked for and is on the way to it.
+    static (Game Game, Building Hut, int Worker) WorkerOnTheWayToAHut()
+    {
         var game = World();
         game.PlaceFinishedBuilding(BuildingType.Woodcutter, 17, 8).Should().BeTrue();
         var hut = game.Buildings.Single(building => building.Type == BuildingType.Woodcutter);
         game.Roster.RequestWorker(hut, new WorkerRequest { Job = new Woodcutter(), Tool = Good.None })
             .Should()
             .BeTrue();
-        var worker = hut.Asked!.Value;
-        // A knight on his way counts in the building's byte 8, as a worker does in the bit 7 of its byte 5.
-        hut.WorkerOnTheWay = false;
-        hut.KnightsComing = 1;
+        hut.WorkerOnTheWay.Should().BeTrue();
 
-        CutTheLandWay(game);
-        RunUntil(game, () => game.Settlers[worker].Activity.GoingTo is ToStorage);
-
-        hut.KnightsComing.Should().Be(0);
+        return (game, hut, hut.Asked!.Value);
     }
 
     [TestMethod]

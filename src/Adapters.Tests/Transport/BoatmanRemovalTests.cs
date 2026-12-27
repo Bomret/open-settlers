@@ -179,7 +179,9 @@ public sealed class BoatmanRemovalTests
         var mill = game.Buildings.Single(building => building.Type == BuildingType.Sawmill);
         var (fill, rank) = (Fill(), Rank());
         var boatman = game.Settlers.Single(settler => settler.Job is Boatman);
-        WalkingActivity.LoadOf(boatman.Activity)?.Good.Should().Be(log, because: "he carries a log when his road goes");
+        var load = WalkingActivity.LoadOf(boatman.Activity);
+        load.Should().NotBeNull(because: "he carries a load when his road goes");
+        load!.Value.Good.Should().Be(log, because: "he carries a log when his road goes");
         foreach (var node in clicks)
         {
             game.Enqueue(

@@ -300,11 +300,11 @@ public sealed class ComputerSettingsTaskTests
         countdowns.SurgeEarly.Should().BeFalse();
     }
 
-    // The planks word of the boat builder has two writers: the settings task (0x473ebc) and goal 3 of the build task (0x471401). With no boat in
-    // stock the settings task writes 0x4000 and goal 3 writes 0x88b8, and the later turn's word stays.
+    // The planks word of the boat builder has two writers: the settings task (0x473ebc) and goal 3 of the build task (0x471401). With two boats in
+    // stock the settings task writes 0x3000 and goal 3 writes 0x1fff (computer-settings.txt, computer-needs.txt), and the later turn's word stays.
     [TestMethod]
-    [DataRow(true, (ushort)0x88b8, DisplayName = "the settings turn, then the build turn")]
-    [DataRow(false, (ushort)0x4000, DisplayName = "the build turn, then the settings turn")]
+    [DataRow(true, (ushort)0x1fff, DisplayName = "the settings turn, then the build turn")]
+    [DataRow(false, (ushort)0x3000, DisplayName = "the build turn, then the settings turn")]
     public void ThePlanksWordOfTheBoatBuilderIsTheLaterWriters(bool settingsFirst, ushort expected)
     {
         var game = GameOf();
@@ -315,6 +315,7 @@ public sealed class ComputerSettingsTaskTests
             fields.Stock[tool] = 100;
         }
 
+        fields.Stock[8] = 2;
         fields.Waiting[21] = 3;
         fields.GoalTimers[2] = ushort.MaxValue;
         List<int> placed = [];

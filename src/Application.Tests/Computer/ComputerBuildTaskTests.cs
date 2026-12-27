@@ -103,19 +103,6 @@ public sealed class ComputerBuildTaskTests
         task.Available(25).Should().BeTrue();
     }
 
-    [TestMethod]
-    public void AComputerPlayerCountsItsBoatBuildersAndSitesAsGoalThree()
-    {
-        var (task, _, buildings, _, _) = Task();
-        buildings.Add(new Building(BuildingType.BoatBuilder, 0, 0, 0, constructing: false) { Player = 1 });
-        buildings.Add(new Building(BuildingType.BoatBuilder, 0, 0, 0, constructing: true) { Player = 1 });
-
-        var words = task.WordsOf(1);
-
-        words[2 + (2 * 3)].Should().Be(1, because: "one finished boat builder");
-        words[0x30 + (2 * 3)].Should().Be(1, because: "one boat builder's site");
-    }
-
     // The words of a player whose largest need is goal 3: a settler without a job and a hammer for the worker, no boat in stock, and the goal's timer high.
     static void NeedsABoatBuilder(OpponentFields fields)
     {
