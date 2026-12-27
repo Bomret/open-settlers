@@ -500,6 +500,10 @@ script alone. Add a layout only where none of them holds the situation.
   builds the site. It runs on to the same event and coal. A script names the building type by its stable name, as in
   `expect-at <x> <y> charcoal-burner`. The game view checks that name against the content set's catalog when the step runs.
   `CheckedInLayoutsTests` loads this layout under the basic set only.
+- `play/boat-builder.play` on the game view (seed `1234567812345634`, size 1) and `play/boat-builder-layout.play` on
+  `layouts/boat-builder.jsonc`, each with the install or `--content content/basic`: a boat builder placed with its button and refused on a
+  flag's node, its site, its house and waiting worker, and, from the layout, a finished one with its worker, taken down to show it
+  burning. The run lines are in each script's header.
 - `play/mining-site-history.play` on the game view with the install, seed `4455544685788642`: a coal mine site on the mountain, drawn with the original's scaffold object 185.
 - `play/mining-chain-basic.play` on the game view with `--content content/basic`, seed `4455544685788647`, size 1, and no install.
   `play/mining-chain.play` runs the same seed with the install. Both play the milestone's chain from a fresh game.
