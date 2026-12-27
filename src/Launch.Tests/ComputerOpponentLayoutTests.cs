@@ -26,10 +26,11 @@ public sealed class ComputerOpponentLayoutTests
     const int BasicBound = 19000;
 
     // The game view's digest at the tick BasicBound, as play/basic-computer-opponent.play dumps it. That script's header gives the reasons of its re-pins.
-    const ulong BasicDigest = 0xa2cb1f1cec341ea7UL;
+    const ulong BasicDigest = 0x85e45ad827d263fdUL;
 
-    // The run's end for the storehouse: the computer player places one at 34221 (the build task's goal 10), it is finished at 35133, and its keeper is inside at 35280.
-    const int StorehouseBound = 36000;
+    // The run's end for the storehouse on layouts/computer-storehouse.jsonc: the computer player places one at 28819 (the build task's goal 10), it is
+    // finished at 29690, and its keeper is inside at 29831.
+    const int StorehouseBound = 31000;
 
     // The nodes player 0's castle and guard hut stand on, which the computer player attacks.
     const int HutX = 12;
@@ -215,7 +216,10 @@ public sealed class ComputerOpponentLayoutTests
     [TestMethod]
     public void TheComputerPlayerPlacesAndBuildsAStorehouseOnTheBasicSet()
     {
-        var game = Started(Basic());
+        var game = Started(
+            Basic(),
+            Layout.ReadFile(Path.Combine(PythonTool.RepoRoot(), "layouts", "computer-storehouse.jsonc"))
+        );
         for (var tick = 0; tick < StorehouseBound; tick++)
         {
             game.Tick();
@@ -232,14 +236,14 @@ public sealed class ComputerOpponentLayoutTests
             .BeTrue(because: "its flag marks it as a storage the searches reach");
     }
 
-    // The seed 1234567812345678 draws the start stock level 2 (docs/milestones/m10-computer-opponent.md, "Open"). By tick 30000 the woodcutter's huts
+    // The seed 6356644813537513 draws the start stock level 2 (docs/milestones/m10-computer-opponent.md, "Open"). By tick 30000 the woodcutter's huts
     // are taken down with no tree left to fell, and no planks are left.
     [TestMethod]
     public void WithAPoorStartStockTheStorageSlotsEmptyAndTheKeeperStaysAvailableOnTheBasicSet()
     {
         var path = Path.Combine(PythonTool.RepoRoot(), "layouts", "computer-opponent.jsonc");
         var read = Layout.Read(
-            File.ReadAllText(path).Replace("4455544685788642", "1234567812345678", System.StringComparison.Ordinal),
+            File.ReadAllText(path).Replace("4455544685788642", "6356644813537513", System.StringComparison.Ordinal),
             path
         );
         var game = Started(Basic(), read);

@@ -69,24 +69,24 @@ wait 0.3
 expect stock:boat = 1
 
 # The boatman carries grain to the mill's side; it then waits at the far shore's flag.
-fast-forward until ticks >= 8150 max 60000
+fast-forward until ticks >= 8000 max 60000
 wait 0.3
 name rower 6 5 boatman
 expect rower.player = 0
 expect rower.carrying = grain
 list carried
 # The carrier of the road from the far shore to the mill's flag. Only grain that crossed the lake goes over that road toward the mill.
-name hauler 4 8 carrier
+name hauler 4 7 carrier
 shot carried 7 7 5 2
-fast-forward until ticks >= 8300 max 60000
+fast-forward until ticks >= 8150 max 60000
 wait 0.3
 name far 5 7 flag
-expect far.goods = grain
-fast-forward until ticks >= 8400 max 60000
+expect far.goods = grain,flour
+fast-forward until ticks >= 8250 max 60000
 wait 0.3
 expect hauler.carrying = grain
 # He takes the grain into the mill: his first handover into a building.
-fast-forward until ticks >= 8510 max 60000
+fast-forward until ticks >= 8370 max 60000
 wait 0.3
 expect-event hauler handover
 # The game ticks no more after a fast-forward until the next shot: without this one the clicks below would change nothing.
@@ -106,11 +106,12 @@ click-tile 8 4
 button Road
 wait 0.3
 expect-at 6 4 road
-fast-forward until ticks >= 11500 max 60000
+# At 11300 the first water road is busy and takes the second boat, so the check comes before.
+fast-forward until ticks >= 11200 max 60000
 wait 0.3
 expect stock:boat = 1
 expect-count boatman = 2
-expect stock:flour >= 16
+expect stock:flour >= 14
 list unserved
 shot unserved 8 7 6 2
 
@@ -129,7 +130,7 @@ list split
 shot split 7 7 5 2
 
 # The half at the castle's shore goes. Its boatman looks for the shore, rows there, and walks into the castle, and no boat returns to the stock.
-name ashore 7 8 boatman
+name ashore 7 9 boatman
 button Remove
 click-tile 7 8
 button Remove

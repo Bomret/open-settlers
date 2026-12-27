@@ -11,8 +11,8 @@ namespace OpenSettlers.Tests.Computer;
 // computer-placement.txt holds the output of the emulator verb place (tools/GhidraDump/emulate.py, ADR 0008): the build task's placement 0x46d832 run once on
 // the world of the verb update with a goal word, player block words, and goal lists, the calls into the game recorded and skipped. A recorded call is a
 // command of the engine's placement: Building_Place (b) a PlaceBuilding, Flag_Place (f) a PlaceFlag, the geologist's request (g) a SendGeologist,
-// Flag_TakeDown (d) a RemoveFlag, and Building_Remove (k) a RemoveBuilding; the road search (r) and the follow-up 0x4655d4 (a) are the placement's two
-// callbacks, and the follow-up of the water road mode's flag is a TakeInRoads command. The placement must make the same calls at the same nodes with the same words of the player block and leave the same goal lists.
+// Flag_TakeDown (d) a RemoveFlag, Building_Remove (k) a RemoveBuilding, and the follow-up 0x4655d4 (a) a TakeInRoads; the road search (r) is the
+// placement's callback. The placement must make the same calls at the same nodes with the same words of the player block and leave the same goal lists.
 [TestClass]
 public sealed class ComputerPlacementTests
 {
@@ -235,15 +235,7 @@ public sealed class ComputerPlacementTests
                 return Outcome() == 'f' ? 0xffff : 0;
             },
             RingSearchesTests.Fixture
-        )
-        {
-            AfterFlagHit = (_, x, y) =>
-            {
-                calls.Add(Snapshot("a", x, y));
-
-                return Outcome() == 'o';
-            },
-        };
+        );
 
         placement.Place(player, goal);
 

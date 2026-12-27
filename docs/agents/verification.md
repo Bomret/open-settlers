@@ -396,7 +396,8 @@ sh tools/play-run.sh head-on-pass --content "$SIEDLER_DIR" --layout layouts/head
   or a file whose bytes differ.
 - A hidden run whose window could draw on every frame prints the line `WARN play run: the window was never hidden`.
   When the hidden run prints that whole line, repro mode reports that the window was never hidden and exits 5. The
-  runs compared nothing.
+  runs compared nothing. On macOS, unlock the screen before a `--repro` run: Godot 4.7.2 reports a minimized window as
+  drawable while the screen is locked.
 - A failed build exits 3 and runs nothing. A run that exits with neither 0 nor 1 ends repro mode with that status and
   reports no comparison.
 - It logs one line to `play-out/runs.log`. Its last field is `repro-match`, `repro-differ`, `repro-never-hidden`,
@@ -479,7 +480,7 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/basic-goods-empty-out.play` on the game view with `--content content/basic`, seed `1234567812345634`, size 1: a castle with no road empties its
   goods out. The flag fills up, the keeper waits at the door, and the stock stays once both outstanding slots are taken.
 - `layouts/castle-falls.jsonc` with `play/castle-falls.play` (the install): a castle falls and its owner plays on with a storehouse.
-- `play/basic-computer-storehouse.play` on `layouts/computer-opponent.jsonc` with `--content content/basic`: the computer opponent builds a storehouse.
+- `play/basic-computer-storehouse.play` on `layouts/computer-storehouse.jsonc` with `--content content/basic`: the computer opponent builds a storehouse.
 - `play/geologist.play` on the game view with the install, seed `1234567812345634`, with a pinned digest. It builds a road to a flag on the mountain,
   presses the Geologist button, and shows the signs of type 1 that the geologist puts around the flag.
   `play/basic-geologist.play` does the same on `--content content/basic` with no install.

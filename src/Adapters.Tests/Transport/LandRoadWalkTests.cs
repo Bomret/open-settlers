@@ -6,7 +6,8 @@ namespace OpenSettlers.Tests.Transport;
 
 // Settlers that a water road cuts off against the emulator (land-road-walks.txt, the verb remove of tools/GhidraDump/emulate.py with the
 // setting tr=): a geologist, a worker, a carrier, and a knight lose their land way, give up what their walk was for, walk on over land to a
-// storage, and are asked for again once a land road joins the flags. The replay is the removal tests' (RemovalReplay.Replay).
+// storage, and are asked for again once a land road joins the flags. In two scenarios with no water, the road a worker walks on is taken down.
+// The replay is the removal tests' (RemovalReplay.Replay).
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class LandRoadWalkTests
@@ -18,7 +19,7 @@ public sealed class LandRoadWalkTests
 
     [TestMethod]
     [DynamicData(nameof(Scenarios))]
-    public void ASettlerThatAWaterRoadCutsOffWalksAsTheOriginalsDoes(string name) =>
+    public void ASettlerWhoseRoadIsTakenDownWalksAsTheOriginalsDoes(string name) =>
         RemovalReplay.Replay(
             Fixture,
             name,

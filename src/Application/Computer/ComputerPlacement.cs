@@ -53,13 +53,6 @@ public sealed class ComputerPlacement(
 
     readonly RingSearches _searches = new(map, buildings, tables, numbering);
 
-    /// <summary>
-    /// The follow-up the original runs after the flag of a building or a geologist's flag (<c>0x4655d4</c>): it tells whether a road that passed
-    /// around the flag was led through it. <b>Stand-in:</b> the engine runs the follow-up for the flags of the water road mode only
-    /// (<see cref="CommandKind.TakeInRoads"/>) and finds none here. Called with the player and the flag's node.
-    /// </summary>
-    public Func<int, int, int, bool> AfterFlagHit { get; init; } = (_, _, _) => false;
-
     /// <summary>Places the goal's building, flag, or geologist (the build task's goal 1 to 25: 24 is the geologist, 25 the flag).</summary>
     public void Place(int player, int goal)
     {
@@ -170,18 +163,8 @@ public sealed class ComputerPlacement(
         var road = fields.Road;
         if (rescore < WaterRoadScore)
         {
-            // 0x46db32: the roads that pass around the flag are led through it; the game refuses the command where none does.
-            send(
-                new Command
-                {
-                    Tick = 0,
-                    Player = player,
-                    Kind = CommandKind.TakeInRoads,
-                    X = x,
-                    Y = y,
-                },
-                Cause
-            );
+            // 0x46db32
+            TakeInRoads(player, x, y);
             fields.SiteBits |= SiteBits.WaterRoads;
             road.Mode = 0;
         }
@@ -257,7 +240,8 @@ public sealed class ComputerPlacement(
         }
 
         var (flagX, flagY) = (Wrap(x + 1, map.Size.Width), Wrap(y + 1, map.Size.Height));
-        if (AfterFlagHit(player, flagX, flagY))
+        // 0x46df62
+        if (TakeInRoads(player, flagX, flagY))
         {
             fields.Road.Threshold = 0x46;
             fields.Road.Limit = 12;
@@ -296,7 +280,8 @@ public sealed class ComputerPlacement(
             }
 
             var road = fields.Road;
-            if (AfterFlagHit(player, flagX, flagY))
+            // 0x46dd78
+            if (TakeInRoads(player, flagX, flagY))
             {
                 road.Threshold = 0x32;
                 road.Limit = 8;
@@ -353,6 +338,20 @@ public sealed class ComputerPlacement(
 
         return fields.Road.Result;
     }
+
+    // 0x4655d4: the roads that pass around the new flag are led through it. Returns false where none does: the game refuses the command.
+    bool TakeInRoads(int player, int x, int y) =>
+        send(
+            new Command
+            {
+                Tick = 0,
+                Player = player,
+                Kind = CommandKind.TakeInRoads,
+                X = x,
+                Y = y,
+            },
+            Cause
+        );
 
     static Command Flag(int player, int x, int y) =>
         new()

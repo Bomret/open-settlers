@@ -323,7 +323,7 @@ if [ -n "$repro" ]; then
           how=repro-differ
         # The whole line PlayDriver.NeverHiddenLine (src/Viewer/PlayDriver.cs) holds; keep the two alike.
         elif grep -qxF 'WARN play run: the window was never hidden' "$log"; then
-          echo "play-run.sh: repro: the window was never hidden, so the runs compare nothing"
+          echo "play-run.sh: repro: the window was never hidden, so the runs compare nothing; on macOS, unlock the screen and run again"
           how=repro-never-hidden
         elif same "$out" "$hidden"; then
           echo "play-run.sh: repro: match"

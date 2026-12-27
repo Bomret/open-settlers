@@ -113,8 +113,8 @@ to the flag itself. It then repaints (`0x45086a`). The routine's sign tells its 
 
 The callers are the commit, for a site end of the water road mode, and the placement of the build task. The placement
 calls it after the flag of a flag goal of the water road mode (`0x46db32`), a geologist (`0x46dd78`), and a building
-(`0x46df62`). The engine runs it for the first two as the player's command `TakeInRoads` (`Removal.TakeInPassingRoads`,
-ADR 0024). The geologist's and the building's calls stay a **stand-in** ([Computer build task](computer-build.md)).
+(`0x46df62`). The engine runs it for each of them as the player's command `TakeInRoads` (`Removal.TakeInPassingRoads`,
+ADR 0024). The game refuses the command where no road passes, which is the routine's sign.
 
 ## The flag search
 

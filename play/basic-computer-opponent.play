@@ -14,7 +14,9 @@
 # Re-pinned when the basic set's boat builder and boatman became ported jobs: the digest mixes a 0 for each unported job's empty waiting list, and
 # a ported job with no original code is mixed only while a settler waits as it, so their two 0s are gone, with nobody waiting
 # (docs/agents/verification.md, "Pinned digests after a change"). Re-pinned when the boat builder took the number 3 in the computer opponent's
-# numbering (OpponentNumbering): its survey scores goal 3, whose list the digest mixes; every node and tick check of the script held.
+# numbering (OpponentNumbering): its survey scores goal 3, whose list the digest mixes; every node and tick check of the script held. Re-pinned when the computer player
+# began to lead the roads that pass around the flag of a new building or a geologist through that flag (docs/rules/computer-roads.md, "The follow-up of a
+# placed flag"); every node and tick check of the script held.
 wait 0.3
 name home 22 14 castle
 name enemy 10 10 castle
@@ -66,4 +68,4 @@ expect far.knights >= 1
 shot late 22 8 8
 list late
 dump late
-expect digest = a2cb1f1cec341ea7
+expect digest = 85e45ad827d263fd
