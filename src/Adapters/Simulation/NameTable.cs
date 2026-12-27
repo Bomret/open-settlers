@@ -206,6 +206,8 @@ public sealed class NameTable(RuleTables tables)
         AddOne(CodeKind.State, 0xf, "leaves-castle", StateEvidence);
         AddOne(CodeKind.State, 0x10, "walks-free", StateEvidence);
         AddOne(CodeKind.State, 0x19, "looks-for-flag-home", StateEvidence);
+        AddOne(CodeKind.State, 0x1a, "looks-for-shore", StateEvidence);
+        AddOne(CodeKind.State, 0x1b, "rows-to-shore", StateEvidence);
         AddOne(CodeKind.State, 0x1c, "claims-node-home", StateEvidence);
         AddOne(CodeKind.State, 0x42, "waits-at-flag", StateEvidence);
         AddOne(CodeKind.State, 0x4a, "leaves-site", StateEvidence);

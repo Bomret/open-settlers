@@ -237,6 +237,7 @@
     <None Include="Buildings/removals.txt" Link="removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Transport/road-builds.txt" Link="road-builds.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Transport/road-splits.txt" Link="road-splits.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Transport/boatman-removals.txt" Link="boatman-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Transport/boatman-walks.txt" Link="boatman-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Transport/land-road-walks.txt" Link="land-road-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Buildings/saw-removals.txt" Link="saw-removals.txt" CopyToOutputDirectory="PreserveNewest" />

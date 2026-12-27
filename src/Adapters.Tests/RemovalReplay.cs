@@ -74,7 +74,7 @@ static class RemovalReplay
     {
         var state = Convert.ToByte(expected[20..22], 16);
         var mode = Convert.ToByte(expected[22..24], 16);
-        var residue = state == 0x19 && expected[28..32] == "0023";
+        var residue = state is 0x19 or 0x1a && expected[28..32] == "0023";
         var flagWord = state switch
         {
             0x42 or 0x43 or 0x44 or 0x45 => true,
@@ -89,9 +89,9 @@ static class RemovalReplay
 
         // A carrier that walked a road when it was dismissed (state 0x19 with mode 0) keeps the flag it walked to in the word at 12, in
         // the original's numbering: one more than the engine's.
+        // A boatman dismissed on his road (state 0x1a) keeps it too, with his good's number as the mode where he carried one.
         var kept =
-            state == 0x19
-            && mode == 0
+            (state == 0x19 && mode == 0 || state == 0x1a)
             && Convert.ToInt32(expected[26..28] + expected[24..26], 16)
                 == Convert.ToInt32(actual[26..28] + actual[24..26], 16) + 1;
 
@@ -137,9 +137,18 @@ static class RemovalReplay
         for (var index = 0; index < width * map.Size.Height; index++)
         {
             // The link byte of a flag or a building holds the slot, one less than the verb's (the dummies of the tables).
-            static int Link(int value, int code) => value != 0 && code is 1 or 2 or 3 ? value + 1 : value;
+            static int Link(int value, int code) => code is 1 or 2 or 3 ? value + 1 : value;
             var parts = layers
-                .Where(layer => exported.Layer(layer.Item2)[index] != before[layer.Item1][index])
+                .Where(layer =>
+                    layer.Item1 == 4
+                        // A link of slot 0 and no link are both 0 in the engine; the verb's numbering tells them apart.
+                        ? Link(before[4][index], before[3][index] & 0x7f)
+                            != Link(
+                                exported.Layer(MapLayer.Resource)[index],
+                                exported.Layer(MapLayer.Object)[index] & 0x7f
+                            )
+                        : exported.Layer(layer.Item2)[index] != before[layer.Item1][index]
+                )
                 .Select(layer =>
                     layer.Item1 == 4
                         ? string.Create(
@@ -378,6 +387,11 @@ static class RemovalReplay
                         BitConverter.GetBytes(FlagItems + FlagItemSize * (game.Buildings[slot - 1].Flag + 1))
                     );
                     var length = expected[28..] == flagPointer ? 28 : CompareLength(game.Buildings[slot - 1]);
+                    // A building taken down keeps the clock at 14, and the high word of that pointer stays at 16.
+                    length =
+                        game.Buildings[slot - 1].IsDemolishing && expected[32..] == "0023"
+                            ? Math.Min(length, 32)
+                            : length;
                     BuildingBytes(game.Buildings[slot - 1], width)[..length]
                         .Should()
                         .Be(expected[..length], because: $"{name}: building {slot} {when}");
@@ -480,7 +494,7 @@ static class RemovalReplay
                     if (click.Kind == 'h')
                     {
                         // A finished building north-west of the flag, as the setup's HUTS stand: no command gives one.
-                        game.PlaceFinishedBuilding(TestCatalog.BuildingOf(node[2]), node[0] - 1, node[1] - 1)
+                        Stand(game, node[0] - 1, node[1] - 1, TestCatalog.BuildingOf(node[2]))
                             .Should()
                             .BeTrue(because: $"{name}: the hut at the flag {node[0]},{node[1]} has its site");
                     }
@@ -548,7 +562,8 @@ static class RemovalReplay
                 }
             }
 
-            foreach (var put in puts.Where(candidate => candidate[0] == pass))
+            // The harness also writes a good on a flag a fallen castle took down, whose slot the engine has given up.
+            foreach (var put in puts.Where(candidate => candidate[0] == pass && candidate[1] <= game.Flags.Count))
             {
                 // The fixture holds the original's good byte (the way plus one in bits 5 to 7) and destination word (the slot plus one).
                 game.LayGood(

@@ -99,6 +99,7 @@ public sealed class HutWork(
         registry.Register<StepsOutWithGood>((slot, settler, _) => StepOutWithGood(slot, settler));
         registry.Register<PutsDownGood>((slot, settler, _) => PutDownGood(slot, settler));
         registry.Register<WalksFree>((slot, settler, _) => FreeWalk(slot, settler));
+        registry.Register<RowsToShore>((slot, settler, _) => Row(slot, settler));
         registry.Register<LeavesToAttack>((slot, settler, _) => StepOut(slot, settler));
     }
 
@@ -353,13 +354,94 @@ public sealed class HutWork(
         }
     }
 
-    // A node the walk may step onto: not marked solid (the lake mark) and holding no settler.
-    bool Free(int index) => !Map.At(index).LakeMark && movement.Occupant(index) is null;
+    // State 0x1b, a boatman rows to the shore (0x4349a0). At each node, once the timer has run out, a node without the lake mark
+    // ends the row: the boatman walks home from there (state 0x19, mode 0, timer 0). On the water he takes the steps of the free
+    // walk with these differences: a used-up vector is no arrival, a node is free where it holds no object and no settler, and the
+    // debt of turns that overflows wraps around.
+    // **Stand-in** (ADR 0026): with the vector used up, no walk's memory, and water where the step of such a vector leads, the
+    // original steps there and back for good. He takes state 0x1a again instead, and so another vector
+    // (docs/rules/carriers.md, "The boatman").
+    void Row(int slot, Settler settler)
+    {
+        if (!movement.TimerRan(settler))
+        {
+            RecordWork(slot, EventType.FreeWalk);
+
+            return;
+        }
+
+        while (true)
+        {
+            var row = (RowsToShore)settler.Activity;
+            var trip = row.Trip;
+            if (!Map.At(settler.X, settler.Y).LakeMark)
+            {
+                movement.Become(settler, new SearchesHome());
+                settler.Timer = 0;
+
+                break;
+            }
+
+            var memory = trip.Memory;
+            if (trip.Remaining.IsUsedUp && (memory & 0xf) == 0 && Circles(settler))
+            {
+                movement.Become(settler, new SeeksShore());
+                settler.Timer = 0;
+
+                break;
+            }
+
+            var direction = Choose(
+                settler,
+                trip.Remaining,
+                ref memory,
+                (memory & 8) != 0 ? (memory & 7) + 5 : (memory & 7) - 1,
+                onWater: true
+            );
+            if (direction < 0)
+            {
+                settler.Activity = row with { Trip = trip with { Memory = memory } };
+                settler.Frame = 0x52;
+                settler.Timer = 0x7f;
+
+                break;
+            }
+
+            var (x, y, next) = movement.Neighbour(settler, direction);
+            settler.Activity = row with
+            {
+                Trip = trip with { Remaining = trip.Remaining.After(direction), Memory = memory },
+            };
+            var shape = 4 + 9 * direction + movement.Height(next) - movement.Height(Map.Index(settler.X, settler.Y));
+            movement.Move(slot, settler, x, y, next);
+            if (SettlerMovement.AddToTimer(settler, movement.Tables.StepTime(shape)))
+            {
+                settler.Frame = (byte)shape;
+
+                break;
+            }
+        }
+
+        RecordWork(slot, EventType.FreeWalk);
+    }
+
+    // Whether the step a used-up vector asks for first stays on the water.
+    bool Circles(Settler settler)
+    {
+        var next = movement.Neighbour(settler, movement.Tables.WalkDirection(HeadingClass(0, 0), 0)).Index;
+
+        return Map.At(next).LakeMark && Free(next, onWater: true);
+    }
+
+    // A node the walk may step onto: not marked solid (the lake mark) and holding no settler. A boatman who rows may step off the
+    // water, and onto any node with no object.
+    bool Free(int index, bool onWater) =>
+        (onWater ? !Map.At(index).Object.Exists : !Map.At(index).LakeMark) && movement.Occupant(index) is null;
 
     // The direction a row entry names (0 east to 5 north, -1 for an entry that names none: a table with no row) where the
     // step it leads to is free; -1 for such an entry and for a node that is taken.
-    int Candidate(Settler settler, int direction) =>
-        direction >= 0 && Free(movement.Neighbour(settler, direction).Index) ? direction : -1;
+    int Candidate(Settler settler, int direction, bool onWater) =>
+        direction >= 0 && Free(movement.Neighbour(settler, direction).Index, onWater) ? direction : -1;
 
     // The direction of the next step (0 to 5) or -1 where all are taken, and the memory it leaves in byte 15. A settler with a
     // memory (row 0 or more: the low bits less one, or plus five with bit 3) tries the six directions of that row of the
@@ -367,14 +449,14 @@ public sealed class HutWork(
     // run out takes the step with the memory cleared, one that would overflow starts again from the vector. Else the
     // first direction of the vector's heading class is tried, and then the other five (0x4375ee) with a memory of the
     // step, the parity of the class and the candidate, and half of 6 less the candidate's counter as the debt.
-    int Choose(Settler settler, Vector remaining, ref int memory, int memoryRow)
+    int Choose(Settler settler, Vector remaining, ref int memory, int memoryRow, bool onWater = false)
     {
         if (memoryRow >= 0)
         {
             for (var candidate = 0; candidate < 6; candidate++)
             {
                 var entry = movement.Tables.WalkDirection(memoryRow, candidate);
-                var direction = Candidate(settler, entry);
+                var direction = Candidate(settler, entry, onWater);
                 if (direction < 0)
                 {
                     continue;
@@ -384,14 +466,14 @@ public sealed class HutWork(
                 if (delta < 0)
                 {
                     var sum = memory + (-delta << 4);
-                    if (sum > 0xff)
+                    if (sum > 0xff && !onWater)
                     {
                         memory = 0;
 
-                        return Fresh(settler, remaining, ref memory);
+                        return Fresh(settler, remaining, ref memory, onWater);
                     }
 
-                    memory = sum;
+                    memory = sum & 0xff;
                 }
                 else if (delta > 0)
                 {
@@ -415,14 +497,14 @@ public sealed class HutWork(
             return -1;
         }
 
-        return Fresh(settler, remaining, ref memory);
+        return Fresh(settler, remaining, ref memory, onWater);
     }
 
     // The choice from the vector's heading class (0x437072).
-    int Fresh(Settler settler, Vector remaining, ref int memory)
+    int Fresh(Settler settler, Vector remaining, ref int memory, bool onWater)
     {
         var heading = HeadingClass(remaining.East, remaining.South);
-        var first = Candidate(settler, movement.Tables.WalkDirection(heading, 0));
+        var first = Candidate(settler, movement.Tables.WalkDirection(heading, 0), onWater);
         if (first >= 0)
         {
             return first;
@@ -430,7 +512,7 @@ public sealed class HutWork(
 
         for (var candidate = 1; candidate < 6; candidate++)
         {
-            var direction = Candidate(settler, movement.Tables.WalkDirection(heading, candidate));
+            var direction = Candidate(settler, movement.Tables.WalkDirection(heading, candidate), onWater);
             if (direction < 0)
             {
                 continue;

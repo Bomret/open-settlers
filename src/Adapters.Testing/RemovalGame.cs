@@ -165,7 +165,7 @@ public static class RemovalGame
         foreach (var entry in Stores(stores))
         {
             var head = entry[0].Split(',').Select(int.Parse).ToArray();
-            Huts.Place(game, head[0] - 1, head[1] - 1, BuildingType.Storehouse).Should().BeTrue();
+            Stand(game, head[0] - 1, head[1] - 1, BuildingType.Storehouse).Should().BeTrue();
             var building = game.Buildings.Single(candidate => candidate.X == head[0] - 1 && candidate.Y == head[1] - 1);
             var buildingSlot = Enumerable
                 .Range(0, game.Buildings.Count)
@@ -192,10 +192,52 @@ public static class RemovalGame
     {
         foreach (var hut in Points(huts))
         {
-            Huts.Place(game, hut[0] - 1, hut[1] - 1, TestCatalog.BuildingOf(hut[2]))
+            Stand(game, hut[0] - 1, hut[1] - 1, TestCatalog.BuildingOf(hut[2]))
                 .Should()
                 .BeTrue(because: "the fixture's hut has its site");
         }
+    }
+
+    /// <summary>
+    /// A finished building as the harness stands one, which writes it without judging its site. A building beside the water of a
+    /// generated lake is no site for the engine's placement, so the ground around it is flat land while it is placed and as before
+    /// after.
+    /// </summary>
+    public static bool Stand(Game game, int x, int y, BuildingType type)
+    {
+        if (Huts.Place(game, x, y, type))
+        {
+            return true;
+        }
+
+        const int Grass = 5;
+        const int Reach = 3;
+        var level = game.Map.At(x, y).Height;
+        var saved = new List<(int X, int Y, Terrain Upper, Terrain Lower, int Height)>();
+        for (var dy = -Reach; dy <= Reach; dy++)
+        {
+            for (var dx = -Reach; dx <= Reach; dx++)
+            {
+                var column = (x + dx) & (game.Map.Size.Width - 1);
+                var row = (y + dy) & (game.Map.Size.Height - 1);
+                ref var node = ref game.Map.At(column, row);
+                saved.Add((column, row, node.Upper, node.Lower, node.Height));
+                node.Height = level;
+                node.Upper = new Terrain { Code = Grass };
+                node.Lower = new Terrain { Code = Grass };
+            }
+        }
+
+        var placed = Huts.Place(game, x, y, type);
+        foreach (var (column, row, upper, lower, height) in saved)
+        {
+            ref var node = ref game.Map.At(column, row);
+            node.Upper = upper;
+            node.Lower = lower;
+            node.Height = height;
+        }
+
+        return placed;
     }
 
     // The scenario setting castle=STOCK/WAITING: the stock and the waiting settlers of player 0's castle, as a stores entry names them.
@@ -209,6 +251,13 @@ public static class RemovalGame
         var fields = castle.Split('/');
         var item = game.Storages.Of(0);
         var building = game.Buildings[item.BuildingSlot];
+        // The setting names the stock of each good it lists, whatever the castle of the size starts with.
+        foreach (var good in fields[0].Split('+', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var code = TestCatalog.GoodOf(int.Parse(good.Split('=')[0], CultureInfo.InvariantCulture) + 1);
+            while (item.Take(code)) { }
+        }
+
         Fill(game, item, building.X, building.Y, fields[0], fields[1]);
     }
 

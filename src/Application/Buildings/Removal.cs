@@ -11,7 +11,7 @@ namespace OpenSettlers.Application.Buildings;
 // waited); and the split of a road by a flag put on one of its nodes (docs/rules/roads.md#a-flag-on-a-road): Road_SplitAtFlag
 // 0x4662e2 with the walk Road_GatherSettlers 0x463a40 (Gather) and the join of the flag to each end flag, Road_LinkHalf 0x466719.
 // The split is the inverse of the join of a flag taken down (JoinRoads). **Not ported:** what the player's own block holds (the
-// per-player request words, the counts of the buildings), the states of a boatman whose road goes (0x1a, 0x1b), and the click on the castle (the check
+// per-player request words, the counts of the buildings), and the click on the castle (the check
 // gives it class 0, so the click is refused). A military building (types 0xb, 0x15, 0x16) takes its knights home and runs the territory update (0x4617fd), and the
 // update's pass 0x45ed5f takes down what stands on a node that loses its owner (TakeDownLostNode); docs/rules/removal.md.
 
@@ -422,9 +422,10 @@ public sealed class Removal(
         TouchFlag(slot, EventType.EndOfRoad);
     }
 
-    // 0x46385b (the boatman's state 0x1a is not ported): a settler on a road that goes is dismissed. One on its way to a building
+    // 0x46385b: a settler on a road that goes is dismissed. One on its way to a building
     // at a flag frees the building's wait for a worker; one on its way to a road frees the road's carrier-on-the-way bits; one
-    // that carries a good counts it lost. It then looks for the nearest flag on the way home (state 0x19).
+    // that carries a good counts it lost. It then looks for the nearest flag on the way home (state 0x19, a boatman
+    // who is not walking to the road 0x1a).
     // **Inferred:** the carrier dismissed while it carries a good is read from the code; no emulator or debugger run reaches
     // this. Open lead in docs/milestones/m3-first-loop.md (a carrier carrying a good on a road that goes).
     void Dismiss(int slot)
@@ -463,7 +464,11 @@ public sealed class Removal(
             CountLost(load.Good, load.Destination);
         }
 
-        movement.Become(settler, new SearchesHome());
+        // A boatman who is not on a walk rows ashore from where he is (state 0x1a); one still on his way walks home.
+        movement.Become(
+            settler,
+            settler is { Job: Boatman, Activity: not Walks } ? new SeeksShore() : new SearchesHome()
+        );
         beginWalkHome(slot);
         Touch(slot, EventType.Dismiss);
     }
@@ -526,7 +531,7 @@ public sealed class Removal(
     }
 
     // State 0x44 (0x43007b): a dismissed carrier that waited takes the node it stands on where no settler stands and goes
-    // home (state 0x19); else it tries again at its next turn.
+    // home (state 0x19, a boatman 0x1a); else it tries again at its next turn.
     void Dismissed(int slot, Settler settler)
     {
         var node = Map.Index(settler.X, settler.Y);
@@ -538,7 +543,7 @@ public sealed class Removal(
         movement.Occupy(node, slot);
         settler.Stamp = movement.Clock;
         settler.Timer = 0;
-        movement.Become(settler, new SearchesHome());
+        movement.Become(settler, settler.Job is Boatman ? new SeeksShore() : new SearchesHome());
         beginWalkHome(slot);
         Touch(slot, EventType.Dismissed);
     }

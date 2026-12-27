@@ -789,6 +789,35 @@ public sealed record ClaimsHomeNode : Activity
     public override int Code => 0x1c;
 }
 
+/// <summary>
+/// State 0x1a (<c>0x4350f8</c>): a boatman whose water road goes while he is on it looks for a place to row to, the nearest flag of
+/// his player that a land road leaves, else a random node with no object (<c>docs/rules/carriers.md</c>, "The boatman").
+/// </summary>
+public sealed record SeeksShore : Activity
+{
+    /// <inheritdoc />
+    public override int Code => 0x1a;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
+}
+
+/// <summary>
+/// State 0x1b (<c>0x4349a0</c>): the boatman rows freely over the lake along a vector until he comes to a node without the lake mark,
+/// and walks home from there.
+/// </summary>
+public sealed record RowsToShore : Activity
+{
+    /// <summary>The row: the steps left and the walk's memory, as a free walk holds them.</summary>
+    public required Trip Trip { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => 0x1b;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
+}
+
 /// <summary>State 53: a knight walks free along a vector (the knights' own walk is not ported).</summary>
 public sealed record KnightWalks : Activity
 {

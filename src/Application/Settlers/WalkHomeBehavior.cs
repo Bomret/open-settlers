@@ -8,12 +8,13 @@ namespace OpenSettlers.Application.Settlers;
 // docs/rules/settlers.md, "Walking home"). It starts with the claim of the node it stands on (state 0x1c). Then comes the search for the nearest
 // flag of its player that a land road leaves (state 0x19). Then come the free walk to it (state 0x10, the woodcutter behaviour's) and the
 // arrival (0x4385ab), which starts the walk along the land roads to a storage (state 2 with the mode 0xfe). Last comes the entry into a
-// storage (EnterStorage). **Not ported:** the boatman's own state 0x1a, the arrival of the jobs whose
-// branch of 0x437ddd is not the generic one (see Job.ArrivesHomeGenerically).
+// storage (EnterStorage). A boatman on the water takes state 0x1a in place of state 0x19, the same search with its own fallback, and
+// rows (state 0x1b, the walk behaviour's) until he is on land. **Not ported:** the arrival of the jobs whose branch of 0x437ddd is not
+// the generic one (see Job.ArrivesHomeGenerically).
 
 /// <summary>
-/// The behaviour of the settlers on the walk home: the activities <see cref="ClaimsHomeNode"/> and <see cref="SearchesHome"/>, and
-/// the arrival and the entry into the storage that the walks of the settlers call.
+/// The behaviour of the settlers on the walk home: the activities <see cref="ClaimsHomeNode"/>, <see cref="SearchesHome"/>, and
+/// <see cref="SeeksShore"/>, and the arrival and the entry into the storage that the walks of the settlers call.
 /// </summary>
 /// <param name="movement">The settlers' ground: the node of each settler, the timer, the change of activity.</param>
 /// <param name="storages">The storages: the walk home goes to the storage of the settler's player.</param>
@@ -50,6 +51,7 @@ public sealed class WalkHomeBehavior(
     {
         registry.Register<SearchesHome>((slot, settler, _) => Search(slot, settler));
         registry.Register<ClaimsHomeNode>((slot, settler, _) => Claim(slot, settler));
+        registry.Register<SeeksShore>((slot, settler, _) => SeekShore(slot, settler));
         registry.Register<Wanders>((slot, settler, _) => Wander(slot, settler));
     }
 
@@ -176,28 +178,70 @@ public sealed class WalkHomeBehavior(
             return;
         }
 
-        var width = Map.Size.Width - 1;
-        var height = Map.Size.Height - 1;
-        var far = ((SearchesHome)settler.Activity).FarEndFirst;
-        var dx = 0;
-        var dy = 0;
-        var found = false;
-        for (var count = 0; count < SearchEntries && !found; count++)
-        {
-            var entry = far ? SearchEntries - count : 1 + count;
-            (dx, dy) = Spiral.SearchOffsets[entry];
-            found = HomeFlag(settler, (settler.X + dx) & width, (settler.Y + dy) & height);
-        }
-
-        if (!found)
-        {
-            (dx, dy) = HomeNode(settler);
-        }
-
+        var (dx, dy) = NearestHomeFlag(settler, ((SearchesHome)settler.Activity).FarEndFirst) ?? HomeNode(settler);
         var walk = new Trip { Remaining = new Vector(dx, dy), Purpose = new Home() };
         settler.Activity = settler.Job is Knight ? new KnightWalks { Trip = walk } : new WalksFree { Trip = walk };
         settler.Timer = 0;
         history.RecordSettler(slot, EventType.SearchedHome, Cause.WalkHome);
+    }
+
+    /// <summary>
+    /// State 0x1a (0x4350f8), once its timer has run out: the boatman looks for the nearest flag home through the spiral entries
+    /// 1 to 258. Where none is found he draws offsets from -16 to 15 until the node holds no object; its owner, its height, and its
+    /// water are not looked at. The offsets become the vector he rows (state 0x1b) with the timer 0.
+    /// </summary>
+    public void SeekShore(int slot, Settler settler)
+    {
+        if (!movement.TimerRan(settler))
+        {
+            history.RecordSettler(slot, EventType.SearchedHome, Cause.WalkHome);
+
+            return;
+        }
+
+        var (dx, dy) = NearestHomeFlag(settler, farEndFirst: false) ?? RowNode(settler);
+        movement.Become(
+            settler,
+            new RowsToShore
+            {
+                Trip = new Trip { Remaining = new Vector(dx, dy), Purpose = new Home() },
+            }
+        );
+        settler.Timer = 0;
+        history.RecordSettler(slot, EventType.SearchedHome, Cause.WalkHome);
+    }
+
+    // The node a boatman rows to where no flag is in reach (the fallback of 0x4350f8).
+    (int East, int South) RowNode(Settler settler)
+    {
+        while (true)
+        {
+            var draw = draws.Draw();
+            var dx = (draw & 31) - 16;
+            var dy = (draw >> 8 & 31) - 16;
+            var index = Map.Index((settler.X + dx) & (Map.Size.Width - 1), (settler.Y + dy) & (Map.Size.Height - 1));
+            if (!Map.At(index).Object.Exists)
+            {
+                return (dx, dy);
+            }
+        }
+    }
+
+    // The offset of the nearest flag home in the entries 1 to 258 of the spiral table, read from either end; null where none is.
+    (int East, int South)? NearestHomeFlag(Settler settler, bool farEndFirst)
+    {
+        var width = Map.Size.Width - 1;
+        var height = Map.Size.Height - 1;
+        for (var count = 0; count < SearchEntries; count++)
+        {
+            var (dx, dy) = Spiral.SearchOffsets[farEndFirst ? SearchEntries - count : 1 + count];
+            if (HomeFlag(settler, (settler.X + dx) & width, (settler.Y + dy) & height))
+            {
+                return (dx, dy);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
