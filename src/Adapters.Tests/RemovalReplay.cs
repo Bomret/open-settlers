@@ -505,9 +505,7 @@ static class RemovalReplay
                                 Building = type,
                                 // The third number of a road's click is its directions, a digit for each step.
                                 Directions =
-                                    kind == CommandKind.BuildRoad
-                                        ? [.. click.Third.Select(c => c - '0')]
-                                        : null,
+                                    kind == CommandKind.BuildRoad ? [.. click.Third.Select(c => c - '0')] : null,
                             }
                         );
                     }

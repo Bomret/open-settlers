@@ -147,9 +147,7 @@ public sealed class LandRoadSettlerTests
         GameBench.Apply(game, CommandKind.PlaceFlag, 22, 6).Should().BeTrue();
         GameBench.Apply(game, CommandKind.BuildRoad, 20, 6, [0, 0]).Should().BeTrue();
         // A settler of the castle stands south of the flag over the water, its work taken away.
-        var settler = ((SettlerTable)game.Settlers).Add(
-            new Settler(new Jobless(), 0, 22, 7, 0, new ClaimsHomeNode())
-        );
+        var settler = ((SettlerTable)game.Settlers).Add(new Settler(new Jobless(), 0, 22, 7, 0, new ClaimsHomeNode()));
 
         for (var tick = 0; tick < 200 && game.Settlers[settler].Activity is not WalksFree; tick++)
         {
@@ -187,9 +185,7 @@ public sealed class LandRoadSettlerTests
         var game = World();
         CutTheLandWay(game);
         // A settler of the castle stands east of the way flag, whose road to the far flag leads on to the castle over water alone.
-        var settler = ((SettlerTable)game.Settlers).Add(
-            new Settler(new Jobless(), 0, 19, 9, 0, new ClaimsHomeNode())
-        );
+        var settler = ((SettlerTable)game.Settlers).Add(new Settler(new Jobless(), 0, 19, 9, 0, new ClaimsHomeNode()));
 
         GameBench.Run(game, 3000);
 
@@ -206,7 +202,9 @@ public sealed class LandRoadSettlerTests
         var game = World();
         game.PlaceFinishedBuilding(BuildingType.Woodcutter, 17, 8).Should().BeTrue();
         var hut = game.Buildings.Single(building => building.Type == BuildingType.Woodcutter);
-        game.Roster.RequestWorker(hut, new WorkerRequest { Job = new Woodcutter(), Tool = Good.None }).Should().BeTrue();
+        game.Roster.RequestWorker(hut, new WorkerRequest { Job = new Woodcutter(), Tool = Good.None })
+            .Should()
+            .BeTrue();
         var worker = hut.Asked!.Value;
         // A knight on his way counts in the building's byte 8, as a worker does in the bit 7 of its byte 5.
         hut.WorkerOnTheWay = false;
@@ -230,9 +228,7 @@ public sealed class LandRoadSettlerTests
         );
         var carrier = Enumerable
             .Range(0, game.Settlers.Count)
-            .First(slot =>
-                game.Settlers[slot].Activity.GoingTo is ToRoad road && road.At is FarFlag or WayFlag
-            );
+            .First(slot => game.Settlers[slot].Activity.GoingTo is ToRoad road && road.At is FarFlag or WayFlag);
         var sides = new[] { game.Flags[FarFlag].Side(2), game.Flags[WayFlag].Side(0) };
 
         CutTheLandWay(game);

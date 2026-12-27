@@ -827,11 +827,7 @@ public sealed class CastleRoster(
     int? TakeWorker(int flag, WorkerRequest request, out StorageItem? storage, out bool made)
     {
         var job = request.Job;
-        var found = _search.Find(
-            [flag],
-            item => item.Waiting(job) is not null,
-            item => Makes(item, request)
-        );
+        var found = _search.Find([flag], item => item.Waiting(job) is not null, item => Makes(item, request));
         if (found is not var (item, _, makes))
         {
             storage = null;

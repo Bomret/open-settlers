@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Tests.Transport;
 
 namespace OpenSettlers.Tests.Computer;
@@ -28,11 +29,12 @@ public sealed class ComputerRoadSearchTests
     [TestCategory(Needs.Install)]
     public void TheSearchesListTheTargetsAndBuildTheRoadsTheEmulatorsComputerPlayerDoes(string run)
     {
-        var command = EmulatorFixture
+        var scenario = EmulatorFixture
             .Load(Fixture)
             .Single(scenario => scenario.Name == run)
             .Command["airoad:".Length..]
-            .Split(':');
+            .Split('#');
+        var command = scenario[0].Split(':');
         var lines = LinesOf(run);
         var header = Fields(lines[0]);
         MapSize.TryFromValue(int.Parse(header["size"], CultureInfo.InvariantCulture), out var size, out _);
@@ -45,6 +47,8 @@ public sealed class ComputerRoadSearchTests
             setup: GameStart.Replay
         );
         Send(game, CommandKind.PlaceCastle, castle[0], castle[1]);
+        // The scenario setting tr=, the lake of a scenario with water roads.
+        RemovalGame.WriteTerrain(map, scenario.Length > 1 ? scenario[1]["tr=".Length..] : "");
         foreach (var flag in command[4].Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             var tile = flag.Split(',').Select(int.Parse).ToArray();

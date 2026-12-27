@@ -419,7 +419,7 @@
 //
 // Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). The verbs that build their world
 // through startWorld take them (the mini-world verbs census, settings, recruit, review, needs, distribute, and warn take stores; supply lists the words of every item as st= under stores).
-//   #boatmen=coming          (the verb remove) marks, after the roads of ROADS, both ends of every water road as expecting its carrier (bit 7 of byte +6 + the
+//   #boatmen=coming          (the verbs remove, home, and worker) marks, after the roads of ROADS, both ends of every water road as expecting its carrier (bit 7 of byte +6 + the
 //                            direction), so that no flag asks for a boatman, which the engine does not port
 // A command whose verb drops a stores entry (an @ entry only capture applies), slots, or dummy ends in an error, as do the search verbs, entry, and cycle given a setting.
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
@@ -2042,6 +2042,13 @@ public class EmulateMapStart extends GhidraScript {
         }
     }
 
+    private void expectBoatmenWhereSet() throws Exception {
+        if (boatmenComing) {
+            expectBoatmen();
+            boatmenApplied = true;
+        }
+    }
+
     /** The scenario setting "boatmen": a direction with a road (byte +3) and no land road (byte +4) is a water road's. */
     private void expectBoatmen() throws Exception {
         for (int slot = 0; slot < ROAD_ITEMS; slot++) {
@@ -2227,6 +2234,7 @@ public class EmulateMapStart extends GhidraScript {
         String slotsSeen = "";
         java.util.Map<Integer, String> otherItems = new java.util.HashMap<>();
         int clock = 0;
+        expectBoatmenWhereSet();
         putWord(STATE + PHASE, 0);
         int warm = parts.length > 8 ? Integer.parseInt(parts[8]) : 0;
         for (int pass = 0; pass < warm; pass++) {
@@ -4814,10 +4822,7 @@ public class EmulateMapStart extends GhidraScript {
                 println("EMU " + label + " road=" + road + (silentRoad(width, road) ? " BUILT" : " REFUSED"));
             }
         }
-        if (boatmenComing) {
-            expectBoatmen();
-            boatmenApplied = true;
-        }
+        expectBoatmenWhereSet();
         putWord(STATE + PHASE, 0);
         int bits = getWord(STATE + 0x30);
         long layerA = getInt(STATE + MAP_BUFFER);
@@ -5133,6 +5138,7 @@ public class EmulateMapStart extends GhidraScript {
                 println("EMU " + label + " road=" + road + (silentRoad(width, road) ? " BUILT" : " REFUSED"));
             }
         }
+        expectBoatmenWhereSet();
         putWord(STATE + PHASE, 0);
         String[] who = parts[6].split("@");
         long settler = TABLES + 0x40000 + 16L * Integer.parseInt(who[0]);

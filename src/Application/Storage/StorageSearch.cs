@@ -79,8 +79,7 @@ sealed class StorageSearch(FlagTable flags, RoadNetwork roads, StorageTable stor
     }
 
     /// <summary>Whether the search from the <paramref name="starts"/> reaches the flag of a storage.</summary>
-    public bool Reaches(IReadOnlyList<int> starts) =>
-        Flags(starts).Any(reached => StorageAt(reached.Flag) is not null);
+    public bool Reaches(IReadOnlyList<int> starts) => Flags(starts).Any(reached => StorageAt(reached.Flag) is not null);
 
     /// <summary>
     /// The storage a request takes its settler from: the first storage in the search's order that <paramref name="holds"/> the settler, else

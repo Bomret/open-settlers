@@ -26,8 +26,8 @@ public sealed record Road
 
     /// <summary>
     /// True when both triangles beside every step of the road are water; false when each step has land beside it. The
-    /// original clears a bit in the flag table's items for a water road (<c>0x444e68</c>); what that bit means is not
-    /// recovered.
+    /// original leaves the land bit of a flag item's direction (byte <c>+4</c>) clear for a water road (<c>0x444e68</c>),
+    /// so the searches of the settlers pass it by (docs/rules/settlers.md, "Water roads").
     /// </summary>
     public required bool Water { get; init; }
 }

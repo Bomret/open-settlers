@@ -70,9 +70,15 @@ public sealed class SettlerSearchRecordingTests
     static Job JobOf(int code) =>
         code >= 22 ? new Knight(code - 22) : Job.Ported.Single(job => job.OriginalCode == code);
 
-    // The game of a command up to its commands: the castle, the flags (those of the storages added where the list lacks them), the roads.
-    static Game Start(string name, string[] parts, string settings, out Map map)
+    // The game of a command up to its commands: the castle, the flags (those of the storages added where the list lacks them), the roads,
+    // and what stand stands at the flags. With the setting tr= (a lake) each command is applied at once, the buildings stand before the
+    // terrain is written (their sites touch the lake, and the harness stands them by hand), and the roads follow it.
+    static Game Start(string[] parts, string settings, Action<Game> stand, out Map map)
     {
+        var terrain = settings
+            .Split('#')
+            .FirstOrDefault(setting => setting.StartsWith("tr=", StringComparison.Ordinal))
+            ?[3..];
         MapSize.TryFromValue(int.Parse(parts[1], CultureInfo.InvariantCulture), out var size, out _);
         var seed = parts[2].Split(',').Select(word => Convert.ToUInt16(word, 16)).ToArray();
         map = MapGenerator.Generate(
@@ -102,6 +108,11 @@ public sealed class SettlerSearchRecordingTests
                 Y = castle[1],
             }
         );
+        if (terrain is not null)
+        {
+            game.ApplyCommands();
+        }
+
         var flags = Points(parts[5]).ToList();
         foreach (var entry in Stores(settings))
         {
@@ -124,6 +135,16 @@ public sealed class SettlerSearchRecordingTests
                     Y = flag[1],
                 }
             );
+            if (terrain is not null)
+            {
+                game.ApplyCommands();
+            }
+        }
+
+        if (terrain is not null)
+        {
+            stand(game);
+            RemovalGame.WriteTerrain(map, terrain);
         }
 
         foreach (var road in parts[6].Split(';').Select(text => text.Split(',')))
@@ -142,6 +163,29 @@ public sealed class SettlerSearchRecordingTests
         }
 
         game.ApplyCommands();
+        if (terrain is null)
+        {
+            stand(game);
+        }
+
+        // The worker verb's late roads (the roads after the warm passes, and their pass).
+        if (parts[0] == "worker" && parts.Length > 11 && parts[10].Length > 0)
+        {
+            foreach (var road in parts[10].Split(';').Select(text => text.Split(',')))
+            {
+                game.Enqueue(
+                    new Command
+                    {
+                        Tick = int.Parse(parts[11], CultureInfo.InvariantCulture),
+                        Player = 0,
+                        Kind = CommandKind.BuildRoad,
+                        X = int.Parse(road[0], CultureInfo.InvariantCulture),
+                        Y = int.Parse(road[1], CultureInfo.InvariantCulture),
+                        Directions = [.. road[2].Select(c => c - '0')],
+                    }
+                );
+            }
+        }
 
         // The castle item's word +0x40 is 5 at the start of the original's game (the five settlers without a job); the engine's castle placement
         // writes it where the supply of settlers does, so the replay sets it.
@@ -321,8 +365,22 @@ public sealed class SettlerSearchRecordingTests
             return;
         }
 
-        var game = Start(name, parts, settings.Length > 1 ? "#" + settings[1] : "", out var map);
-        StandStores(game, settings.Length > 1 ? "#" + settings[1] : "");
+        var game = Start(
+            parts,
+            settings.Length > 1 ? "#" + settings[1] : "",
+            started =>
+            {
+                StandStores(started, settings.Length > 1 ? "#" + settings[1] : "");
+                if (parts[0] == "worker")
+                {
+                    var hut = parts[7].Split(',').Select(int.Parse).ToArray();
+                    Huts.Place(started, hut[0] - 1, hut[1] - 1, TypeOf(hut[2]))
+                        .Should()
+                        .BeTrue(because: "the fixture's hut has its site");
+                }
+            },
+            out var map
+        );
         var passes = int.Parse(parts[parts[0] == "worker" ? 8 : 9], CultureInfo.InvariantCulture);
         var firstCompared = FirstListedPass;
         var timed = settings.Length > 1 ? "#" + settings[1] : "";
@@ -360,13 +418,6 @@ public sealed class SettlerSearchRecordingTests
             }
 
             firstCompared = 60;
-        }
-        else
-        {
-            var hut = parts[7].Split(',').Select(int.Parse).ToArray();
-            Huts.Place(game, hut[0] - 1, hut[1] - 1, TypeOf(hut[2]))
-                .Should()
-                .BeTrue(because: "the fixture's hut has its site");
         }
 
         var order = FlagOrder(parts, settings.Length > 1 ? "#" + settings[1] : "");
@@ -474,8 +525,7 @@ public sealed class SettlerSearchRecordingTests
     // home:N:SEED:L:cx,cy:FLAGS:ROADS:SLOT[@x,y]:AT:PASSES: the settler of the slot is sent home as a take-down sends it.
     static void Home(Scenario scenario, string[] parts, string settings)
     {
-        var game = Start(scenario.Name, parts, settings, out var map);
-        StandStores(game, settings);
+        var game = Start(parts, settings, started => StandStores(started, settings), out var map);
         var who = parts[7].Split('@');
         var slot = int.Parse(who[0], CultureInfo.InvariantCulture);
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
