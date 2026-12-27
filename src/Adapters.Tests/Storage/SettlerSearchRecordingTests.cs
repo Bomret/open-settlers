@@ -291,9 +291,10 @@ public sealed class SettlerSearchRecordingTests
             return;
         }
 
+        var timed = settings.Length > 1 ? "#" + settings[1] : "";
         var game = Start(
             parts,
-            settings.Length > 1 ? "#" + settings[1] : "",
+            timed,
             started =>
             {
                 StandStores(started, Setting(scenario.Command.Split('#'), "stores"));
@@ -309,7 +310,6 @@ public sealed class SettlerSearchRecordingTests
         );
         var passes = int.Parse(parts[parts[0] == "worker" ? 8 : 9], CultureInfo.InvariantCulture);
         var firstCompared = FirstListedPass;
-        var timed = settings.Length > 1 ? "#" + settings[1] : "";
         if (parts[0] == "remove")
         {
             // remove:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS: the clicks [N=]kind@x,y[,A] run before the pass AT, or N where given:
