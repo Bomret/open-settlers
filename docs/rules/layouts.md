@@ -250,6 +250,8 @@ with no `computer` key loads and plays as before. The key is a stand-in of the e
 `play/computer-opponent.play` checks, in the game view with the History Edition's art and rules, that it builds, grows its territory, and attacks player 0, and
 `play/basic-computer-opponent.play` checks the same on the basic content set (the guard hut is captured).
 `src/Launch.Tests/ComputerOpponentLayoutTests.cs` runs both headless to the tick bound each script ends at and pins the digest of each set.
+`layouts/computer-storehouse.jsonc` is the same layout with a seed that lets the computer player build a storehouse on the basic content set
+(`play/basic-computer-storehouse.play`).
 
 ## A second party's buildings
 

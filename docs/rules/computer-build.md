@@ -8,8 +8,8 @@ The build task of a computer player is the entry `0x469a7a`, slots 2, 6, 10, 11,
 `tools/GhidraDump/EmulateMapStart.java`). Confirmed too are these: the can-build check against `computer-canbuild.txt`
 (100 vectors), the entry against `computer-entry.txt` (160 vectors, `entry` verb), and the placement against
 `computer-placement.txt` (112 runs, `place` verb) with the calls into the game recorded and skipped. The follow-up of a
-placed flag, `0x4655d4` ([Computer roads](computer-roads.md#the-follow-up-of-a-placed-flag)), runs for the two flags of
-the water road mode. They are the flag goal's and the commit's site end (**stand-ins**, below).
+placed flag, `0x4655d4` ([Computer roads](computer-roads.md#the-follow-up-of-a-placed-flag)), runs for the flag of a
+building, of a geologist, and of a flag goal or a commit's site end in the water road mode.
 
 ## The needs
 
@@ -121,11 +121,6 @@ road ends at a new one. It then sends the take-in of roads where the plan asks f
 
 **Stand-ins and departures:**
 
-- The follow-up `0x4655d4` of a building's and a geologist's flag is not run. The engine reports no hit: its flag and building
-  placement split a road under the node themselves. **Outcome:** a road that passes around such a flag stays where it
-  is. Where the original's follow-up hits, the road words become result 0. A road search that then fails leaves the
-  building standing. The engine's "no hit" leaves result `0xffff` in node state 7 (and the starting words of the
-  building's state), so a failed search takes the building down.
 - A goal 24 with no castle placed takes the castle's mode in the original. The engine places no castle and does nothing.
 - **Refused commands (INV-0020). Departure.** The sink refuses what the rules refuse, and the engine ends the placement there. The original does not:
   its caller tests no result of the building call or of the flag call. The raise of `+0x1b8` (`0x46def0`, `0x46df00`) runs before the call of

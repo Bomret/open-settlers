@@ -6,7 +6,8 @@ namespace OpenSettlers.Tests.Transport;
 
 // takein-roads.txt is the emulator's output for a flag (0x442244) and the follow-up the computer player runs after a flag it placed (0x4655d4 with
 // 0x465d55, docs/rules/computer-roads.md, "The follow-up of a placed flag") beside a road of a game with carriers. The replay checks the map bytes,
-// the settlers, and the flag items after each click and after each pass: with a carrier walking, one waiting, and a road that passes the flag twice.
+// the settlers, and the flag items after each click and after each pass: with a carrier walking, one waiting,
+// a road that passes the flag twice, and a building at the flag.
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class TakeInRoadsTests
@@ -22,7 +23,13 @@ public sealed class TakeInRoadsTests
         RemovalReplay.Replay(
             Fixture,
             name,
-            (click, _) => [click == 'a' ? CommandKind.TakeInRoads : CommandKind.PlaceFlag],
+            (click, _) =>
+                click switch
+                {
+                    'a' => [CommandKind.TakeInRoads],
+                    'h' => [],
+                    _ => [CommandKind.PlaceFlag],
+                },
             line => false
         );
 }

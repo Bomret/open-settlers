@@ -10,13 +10,7 @@ computer player's part ([Computer roads](../rules/computer-roads.md),
 
 ## Water roads of the computer player
 
-- The engine runs the follow-up of a placed flag, `0x4655d4`, for the flags of the water road mode only. After a
-  building's flag or a geologist's flag it does not run (**stand-in**,
-  [Computer roads](../rules/computer-roads.md#the-follow-up-of-a-placed-flag)).
-- The water test of the water road mode can admit a node that the road rules refuse. The original builds some of those
-  roads, and the engine does not (**stand-in**, [Computer roads](../rules/computer-roads.md)).
-
-## Unexplained in emulator runs
-
-- Of two planks laid on the castle's flag in one pass, one reached the boat builder and the other went back to the
-  castle. Planks laid on the boat builder's own flag went back to the castle.
+- The water test of the water road mode can admit a node that the road rules refuse, because the original's last water
+  test reads the wrong byte and always passes. The original builds some of those roads, and the engine does not
+  (**stand-in** under ADR 0026, [Computer roads](../rules/computer-roads.md#the-judgment-of-a-node)). How often it
+  happens in a game is not measured.
