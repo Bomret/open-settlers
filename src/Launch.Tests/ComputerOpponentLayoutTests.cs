@@ -54,7 +54,7 @@ public sealed class ComputerOpponentLayoutTests
         return Started(tables, read);
     }
 
-    static Game Started(RuleTables tables, LayoutResult read)
+    internal static Game Started(RuleTables tables, LayoutResult read)
     {
         read.Layout.Should().NotBeNull(because: string.Join("; ", read.Problems));
         LayoutLoad
@@ -84,9 +84,9 @@ public sealed class ComputerOpponentLayoutTests
         return game;
     }
 
-    static RuleTables Basic() => new OpenSettlersRuleTables(PythonTool.InRepo("content", "basic")).Read();
+    internal static RuleTables Basic() => new OpenSettlersRuleTables(PythonTool.InRepo("content", "basic")).Read();
 
-    static RuleTables HistoryEdition() => new HistoryEditionRuleTables(TestProgram.OpenInstall()).Read();
+    internal static RuleTables HistoryEdition() => new HistoryEditionRuleTables(TestProgram.OpenInstall()).Read();
 
     static bool IsMilitary(Building building) =>
         building.Type.Name is "guard-hut" or "watchtower" or "large-castle" && !building.Constructing;

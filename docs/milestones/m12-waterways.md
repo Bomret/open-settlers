@@ -11,7 +11,8 @@ ports the water road, the boatman's request, and his work on the road
 ## The boat builder
 
 The site, the request for the worker, the worker's start, the rank of the request for planks, and the work on a boat are ported
-([The boat builder](../rules/boat-builder.md)).
+([The boat builder](../rules/boat-builder.md)). The computer player builds the type as its goal 3
+([Computer build task](../rules/computer-build.md)).
 
 ## The boat
 

@@ -7,16 +7,17 @@ namespace OpenSettlers.Application.Computer;
 /// <summary>
 /// The build task's goals 1 to 23 as the engine's building types (<c>docs/rules/computer-build.md</c>, "The goals"): the original's goal number is
 /// the type code its placement builds (<c>0x46d832</c>, the counts of <c>0x449a63</c>), and each type has its stable name here, so the rule names
-/// no original code (INV-0014). A type of a content set beyond the original's types has no goal, and goals 3 (the boat builder) and 24 and 25
-/// (the geologist and the flag, which build no type) name none.
+/// no original code (INV-0014). A type of a content set beyond the original's types has no goal, and goals 24 and 25 (the geologist and the
+/// flag, which build no type) name none.
 /// </summary>
 static class BuildGoals
 {
-    // The goal of each type; the original's codes 1 to 0x17 but 3 (the boat builder, which the goals name no type for) and 0x18 (the castle, goal 24).
+    // The goal of each type: the original's codes 1 to 0x17 (0x18, the castle, is no goal: goal 24 is the geologist).
     static readonly (int Goal, BuildingType Type)[] Goals =
     [
         (1, BuildingType.Fisher),
         (2, BuildingType.Woodcutter),
+        (3, BuildingType.BoatBuilder),
         (4, BuildingType.Stonecutter),
         (5, BuildingType.GraniteMine),
         (6, BuildingType.CoalMine),

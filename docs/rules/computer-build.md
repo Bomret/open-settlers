@@ -31,7 +31,11 @@ Oddities the port keeps:
 
 - The need words of goals 8 and 10 are the census's plank sum (`+0x3de`) and stone sum (`+0x3e2`): the build task zeroes them, the
   goals rewrite them, and the census adds to them.
-- Goal 3 also writes the boat-builder-planks distribution word `+0x14a`.
+- Goal 3 (`0x471401`) needs a boat builder while the sites of the type 3 (`+0x36`) are fewer than the boat builders waiting (`+0x388`)
+  plus the smaller of the settlers without a job (`+0x390`) and the hammers in stock (`+0x3bc`). The boats in stock (`+0x3ac`) then pick
+  a word: 35000 with none, 20000 with one, from `0x1fff` down to `0x0bff` with two to seven, and 0 with eight or more. The goal writes
+  that word to the boat-builder-planks distribution word `+0x14a`, and its need is the word scaled by the goal's timer. Where the
+  condition on the sites fails, it writes neither.
 - Goals 21 and 22 read `+0x1aa` (at least 8 and 0xa), a word the settings task `0x46d550` writes. Goal 11 is limited by the
   character word `+0x198`.
 - `0x4740e4`, the list-top helper of goals 5 to 8, compares the first score of the list eight times and returns it with its low bit
@@ -58,16 +62,20 @@ state's flags and first sites (`+0x162` to `+0x16a`), the owned nodes (`+0x112`)
 distribution words.
 
 **The goals as types (INV-0014).** A goal's number is the type code the original's placement builds (`0x449a63`, `0x46d832`). The engine names the type by
-its stable name (`BuildGoals`): goal 1 the fisher, 2 the woodcutter, 4 the stonecutter, 5 to 8 the granite, coal, iron, and gold mine, 9 the forester, 10 the
+its stable name (`BuildGoals`): goal 1 the fisher, 2 the woodcutter, 3 the boat builder, 4 the stonecutter, 5 to 8 the granite, coal, iron, and gold mine, 9 the forester, 10 the
 storehouse, 11 the guard hut, 12 the farm, 13 the butcher, 14 the pig farm, 15 the mill, 16 the baker, 17 the sawmill, 18 the iron smelter, 19 the toolmaker,
-20 the weaponsmith, 21 the watchtower, 22 the large castle, and 23 the gold smelter. The goals name no building type for goal 3 (the boat builder),
-whose type has the number 3 in `OpponentNumbering`. The rule reads no original code, so the basic set, which gives its entries none, plays the same goals. A building type beyond these (a content set's own) is no goal and no count. A goal
+20 the weaponsmith, 21 the watchtower, 22 the large castle, and 23 the gold smelter. The rule reads no original code, so the basic set, which gives its entries none, plays the same goals. A building type beyond these (a content set's own) is no goal and no count. A goal
 is available where its type is an entry of the content catalog that a player's placement builds (`BuildingPlacement.PlaceableOf`), the storehouse included
 (`BuildGoals.IsAvailable`): the computer player chooses goal 10 by its need and condition and places the storehouse by the placement mode 3 like any other goal.
 
-**Goal 3's word.** Goal 3 writes the boat builder's planks word (`+0x14a`) to a value no step of the slider makes. The engine sends it as a command of the
-player, `SetSetting` with the exact word (`Command.Word`, `DistributionSettings.TrySetWord`), so no part of the simulation but the player's command path
-changes a player's setting (INV-0020). The command is sent where the word differs from the player's.
+**The planks word's two writers.** Goal 3 (`0x471401`) and the settings task's distribution half (`0x473ebc`,
+[Computer settings](computer-settings.md#the-distribution-half)) both write `+0x14a`. The rotation orders them
+([Computer executor](computer-executor.md#the-rotation)): slot 0 runs the settings task and the slots 2, 6, 10, 11, and 14 run the build
+task, so the word holds what the later of the two turns wrote. The engine's rotation calls them in the same slots. Each writer sends a
+command of the player, `SetSetting` with the exact word (`Command.Word`, `DistributionSettings.TrySetWord`), where the word differs from
+the player's, so only the player's command path changes a player's setting (INV-0020). Goal 3's words are above the steps a person's
+slider makes. A word of 35000 gives a boat builder's empty house the rank 136, above the 15 a storage's hand-out asks for
+([The boat builder](boat-builder.md#the-request-for-the-worker)).
 
 **Stand-in:** the word `-0x12` (read in goal 24's land gate, `owned / 128 + 3` against it) is not recovered and reads as 0. The gate then never holds, so the
 geologist's need is never held back by it where the original's word, if above that count, would hold it back.

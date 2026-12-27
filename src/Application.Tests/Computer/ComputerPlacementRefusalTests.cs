@@ -232,7 +232,7 @@ public sealed class ComputerPlacementRefusalTests
     }
 
     [TestMethod]
-    public void AGoalWithNoEngineTypeSendsNothing()
+    public void AGoalWhoseTypeTheSetLacksSendsNothing()
     {
         var names = Names()
             .Where(name =>
@@ -241,13 +241,19 @@ public sealed class ComputerPlacementRefusalTests
                 ) == 3
             )
             .ToList();
+        var full = RingSearchesTests.Catalog();
+        var catalog = new ContentCatalog(
+            [],
+            full.Buildings.Where(entry => entry.Name != BuildingType.BoatBuilder.Name),
+            []
+        );
 
         names.Should().NotBeEmpty("the recordings place the boat builder's goal");
         foreach (var name in names)
         {
-            var (scenario, _, fields, _, sent) = ComputerPlacementTests.Replay(name);
+            var (scenario, _, fields, _, sent) = ComputerPlacementTests.Replay(name, catalog: catalog);
 
-            sent.Should().BeEmpty(because: $"{name}: the goal of the boat builder has no building type");
+            sent.Should().BeEmpty(because: $"{name}: the set has no boat builder");
             fields.BuildThreshold.Should().Be((ushort)ThresholdOf(scenario.Command), because: name);
         }
     }

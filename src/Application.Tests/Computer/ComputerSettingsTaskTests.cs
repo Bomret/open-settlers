@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
@@ -297,5 +298,48 @@ public sealed class ComputerSettingsTaskTests
         countdowns.First.Should().Be(5);
         countdowns.SurgeRuns.Should().BeFalse();
         countdowns.SurgeEarly.Should().BeFalse();
+    }
+
+    // The planks word of the boat builder has two writers: the settings task (0x473ebc) and goal 3 of the build task (0x471401). With no boat in
+    // stock the settings task writes 0x4000 and goal 3 writes 0x88b8, and the later turn's word stays.
+    [TestMethod]
+    [DataRow(true, (ushort)0x88b8, DisplayName = "the settings turn, then the build turn")]
+    [DataRow(false, (ushort)0x4000, DisplayName = "the build turn, then the settings turn")]
+    public void ThePlanksWordOfTheBoatBuilderIsTheLaterWriters(bool settingsFirst, ushort expected)
+    {
+        var game = GameOf();
+        var fields = game.Players.FieldsOf(1)!;
+        // Tools in stock keep the toolmaker's request low, so the settings task serves the boat builder; a settler and a hammer make the worker.
+        for (var tool = 15; tool < 24; tool++)
+        {
+            fields.Stock[tool] = 100;
+        }
+
+        fields.Waiting[21] = 3;
+        fields.GoalTimers[2] = ushort.MaxValue;
+        List<int> placed = [];
+        var build = new ComputerBuildTask(
+            game.Players,
+            [],
+            // The boat builder alone, so no other need outweighs goal 3.
+            new ContentCatalog(
+                [],
+                RingSearchesTests.Catalog().Buildings.Where(entry => entry.Name == BuildingType.BoatBuilder.Name),
+                []
+            ),
+            game.OwnedNodes,
+            (_, goal) => placed.Add(goal),
+            _ => { },
+            game.Sink.Send
+        );
+
+        Action[] turns = [() => TaskOf(game).Run(1), () => build.Run(1)];
+        foreach (var turn in settingsFirst ? turns : turns.Reverse())
+        {
+            turn();
+        }
+
+        placed.Should().Equal(3);
+        game.Players.Distribution[1].Word(DistributionSetting.BoatBuilderPlanks).Should().Be(expected);
     }
 }
