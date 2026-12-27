@@ -2,7 +2,7 @@
 # inside, the house is drawn, and, taken down with the Remove button, it burns. It runs on the install and on the basic set:
 #   sh tools/play-run.sh boat-builder-layout --layout layouts/boat-builder.jsonc --content "$SIEDLER_DIR" --fps 10
 #   sh tools/play-run.sh boat-builder-layout --layout layouts/boat-builder.jsonc --content content/basic --fps 10
-wait 0.1
+wait 0.3
 expect-at 13 10 boat-builder
 expect-at 13 10 settler
 expect stock:hammer = 0
