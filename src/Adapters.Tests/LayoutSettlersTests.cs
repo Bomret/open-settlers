@@ -388,7 +388,7 @@ public sealed class LayoutSettlersTests
         game.StandWorkerInFinishedHut(BuildingType.Woodcutter, x, y)
             .Should()
             .Be(
-                "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, or baker's building stands on the node"
+                "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, boat builder's, or baker's building stands on the node"
             );
     }
 
@@ -413,7 +413,7 @@ public sealed class LayoutSettlersTests
         game.StandWorkerInFinishedHut(BuildingType.Woodcutter, 13, 10)
             .Should()
             .Be(
-                "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, or baker's building stands on the node"
+                "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, boat builder's, or baker's building stands on the node"
             );
     }
 

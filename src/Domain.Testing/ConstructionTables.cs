@@ -131,7 +131,8 @@ public static class ConstructionTables
     public static readonly Good WeaponsmithTool = TestCatalog.GoodOf(24);
     public static readonly Good WeaponsmithSecondTool = TestCatalog.GoodOf(25);
 
-    // The sizes of the types: the sawmill (0x11), the butcher's shop (0xd), the pig farm, and the storehouse (0xa) are large, the others small.
+    // The sizes of the types: the sawmill (0x11), the butcher's shop (0xd), the pig farm, and the storehouse (0xa) are
+    // large. The mines are mines, the other mining types are large, and the rest are small.
     public static byte[] Sizes()
     {
         var sizes = Enumerable.Repeat((byte)1, TestCatalog.BuildingSlots).ToArray();
@@ -162,11 +163,13 @@ public static class ConstructionTables
     // The made-up planks the forester's site needs.
     public const int ForesterPlanks = 2;
 
-    // The made-up needs, a planks byte and a stones byte for each type: the forester two planks and no stone, every other type none.
+    // The made-up needs, a planks byte and a stones byte for each type. The forester needs two planks and the boat
+    // builder three. A mining type needs two planks, and a large one also one stone. No other type needs any.
     public static byte[] Needs()
     {
         var needs = new byte[2 * TestCatalog.BuildingSlots];
         needs[2 * TestCatalog.CodeOf(BuildingType.Forester)] = ForesterPlanks;
+        needs[2 * TestCatalog.CodeOf(BuildingType.BoatBuilder)] = BoatBuilderPlanks;
         foreach (var type in MiningTypes)
         {
             needs[2 * TestCatalog.CodeOf(type)] = (byte)2;
@@ -175,6 +178,10 @@ public static class ConstructionTables
 
         return needs;
     }
+
+    // The made-up planks the boat builder's site needs, and his worker's tool.
+    public const int BoatBuilderPlanks = 3;
+    public static readonly Good BoatBuilderTool = TestCatalog.GoodOf(16);
 
     // The made-up tool goods: the forester's worker needs the good 17 from the stock, the builder the good 18.
     public static readonly Good ForesterTool = TestCatalog.GoodOf(17);
@@ -186,14 +193,15 @@ public static class ConstructionTables
     // The made-up sawmiller's tool: the good 20.
     public static readonly Good SawTool = TestCatalog.GoodOf(20);
 
-    // The made-up workers: the woodcutter's hut asks for the woodcutter's job with no tool, the forester's for job 8 with a tool, the
-    // sawmill for the sawmiller's job with a tool, the mill for the miller's job with no tool.
+    // The made-up workers of the buildings. The woodcutter, miller, baker, butcher, pig farmer, and smelter workers
+    // need no tool. The others need their made-up tools.
     public static WorkerRequest?[] Workers()
     {
         var workers = new WorkerRequest?[TestCatalog.BuildingSlots];
         void Ask(BuildingType type, WorkerRequest request) => workers[TestCatalog.CodeOf(type)] = request;
 
         Ask(BuildingType.Woodcutter, new WorkerRequest { Job = new Woodcutter(), Tool = Good.None });
+        Ask(BuildingType.BoatBuilder, new WorkerRequest { Job = new BoatBuilder(), Tool = BoatBuilderTool });
         Ask(BuildingType.Forester, new WorkerRequest { Job = Job.Of(8), Tool = ForesterTool });
         Ask(BuildingType.Sawmill, new WorkerRequest { Job = new Sawmiller(), Tool = SawTool });
         Ask(BuildingType.Mill, new WorkerRequest { Job = new Miller(), Tool = Good.None });
@@ -243,7 +251,7 @@ public static class ConstructionTables
     public static ushort[] BlowSteps()
     {
         var steps = new ushort[2 * TestCatalog.BuildingSlots];
-        foreach (var type in new[] { BuildingType.Woodcutter, BuildingType.Forester })
+        foreach (var type in new[] { BuildingType.Woodcutter, BuildingType.Forester, BuildingType.BoatBuilder })
         {
             steps[2 * TestCatalog.CodeOf(type)] = 0x1000;
             steps[2 * TestCatalog.CodeOf(type) + 1] = 0x1000;

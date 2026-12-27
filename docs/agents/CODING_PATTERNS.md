@@ -163,7 +163,6 @@ recovered rule depends on the original's form. The exceptions are:
   compare them, such as `SitePass` and `Removal`, read them by nibble.
 - The computer opponent keeps the original's numbering in its own state words. Its ring searches test the owner, terrain,
   and object bytes of a node by bit, and its census counts the waiting settlers by job number (ADR 0024, INV-0014).
-- `UnportedJob.ArrivesHomeGenerically` reads the job's number, because an unported job has no stable name (INV-0014).
 - Some rules compare the code of a map object, an owner, or a terrain, as the original's test does.
 
 `OriginalCodeBoundaryTests` lists each allowed read of a code, with its reason. A new one needs an entry there. The test

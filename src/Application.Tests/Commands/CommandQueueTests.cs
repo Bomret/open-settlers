@@ -188,7 +188,7 @@ public sealed class CommandQueueTests
         }
     }
 
-    // An added type with no code states its rank in its data: the tannery's 3 puts it before the stonecutter's hut (4), though its
+    // An added type with no code states its rank in its data: the tannery's 0 puts it before the stonecutter's hut (4), though its
     // stable name sorts after.
     [TestMethod]
     public void AnAddedTypeWithNoCodeGoesByTheTieRankItsDataStatesWhicheverIsAddedFirst()
@@ -198,7 +198,7 @@ public sealed class CommandQueueTests
             TestCatalog.Default.Goods,
             TestCatalog
                 .Buildings()
-                .Append(TestCatalog.Buildings().First() with { Name = tannery.Name, OriginalCode = null, TieRank = 3 }),
+                .Append(TestCatalog.Buildings().First() with { Name = tannery.Name, OriginalCode = null, TieRank = 0 }),
             TestCatalog.Jobs()
         );
         var forward = new CommandQueue(catalog);

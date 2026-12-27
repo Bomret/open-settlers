@@ -445,6 +445,8 @@ script alone. Add a layout only where none of them holds the situation.
 - `layouts/storehouse-game.jsonc` with `play/storehouse-game.play` (the install) and `play/basic-storehouse-game.play` (`--content content/basic`, no install):
   a storehouse built, its switches set in its panel, and its stock and waiting settlers checked. Then the storehouse is taken down and the second
   party's castle is taken. Each script ends on a pinned digest.
+  `play/basic-storehouse-refuses-settlers.play` (`--content content/basic`, no install) shows a storehouse whose settlers switch refuses still
+  giving the carrier a road asks for.
 - `layouts/storehouse-goods.jsonc` with four scripts, all with `--content content/basic` and no install:
   - `play/storehouse-goods.play`: goods go to and come from the nearest storage.
   - `play/storehouse-takedown.play`: the Remove button razes a storehouse and refuses the castle.
@@ -456,6 +458,19 @@ script alone. Add a layout only where none of them holds the situation.
     site it was bound for stays a site.
 - `layouts/four-castles.jsonc` with `play/basic-four-keepers.play` (`--content content/basic`, no install): four players on mirrored ground. Each
   castle's keeper waits at the door with a log while eight goods lie on his flag, and lays it once a carrier has taken one.
+- `layouts/land-roads.jsonc` with `play/land-roads-basic.play` (`--content content/basic`, no install): a water road and a longer land road join two
+  flags. A carrier takes the land road and turns back to the castle once that road is taken down. The road gets its carrier once
+  it is built again. Then the settlers beside a flag with a water road alone walk on past it to a flag with a land road.
+- `layouts/boatman.jsonc` with `play/boatman-basic.play` (`--content content/basic`, no install): two water roads. The layout stands a boatman on
+  one and the other asks the castle for its own. Each carries a log from its far flag to the castle.
+- `layouts/boatman-removal.jsonc` with `play/boatman-removal.play` (`--content content/basic`, no install): a water road over a lake and one along
+  a strip of water. The remove click and the flag button refuse what the original refuses. A flag on a shore node
+  splits a water road. The boatman of the road that is taken down rows ashore and walks to the castle.
+- `play/basic-knight-road-gone.play` on `layouts/military-border.jsonc` with `--content content/basic` and no install: the road of a
+  knight on his way to a guard hut is taken down. The hut counts him no longer, and once the road is drawn again it asks for a knight
+  and gets one. The run line is in the script's header.
+- `layouts/boatman-drawn.jsonc` with `play/boatman-drawn.play`, with the install or `--content content/basic`: the boatmen of two players walk
+  to their water roads, wait in their boats, row empty, and row with a good. The shots show how each set draws them.
 - `play/basic-keeper-waits.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: the castle hands out nothing
   while it rises, because the road's carrier waits in it and a hand-out goes only over roads that hold a carrier. Its keeper stays inside while a geologist leaves, and waits at the door while a settler stands on the flag's node.
 - `play/basic-storehouse.play`, `play/basic-storehouse-split.play`, `play/basic-storehouse-switches.play` (with a pinned digest), and
@@ -500,6 +515,26 @@ script alone. Add a layout only where none of them holds the situation.
   builds the site. It runs on to the same event and coal. A script names the building type by its stable name, as in
   `expect-at <x> <y> charcoal-burner`. The game view checks that name against the content set's catalog when the step runs.
   `CheckedInLayoutsTests` loads this layout under the basic set only.
+- `play/boat-builder.play` on the game view (seed `1234567812345634`, size 1) and `play/boat-builder-layout.play` on
+  `layouts/boat-builder.jsonc`, each with the install or `--content content/basic`: a boat builder placed with its button and refused on a
+  flag's node, its site, and its house and waiting worker. From the layout, a finished one with its worker is taken down to
+  show it burning. The run lines are in each script's header.
+- `play/boat-builder-boat.play` on `layouts/boat-builder-boat.jsonc`, with the install or `--content content/basic`: a boat builder makes a
+  boat of each of two planks. It shoots the growing boat and the boat on the flag, and checks the castle's stock and panel. The run lines are
+  in the script's header.
+- `play/boat-builder-takedown.play` on the same layout, with the install or `--content content/basic`: with no plank left in the castle the
+  flag's rank is 0. A take-down removes a working boat builder's growing boat and lets the worker out. A castle that empties
+  its goods out lays its boat on its flag. The run lines are in the script's header.
+- `play/computer-boat-builder.play` on `layouts/computer-boat-builder.jsonc`, with the install or `--content content/basic`: the computer
+  opponent places a boat builder, and a boat reaches its castle. The run lines are in the script's header.
+- `play/computer-water-road.play` on `layouts/computer-water-road.jsonc`, with the install or `--content content/basic`: the computer
+  opponent lays a water road over a lake, and its boatman carries a log across. The run lines are in the script's header.
+- `play/waterways.play` (the install) and `play/waterways-basic.play` (`--content content/basic`, no install) on
+  `layouts/waterways.jsonc`: the whole boat chain through the game view's controls. The computer player's boatman carries
+  a log. A person builds a boat builder, raises its planks in the Settings list, and draws a water road with the Road
+  button. A boatman carries grain over the lake, and a carrier takes it into the mill. A water road with no road on land
+  stays without a boatman. A flag splits the first water road. A half is taken down under its boatman, who walks into
+  the castle.
 - `play/mining-site-history.play` on the game view with the install, seed `4455544685788642`: a coal mine site on the mountain, drawn with the original's scaffold object 185.
 - `play/mining-chain-basic.play` on the game view with `--content content/basic`, seed `4455544685788647`, size 1, and no install.
   `play/mining-chain.play` runs the same seed with the install. Both play the milestone's chain from a fresh game.
@@ -569,7 +604,7 @@ The entries follow, and the game applies them in the file's order:
 - `buildings`: finished-building entries `{"type","x","y"}`. The type is the stable name of a building type the content set can place,
   such as `woodcutter-hut` or `storehouse`. [The layout rules](../rules/layouts.md#finished-buildings) state which buildings
   stand with their worker inside.
-- `settlers`: a carrier waiting on a road.
+- `settlers`: a carrier waiting on a land road, or a boatman waiting on a water road.
 - `goods`: `{"x","y","place","good"}` on a flag.
 
 A refused or repeated entry fails the load with `<file>: <entry>: <reason>`. [The map form](../rules/map-form.md#a-hand-drawn-map)

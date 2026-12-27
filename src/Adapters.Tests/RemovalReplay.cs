@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
+using OpenSettlers.Domain.Settlers;
 using static OpenSettlers.Adapters.Testing.RemovalGame;
 using static OpenSettlers.Testing.EmulatorFixture;
 
@@ -23,6 +24,16 @@ namespace OpenSettlers.Tests;
 /// </summary>
 static class RemovalReplay
 {
+    // The boat's good number in the original, and the word +0x10a of the player block as the program writes it (0x42055e).
+    const int BoatCode = 9;
+
+    const int StorageSearchGenerations = 7;
+
+    // The original's flag table as the harness lays it out, and the size of a flag's item.
+    const int FlagItems = 0x23000000;
+
+    const int FlagItemSize = 0x46;
+
     /// <summary>
     /// The command a click of the remove tool asks for on a node of the class the check 0x44b6e6 gives: the classes 2 to 4 (a flag it
     /// takes down, a building, a node of a road) ask for one, and the others (0 and 1, a flag it refuses) ask for none.
@@ -64,7 +75,7 @@ static class RemovalReplay
     {
         var state = Convert.ToByte(expected[20..22], 16);
         var mode = Convert.ToByte(expected[22..24], 16);
-        var residue = state == 0x19 && expected[28..32] == "0023";
+        var residue = state is 0x19 or 0x1a && expected[28..32] == "0023";
         var flagWord = state switch
         {
             0x42 or 0x43 or 0x44 or 0x45 => true,
@@ -79,9 +90,9 @@ static class RemovalReplay
 
         // A carrier that walked a road when it was dismissed (state 0x19 with mode 0) keeps the flag it walked to in the word at 12, in
         // the original's numbering: one more than the engine's.
+        // A boatman dismissed on his road (state 0x1a) keeps it too, with his good's number as the mode where he carried one.
         var kept =
-            state == 0x19
-            && mode == 0
+            (state == 0x19 && mode == 0 || state == 0x1a)
             && Convert.ToInt32(expected[26..28] + expected[24..26], 16)
                 == Convert.ToInt32(actual[26..28] + actual[24..26], 16) + 1;
 
@@ -127,9 +138,18 @@ static class RemovalReplay
         for (var index = 0; index < width * map.Size.Height; index++)
         {
             // The link byte of a flag or a building holds the slot, one less than the verb's (the dummies of the tables).
-            static int Link(int value, int code) => value != 0 && code is 1 or 2 or 3 ? value + 1 : value;
+            static int Link(int value, int code) => code is 1 or 2 or 3 ? value + 1 : value;
             var parts = layers
-                .Where(layer => exported.Layer(layer.Item2)[index] != before[layer.Item1][index])
+                .Where(layer =>
+                    layer.Item1 == 4
+                        // A link of slot 0 and no link are both 0 in the engine; the verb's numbering tells them apart.
+                        ? Link(before[4][index], before[3][index] & 0x7f)
+                            != Link(
+                                exported.Layer(MapLayer.Resource)[index],
+                                exported.Layer(MapLayer.Object)[index] & 0x7f
+                            )
+                        : exported.Layer(layer.Item2)[index] != before[layer.Item1][index]
+                )
                 .Select(layer =>
                     layer.Item1 == 4
                         ? string.Create(
@@ -213,6 +233,7 @@ static class RemovalReplay
         // remove:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS[:SETS]][:castle-off@PASS], the last part for the emulator alone
         // (the castle's handler is switched off there, since the engine does not model the pointer it leaves: docs/rules/pig-farming.md)
         var settings = scenario.Command.Split('#');
+        var storesStood = RemovalGame.Setting(settings, "stores") is not null;
         var parts = settings[0]
             .Split(':')
             .Where(part => !part.StartsWith("castle-off@", StringComparison.Ordinal))
@@ -224,7 +245,8 @@ static class RemovalReplay
             map,
             handsOutGoods: construct,
             converter: converter,
-            settlerDummy: settings.Contains("dummy=settler")
+            settlerDummy: settings.Contains("dummy=settler"),
+            settings: settings[1..]
         );
         hexOf ??= converter is null ? null : converter.WorkerHex;
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
@@ -238,7 +260,12 @@ static class RemovalReplay
             )
             .Where(click => click.Text[0] != 'c')
             .Select(click =>
-                (click.When, Kind: click.Text[0], Node: click.Text[2..].Split(',').Select(int.Parse).ToArray())
+                (
+                    click.When,
+                    Kind: click.Text[0],
+                    Node: click.Text[2..].Split(',').Select(int.Parse).ToArray(),
+                    Third: click.Text[2..].Split(',') is [_, _, var third] ? third : ""
+                )
             )
             .ToList();
         var puts =
@@ -280,6 +307,7 @@ static class RemovalReplay
         string? counts = null;
         string? own = null;
         string? outstanding = null;
+        string? boats = null;
         var owners = Owners(map);
 
         void Take(Dictionary<string, string> line)
@@ -304,6 +332,7 @@ static class RemovalReplay
             counts = line.GetValueOrDefault("c") ?? counts;
             own = line.GetValueOrDefault("own") ?? own;
             outstanding = line.GetValueOrDefault("out") ?? outstanding;
+            boats = line.GetValueOrDefault("boats") ?? boats;
         }
 
         void Check(string when, Dictionary<string, string> line, byte[][] before)
@@ -328,7 +357,12 @@ static class RemovalReplay
 
             foreach (var (slot, expected) in settlers)
             {
-                if (slot < game.Settlers.Count)
+                // The keeper the harness stands in a storehouse (stores=) holds bytes of its start that the engine's stood keeper
+                // does not: only the castle's own keeper, slot 0, is compared among the keepers then.
+                if (
+                    slot < game.Settlers.Count
+                    && !(storesStood && slot > 0 && game.Settlers[slot].Job is CastleSettler)
+                )
                 {
                     Masked(expected, (hexOf ?? WorkerBytes.Hex)(game.Settlers[slot], width))
                         .Should()
@@ -349,7 +383,16 @@ static class RemovalReplay
                 // Slot 0 is the dummy of the building table, which has no building of the engine's.
                 if (slot > 0 && slot - 1 < game.Buildings.Count && !game.Buildings[slot - 1].IsFree)
                 {
-                    var length = CompareLength(game.Buildings[slot - 1]);
+                    // A building the harness stands finished holds its flag's pointer from 14 on, which the engine does not keep.
+                    var flagPointer = Convert.ToHexString(
+                        BitConverter.GetBytes(FlagItems + FlagItemSize * (game.Buildings[slot - 1].Flag + 1))
+                    );
+                    var length = expected[28..] == flagPointer ? 28 : CompareLength(game.Buildings[slot - 1]);
+                    // A building taken down keeps the clock at 14, and the high word of that pointer stays at 16.
+                    length =
+                        game.Buildings[slot - 1].IsDemolishing && expected[32..] == "0023"
+                            ? Math.Min(length, 32)
+                            : length;
                     BuildingBytes(game.Buildings[slot - 1], width)[..length]
                         .Should()
                         .Be(expected[..length], because: $"{name}: building {slot} {when}");
@@ -368,6 +411,14 @@ static class RemovalReplay
                     .OutstandingBytes(game.CastleStock)
                     .Should()
                     .Be(outstanding, because: $"{name}: the castle's outstanding slots {when}");
+            }
+
+            if (boats is not null)
+            {
+                game.CastleStock.Count(TestCatalog.GoodOf(BoatCode))
+                    .ToString(CultureInfo.InvariantCulture)
+                    .Should()
+                    .Be(boats, because: $"{name}: the castle's boats {when}");
             }
 
             if (counts is not null)
@@ -432,13 +483,51 @@ static class RemovalReplay
                         continue;
                     }
 
+                    if (click.Kind == 'w')
+                    {
+                        // w@O,V writes a word of the player's block that the engine holds as a constant (+0x10a, the generations a search goes on).
+                        node.Should().Equal([0x10a, StorageSearchGenerations]);
+
+                        continue;
+                    }
+
                     var expectedClass = int.Parse(line["class"], CultureInfo.InvariantCulture);
                     if (click.Kind == 'h')
                     {
                         // A finished building north-west of the flag, as the setup's HUTS stand: no command gives one.
-                        game.PlaceFinishedBuilding(TestCatalog.BuildingOf(node[2]), node[0] - 1, node[1] - 1)
+                        Stand(game, node[0] - 1, node[1] - 1, TestCatalog.BuildingOf(node[2]))
                             .Should()
                             .BeTrue(because: $"{name}: the hut at the flag {node[0]},{node[1]} has its site");
+                    }
+
+                    if (click.Kind == 'q')
+                    {
+                        // q@x,y,L: a knight of player 1 stands on the flag as an attacker does, and the building north-west of the
+                        // flag holds no knight. The verb empties the items of the knights it takes out, so no line compares them.
+                        var target = game.Buildings.Single(building =>
+                            !building.IsFree && building.X == node[0] - 1 && building.Y == node[1] - 1
+                        );
+                        foreach (var slot in target.Knights)
+                        {
+                            game.Settlers[slot].Activity = new RawState { StateCode = 0 };
+                            line.Remove($"s{slot}");
+                            settlers.Remove(slot);
+                        }
+
+                        target.Knights.Clear();
+                        target.UnderAttack = true;
+                        var attacker = game.Settlers[game.StandKnight(node[0], node[1], 1)];
+                        attacker.Timer = 0;
+                        attacker.Stamp = 0;
+                        attacker.Activity = new AtEnemyFlag
+                        {
+                            Trip = new Trip
+                            {
+                                Remaining = new Vector(0, 0),
+                                Purpose = new Attacks(),
+                                Memory = 0x34,
+                            },
+                        };
                     }
 
                     if (click.Kind == 'x')
@@ -449,7 +538,7 @@ static class RemovalReplay
                         game.TakeCastleDown(0).Should().BeTrue(because: $"{name}: the castle stands");
                     }
 
-                    if (click.Kind is not ('d' or 'h' or 'g' or 'x'))
+                    if (click.Kind is not ('a' or 'd' or 'h' or 'g' or 'x' or 'q'))
                     {
                         game.RemovalCommandAt(node[0], node[1])
                             .Should()
@@ -478,9 +567,7 @@ static class RemovalReplay
                                 Building = type,
                                 // The third number of a road's click is its directions, a digit for each step.
                                 Directions =
-                                    kind == CommandKind.BuildRoad
-                                        ? [.. node[2].ToString(CultureInfo.InvariantCulture).Select(c => c - '0')]
-                                        : null,
+                                    kind == CommandKind.BuildRoad ? [.. click.Third.Select(c => c - '0')] : null,
                             }
                         );
                     }
@@ -490,7 +577,7 @@ static class RemovalReplay
                     {
                         game.Digest().Should().Be(digest, because: $"{name}: a refused click changes nothing");
                     }
-                    else if (click.Kind is not ('h' or 'x'))
+                    else if (click.Kind is not ('h' or 'x' or 'q'))
                     {
                         game.Digest()
                             .Should()
@@ -506,7 +593,14 @@ static class RemovalReplay
                 }
             }
 
-            foreach (var put in puts.Where(candidate => candidate[0] == pass))
+            // The harness also writes a good on a flag a fallen castle took down, whose slot the engine has given up. Only a
+            // click x@, which takes the castle down, excuses a missing flag.
+            var castleFell = clicks.Any(click => click.Kind == 'x' && click.When <= pass);
+            foreach (
+                var put in puts.Where(candidate =>
+                    candidate[0] == pass && !(castleFell && candidate[1] > game.Flags.Count)
+                )
+            )
             {
                 // The fixture holds the original's good byte (the way plus one in bits 5 to 7) and destination word (the slot plus one).
                 game.LayGood(

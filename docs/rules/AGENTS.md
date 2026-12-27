@@ -130,7 +130,9 @@ When the dump is missing, build it before you investigate.
 - [Territory](territory.md): how the update gives the nodes around a building their owners. It covers the claims, their weights, the tie rule, and the count of owned nodes.
 - [Flags](flags.md): where a flag may stand, what the placement writes, and how a flag is drawn.
 - [Roads](roads.md): how the player draws a road between two flags, what it writes, and how it is drawn.
-- [Carriers](carriers.md): how a road gets its carrier, its walk from the castle, and where it waits.
+- [Carriers](carriers.md): how a road gets its carrier or boatman, his walk from a storage, and where he waits.
+- [The boat builder](boat-builder.md): the boat builder's requests for a worker and for planks, his work, and how the
+  growing boat is drawn.
 - [Settlers](settlers.md): how a building asks for a worker, the route search, and the worker's walk.
 - [New settlers](new-settlers.md): how a player's timer makes settlers without a job and knights in its storages, and the cap
   on a player's settlers.

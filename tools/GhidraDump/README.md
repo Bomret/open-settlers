@@ -201,18 +201,24 @@ holds its games, each run in a launch of its own, and `docs/rules/new-settlers.m
 A command may end in settings, each after a `#`: `capture:...#stores=...#slots=1`. A setting belongs to its command alone and
 resets at the start of the next one (INV-0018), so a command prints the same lines alone and after a command of another verb.
 The verbs that build their world through `startWorld` (`capture`, `supply`, `gold`, `remove`, `goods`, `worker`, `wood`,
-`carrier`, `home`, `mission`, `attack`, `fight`, and the like) take `stores`, `slots`, and `dummy`, and the mini-world verbs (`census`, `settings`,
-`recruit`, `review`, `needs`, `distribute`, `warn`) take `stores`. An `@X,Y` entry of `stores` only `capture` applies, and `slots` and `dummy` only the
+`carrier`, `home`, `mission`, `attack`, `fight`, and the like) take `stores`, `slots`, `dummy`, and `castle`, and the mini-world verbs (`census`, `settings`,
+`recruit`, `review`, `needs`, `distribute`, `warn`) take `stores`. An `@X,Y` entry of `stores` only `capture` applies, and `slots`, `dummy`, and `castle` only the
 world verbs. A command whose verb drops a setting it carries ends with an error and prints no recording, as does a setting without `=`
 and a `SWITCHES` field that is not three hexadecimal parts. A flag entry `X,Y,PLAYER` with a player other than 0 needs a node that
-player owns, as the flag button of player 0 puts the flag there. A command whose verb builds no game (`rng`, `parse`) or builds its world through
-`searchWorld` (`search`, `actions`, `choose`, `update`, `place`), `entry`, or `cycle` takes no `stores`, `slots`, or `dummy` setting and ends with an error where one is given.
+player owns, as the flag button of player 0 puts the flag there. Some verbs take no `stores`, `slots`, `dummy`, or `castle` setting
+and end with an error where one is given. These are the verbs that build no game (`rng`, `parse`), the verbs `entry` and
+`cycle`, and the verbs that build their world through `searchWorld` (`search`, `actions`, `choose`, `update`, `place`).
 
+- `castle=STOCK/WAITING` sets the storage of player 0's castle after its placement. `STOCK` and `WAITING` take the forms of a `stores`
+  entry below, and either may be empty. The value holds the two fields and the `/` between them: any other count ends in an error. `STOCK` entry 8 is the boats (good 9), so `castle=8=1/` holds one boat. `castle=/1=1` holds one
+  waiting boatman (job 1). The line `EMU castle node=...` lists the castle's node, the 120 bytes of its storage item, and the waiting
+  settlers.
 - `slots=N` sets the slot limit of the storage table (the word `+0x264`, 100 by default). `slots=1` leaves room for the castle only, so
   a storehouse's handler finds the table full.
 - `dummy=settler` takes the slot 0 of the settler table before the castle, as `MapGen_InitParams` (`0x421530`) does at a real game's start. So
   the castle's settlers have the slots from 1 on. A node's word of 0 names no settler, so without the setting the castle's keeper (slot 0) holds no node.
-- `stores=ENTRY;ENTRY...` stands storages. An entry is `HEAD/STOCK/WAITING/SWITCHES` (the last three may be empty):
+- `stores=ENTRY;ENTRY...` stands storages. An entry is `HEAD/STOCK/WAITING/SWITCHES` (the last three may be empty, and a fifth field
+  ends in an error):
   - `HEAD` is `X,Y[,PLAYER]` for a new finished storehouse whose flag is at X,Y (the flag button of player 0 puts the flag where none
     stands; the building stands north-west of it), or `@X,Y` for the finished building at that node (a castle of a second party in
     `capture`), which takes a storage item with no keeper. In the mini world `HEAD` is `X,Y,PLAYER`, and only the player counts.
@@ -231,6 +237,12 @@ player owns, as the flag button of player 0 puts the flag there. A command whose
 
 The lines of the removal family (`remove`, `construct`, `mine`, and the like) list the storage items of the slots 1 to 7 as `st1=` to `st7=` (the 120 bytes
 of the item) where they changed, beside `st=` for the castle's item at slot 0, so the stock of a storehouse that the setting stood is recorded.
+
+The setting `tr=X0,Y0,X1,Y1,VALUE;...` writes the terrain byte VALUE (the lower triangle in the low nibble, decimal) to every node of the rectangle.
+It writes after the castle and before the flags and the roads, so that a scenario draws a lake and water roads. It applies to the verbs that build their
+world with `startWorld`, such as `home`, `worker`, `airoad`, and `remove`. The setting `boatmen=coming` (the verbs `home`, `worker`, and `remove`)
+marks both ends of every water road of ROADS as expecting its carrier. Then no flag asks for a boatman. A waiting boatman that the
+setting `castle=` enters takes no place in the castle's list of waiting boatmen, so a scenario records him from a storehouse.
 
 The setting `down=PASS@X,Y;...` (the verbs `home` and `supply`) takes the building at the node X,Y down with `Building_Remove` (`0x4617fd`) before the pass PASS, after the settler was sent home where PASS is its `AT`.
 The setting `switch=PASS@X,Y,A;...` (the verbs `home`, `worker`, `wood`, and `goods`) presses the storage panel's button A (195 to 200, as the click `u@x,y,A` of `remove`) on the storage whose building stands on the node X,Y before the pass PASS. Each press prints the line `EMU switch=PASS@X,Y,A item1=.. f42=.. f44=..`: byte 1 of the storage's item and the bytes `+0x42` and `+0x44` of its flag after the press, in hexadecimal. A command whose verb does not apply it ends with an error.
@@ -254,6 +266,38 @@ settlers on the node as `slot:job.state`, `res1=` the total of resource 1 (`+0x4
 `0x461b22` to `0x461c3e` frees with the weight each takes off the strength, `escaped=` those that leave, `res1=` the total after the take-down), and `burned` (the passes to the end of the
 burn and each settler's state). With the option `rng` the command also prints `down rng=` after the `down` line: the random generator's three words and the clock at the take-down, and `knights=`, each knight of the table (jobs 22 to 26) as `slot:player.job.timer.stamp.state` (timer and stamp as words, the state as a byte, all hex): the words a promotion draw of a knight waiting in a castle reads; with `end` the line `burned` also ends in `rng=`, the generator's words at the end of the burn. With the option `ground` it prints two lines after the `down` line: `down heights=` (the height of each node of the 17 by 17 nodes around the building, one base-32 digit a node, the rows from north to south separated by `/`) and `down objects=` (the object code, bits 0 to 6 of the node's byte 3, two hex digits a node, the same layout): the ground the settlers that leave the building walk on and search over. The building reported is the one the first `down@` names, else the capture's target. The verb points the
 state's word `+0xdc` at `Building_Weights` (`0x41e615`), so a capture (`0x4305c8`) and a take-down (`0x4617fd`) move the weight counters `w=`.
+
+### The lake scenario
+
+The generated map of the size value 1 and the seed `1234,5678,9ABC` holds a lake inside the territory of a castle at 15,25, so a
+scenario writes no terrain, lake mark, water mark, or height. The flags 19,26 and 19,1 lie on two shores. The land road `16,26,0501`
+runs from the castle's flag to 19,26, and the water road `19,26,321212223` crosses the lake to 19,1. The verbs `carrier`, `goods`, and
+`remove` draw it like any road, with the original's click step and commit. A water road gets its boatman from a waiting boatman
+in a storage. Else a settler without a job and a boat in one storage make one (the setting `castle` or `stores`). In the verb `remove` the castle's flag is slot 1, 19,26 slot 2, and 19,1 slot 3. This
+command records the road, the boatman, and his trip with a log laid on the far flag:
+
+```sh
+python3 -I tools/GhidraDump/emulate.py --game "$SIEDLER_DIR" \
+  "remove:1:1234,5678,9ABC:0:15,25:19,26;19,1:16,26,0501;19,26,321212223::99999:1400::600,3,0,7,0#castle=8=1/"
+```
+
+To capture a building of this game, the click `q@x,y,L` of the verb `remove` takes the knights out of the building north-west of the flag
+x,y. It stands a knight of player 1 of the level L (0 to 4) on that flag, as an attacker of the verb `capture` stands. The
+verb `capture` takes no roads. So a capture that meets a water road and its boatman is recorded this way
+(`src/Adapters.Tests/Transport/boatman-removals.txt`, `capture-carrying` and `capture-waiting`).
+
+### The boat builder
+
+A boat builder (type 3) that a command stands as a finished building holds its flag pointer at `+0xe`, so its handler ranks the flag's
+request for planks. In this command the planks are laid on the castle's flag one after the other.
+The worker's two boats go from the boat builder's flag to the castle:
+
+```sh
+python3 -I tools/GhidraDump/emulate.py --game "$SIEDLER_DIR" \
+  "goods:1:1234,5678,9ABC:0:15,25:12,26:16,26,3333:12,26,3:4000:0::-1:600,0,8,1;1300,0,8,1"
+```
+
+The draw of the boat builder's node (`draw:...:site@11,25:goods:...`, [The draw verb](#the-draw-verb)) lists its growing boat.
 
 ### The mission verb
 
@@ -326,6 +370,11 @@ blits for them. That is each settler's sprite entries, fill colour, and position
 path reads settlers of that player (the verbs' game has none but player 0); `src/Import.HistoryEdition.Tests/settler-draws-players.txt`
 holds such runs. `site@X,Y` takes no player.
 
+`waiting@CX,CY` (and `waiting@CX,CY/PLAYER`) also draws what the tile pass appends for the nodes a carrier or boatman waits off.
+That is `0x44d77e` for each marked node of a row, then `0x44fff3` after the row's settlers. Each pass line gives the flag byte of each
+such node as `w<slot>=` (`src/Import.HistoryEdition.Tests/boatman-draws.txt`). The plain form runs no tile pass, so it draws
+no waiting settler.
+
 Use `draw:` instead of a screenshot or a `play` run to check what a settler draws. It gives the original's exact sprites,
 colours, and positions, and a test can compare them. It is the stronger check. It runs on the reference build of `Siedler1.exe`
 only (the SHA-256 in `docs/rules/AGENTS.md`). It exits non-zero and prints nothing in these cases:
@@ -350,5 +399,6 @@ pass's output with the `EMU draw ` prefix removed, under a `# name command` line
 
 `site@X,Y` in place of `CX,CY` draws the building of the node `X,Y` alone in each pass of `WINDOWS` instead: the building draw `0x44e329`,
 which reaches the draw of a building under construction (`0x44fa79`), or `0x44fee2` for the castle under construction. It turns no settler, so the run is the verb's. Each line lists the
-building's bytes and the shadows, sprites (with the fraction a grown sprite shows), and goods the draw drew
+building's bytes and the shadows, sprites (with the fraction a grown sprite shows), and goods the draw drew. On a finished boat builder
+the good is its growing boat, listed with its place as `good<entry>/x,y`
 (`src/Import.HistoryEdition.Tests/site-draws.txt`, `docs/rules/construction.md`).

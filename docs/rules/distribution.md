@@ -53,9 +53,10 @@ below, from the player pointer; the tool weights lie below the pointer.
 | `-0x72` | pickaxe-weight | `0xb31a` | the same | the same |
 | `-0x70` | pliers-weight | `0x1996` | the same | the same |
 
-- The type 3 is the building whose handler asks for a settler of job 17 with the hammer (`0x22`). The engine does not port it. The
-  manual's distribution menus offer planks to a boat builder (`docs/manual-rules.md`, pages 81 to 82 of `THE SETTLERS - Manual-EN.pdf`),
-  so the name of the word is **inferred**.
+- The type 3 is the building whose handler asks for a settler of job 17 with the hammer (`0x22`). The engine ports the handler's rank
+  from this word (`BoatBuilderRules.Turn`, [The boat builder](boat-builder.md#in-the-engine)). The manual's distribution menus offer
+  planks to a boat builder (`docs/manual-rules.md`, pages 81 to 82 of `THE SETTLERS - Manual-EN.pdf`), so the name of the word is
+  **inferred**.
 - A search of the whole program for an access to `+0x140` to `+0x15a` by a fixed displacement finds the stores of the four setup routines,
   the 14 reads above, and the reads of the panels' drawing (below). The reads of `+0x152` to `+0x156` are the smelters' (`0x42dee1`, `0x42e026`,
   [Smelting](smelting.md#the-handler)) and the weaponsmith's (`0x42e73f`), as the [grain note](grain-split.md#no-separate-split-of-grain) states.
@@ -96,10 +97,12 @@ words by a fixed displacement.
   words of its building's player.
 - The History Edition source reads the defaults from the four setup routines (`ProgramTablesImporter.DistributionDefaults`). The basic set
   states its own in `content/basic/rules/goods.jsonc` under `settings`, a **stand-in** for each word (ADR 0018).
-- `SitePass` reads the plank setting, `MillerRules` the mill's, and `PigFarmerRules` the pig farm's. `MinerRules` reads the four mines'
-  food settings ([Mining](mining.md)), `SmelterWorkerRules` the two smelters' coal settings ([Smelting](smelting.md)), `ToolmakerRules`
-  the toolmaker's plank and iron settings and the nine tool weights ([Toolmaking](toolmaking.md)), and `WeaponsmithRules` the
-  weaponsmith's coal and iron settings ([Weaponsmithing](weaponsmithing.md)), each through `DistributionSettings`.
+- `SitePass` reads the plank setting, `MillerRules` the mill's, and `PigFarmerRules` the pig farm's. `MinerRules` reads
+  the four mines' food settings ([Mining](mining.md)), and `SmelterWorkerRules` the two smelters' coal settings
+  ([Smelting](smelting.md)). `ToolmakerRules` reads the toolmaker's plank and iron settings and the nine tool weights
+  ([Toolmaking](toolmaking.md)). `WeaponsmithRules` reads the weaponsmith's coal and iron settings
+  ([Weaponsmithing](weaponsmithing.md)). `BoatBuilderRules` reads the boat builder's plank setting ([The boat
+  builder](boat-builder.md)). Each reads through `DistributionSettings`.
 - `CommandKind.SetSetting` (8) takes a `Command.Setting` and a `Command.Value`, the step of the bar, 0 to 50 (`SetSettingHandler`). It aims
   at no node, so the map does not bound its `X` and `Y`. It sets the words of the command's player. A command with no setting, with a name that is no setting's, or with a step out of
   range changes nothing. Two commands of a tick both apply, in the order of the setting's name and then the step (`CommandQueue`). A command

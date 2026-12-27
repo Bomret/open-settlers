@@ -33,10 +33,12 @@
     <ProjectReference Include="../Import.HistoryEdition.Testing/OpenSettlers.Import.HistoryEdition.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="boat-draws.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="site-draws.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="settler-draws.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="settler-draws-players.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="fight-draws.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="boatman-draws.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="road-strips.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
       Include="Tables/enemy-scan-offsets.txt"

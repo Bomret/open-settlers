@@ -47,9 +47,16 @@ public sealed class RoadNetwork
         RoadAt(flag, direction) is { } road ? FarEnd(road, flag, direction).Flag : -1;
 
     /// <summary>
-    /// The route search over the flags (<c>0x42b4bc</c>, the copy of it in the settlers' walk, and <c>0x42ca7a</c>):
+    /// The flag at the other end of the land road that leaves a flag in a direction, or -1 where none does. The searches of the settlers
+    /// follow these alone (the land bits, byte <c>+4</c> of a flag's item): only a boatman crosses a water road.
+    /// </summary>
+    public int LandNeighbour(int flag, int direction) =>
+        RoadAt(flag, direction) is { Water: false } road ? FarEnd(road, flag, direction).Flag : -1;
+
+    /// <summary>
+    /// The route search of the settlers' walk (<c>0x4398ea</c> with <c>0x42ca7a</c>) over the flags:
     /// the direction a settler at flag <paramref name="from"/> takes first to reach flag <paramref name="to"/>, or -1 where no
-    /// road joins them, in a table of <paramref name="flagCount"/> flags. The search runs breadth first from
+    /// land road joins them, in a table of <paramref name="flagCount"/> flags. The search runs breadth first from
     /// <paramref name="from"/>, tries the directions of a flag from north (5) to east (0), and hands each flag it reaches
     /// the first direction of the flag it came from; of several routes of the same number of flags it keeps the first one it
     /// reached.
@@ -67,7 +74,7 @@ public sealed class RoadNetwork
         reached[from] = true;
         for (var direction = 5; direction >= 0; direction--)
         {
-            var next = FlagNeighbour(from, direction);
+            var next = LandNeighbour(from, direction);
             if (next >= 0)
             {
                 reached[next] = true;
@@ -81,7 +88,7 @@ public sealed class RoadNetwork
             var flag = queue.Dequeue();
             for (var direction = 5; direction >= 0; direction--)
             {
-                var next = FlagNeighbour(flag, direction);
+                var next = LandNeighbour(flag, direction);
                 if (next >= 0 && !reached[next])
                 {
                     reached[next] = true;

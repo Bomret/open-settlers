@@ -24,6 +24,7 @@ public sealed class SiteDrawTests
     [TestMethod]
     [DataRow("forester-site")]
     [DataRow("sawmill-site")]
+    [DataRow("boat-builder-site")]
     public void TheLayersOfASiteAreTheOnesTheOriginalDraws(string name)
     {
         foreach (var (pass, type, progress, _, drawn) in Passes(name))

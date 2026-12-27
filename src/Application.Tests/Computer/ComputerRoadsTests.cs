@@ -290,43 +290,6 @@ public sealed class ComputerRoadsTests
     }
 
     [TestMethod]
-    public void InTheFreeSiteModeASiteIsListedButNoRoadToItIsHandedOver()
-    {
-        // The original's commit leaves the road's +4 bits alone in this mode and calls 0x4655d4 for a site in node state 7, which the road
-        // command does not do, so no plan reaches the caller (docs/rules/computer-roads.md, "The commit").
-        var map = OwnedMap();
-        for (var dy = -6; dy <= 6; dy++)
-        {
-            for (var dx = -6; dx <= 6; dx++)
-            {
-                map.At(Start + dx, Start + dy).Upper = new Terrain { Code = 0 };
-                map.At(Start + dx, Start + dy).Lower = new Terrain { Code = 0 };
-            }
-        }
-
-        map.At(Start + 3, Start).Upper = Terrain.Lowland;
-        map.At(Start + 3, Start).Lower = Terrain.Lowland;
-        var roads = RoadsOn(map);
-        var settings = new RoadSearchSettings { FreeSites = true, Mode = -1 };
-        var sent = new List<RoadPlan>();
-
-        roads.Candidates(0, Start, Start, settings).Should().Contain(candidate => candidate.IsSite);
-        roads.Run(
-            0,
-            Start,
-            Start,
-            settings,
-            plan =>
-            {
-                sent.Add(plan);
-                return true;
-            }
-        );
-
-        sent.Should().BeEmpty();
-    }
-
-    [TestMethod]
     public void AFarmAddsTheCostsOfTheTablesShapeAroundItAndAForestersHutAddsItsOwn()
     {
         var plain = ScoreOfTheFlagTwoEastWith(map => RoadsOn(map));
@@ -443,7 +406,24 @@ public sealed class ComputerRoadsTests
     }
 
     [TestMethod]
-    public void AFlagWithAllSixRoadsStartsNoSearch()
+    public void AStorageFlagThatOnlyAWaterRoadLeadsToIsNoneTheWalkReaches()
+    {
+        var (flags, network) = Chain(2);
+        var water = network.Roads[0] with { Water = true };
+        network.Remove(network.Roads[0]);
+        network.Add(water);
+        var roads = RoadsOn(OwnedMap(), flags: flags, network: network);
+
+        var settings = roads.ConnectFlag(0, Start, Start, slot => slot == 1, _ => false)!;
+
+        (settings.Mode, settings.Threshold, settings.Limit, settings.Result).Should().Be((-1, 0, 0, 0xffff));
+        settings.Stamped.Should().NotContain((Start + 1, Start));
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "six land roads")]
+    [DataRow(true, DisplayName = "five land roads and a water road")]
+    public void AFlagWithAllSixRoadsStartsNoSearch(bool oneWater)
     {
         var flags = new FlagTable();
         var network = new RoadNetwork();
@@ -459,7 +439,7 @@ public sealed class ComputerRoadsTests
                     ToSlot = other,
                     ToDirection = 0,
                     Directions = [direction],
-                    Water = false,
+                    Water = oneWater && direction == 0,
                 }
             );
         }

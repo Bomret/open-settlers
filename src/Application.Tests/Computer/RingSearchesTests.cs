@@ -77,7 +77,7 @@ public sealed class RingSearchesTests
         code == 24 ? BuildingType.Castle : BuildGoals.TypeOf(code) ?? new() { Name = $"type-{code}" };
 
     // The numbering of a recording: the game's numbers for the engine's types and goods, and the number a made-up name carries (type-N,
-    // good-N) for the types and goods the recorded maps hold beyond them (the original's numbers 3 and 25 to 31 have no engine type).
+    // good-N) for the types and goods the recorded maps hold beyond them (the original's numbers 25 to 31 have no engine type).
     internal static readonly OpponentNumbering Fixture = new(
         type => Suffix(type.Name, "type-") ?? OpponentNumbering.Original.OfBuilding(type),
         name => Suffix(name, "good-") ?? OpponentNumbering.Original.OfGood(name)

@@ -32,6 +32,7 @@ public sealed class JobModulesTests
             .Should()
             .Equal([
                 typeof(Baker),
+                typeof(BoatBuilder),
                 typeof(Builder),
                 typeof(Butcher),
                 typeof(Carrier),
@@ -55,7 +56,7 @@ public sealed class JobModulesTests
     }
 
     [TestMethod]
-    public void OnlyTheModulesOfTheWoodcutterTheStonecutterTheForesterTheMillerTheFisherTheFarmerTheButcherTheBakerAndThePigFarmerLetTheirSettlerStandInTheHut()
+    public void OnlyTheModulesOfTheWoodcutterTheStonecutterTheForesterTheMillerTheFisherTheFarmerTheButcherTheBakerThePigFarmerAndTheBoatBuilderLetTheirSettlerStandInTheHut()
     {
         Modules()
             .Where(module => module.CanStandInHut)
@@ -64,6 +65,7 @@ public sealed class JobModulesTests
             .Should()
             .Equal([
                 typeof(Baker),
+                typeof(BoatBuilder),
                 typeof(Butcher),
                 typeof(Farmer),
                 typeof(Fisher),
@@ -84,6 +86,7 @@ public sealed class JobModulesTests
             .ToArray()
             .Should()
             .Equal([
+                Cause.Settlers,
                 Cause.Settlers,
                 Cause.Settlers,
                 Cause.Farming,

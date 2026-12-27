@@ -39,7 +39,7 @@ A click is a press and release of the left mouse button, or a tap on a touchpad,
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
-The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons, the button of each building type the content set adds, and the Remove, Geologist, and Attack buttons are on/off buttons. At most one is on: pressing one turns the others
+The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. These are on/off buttons: Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, Weaponsmith, Boat builder, the button of each building type the content set adds, Remove, Geologist, and Attack. At most one is on: pressing one turns the others
 off. The Remove and Geologist buttons share a row, and the Attack button shares the next with the Knights count. The Build help, Work areas, and Settings buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
@@ -55,6 +55,9 @@ A click puts a flag on the node. The node must lie in the castle's territory and
 does not go next to another flag, or on a tree or a stone. A flag on a node of a road splits the road into two roads
 that meet at the new flag. The carrier of the old road keeps one half, and the other half waits for a carrier
 to come from a storage.
+
+A node of a water road takes a flag only at the shore. A node with water all around takes none. The flag splits the water
+road into two water roads. The boatman stays with one half, and the other half asks for a boatman of its own.
 
 ### Road
 
@@ -80,25 +83,69 @@ the new road at the flag.
 Escape, a right click, a click on the Road button, another button, or a new map drops a road that is not finished.
 Nothing of it is left on the map. Escape also turns the Road button off.
 
-### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, and the mining buttons
+### Water roads
+
+The Road button also draws a water road. Click a flag at a shore, then one node per step over the water, then a flag at a
+shore. Every step of a water road has water on both sides. A road that runs partly over land and partly over water is
+refused. Only a boatman walks and rows a water road, and only goods travel over it. Settlers reach the far shore by land.
+
+A water road needs a boatman, and a boatman needs a boat ([The boatman](rules/carriers.md#the-boatman)). The road asks for
+him as a land road asks for a carrier. A boatman who waits in a storage comes first. Otherwise a storage that holds a boat
+and a settler without a job makes him one, and it holds one boat less. A water road stays without a boatman while one of
+these is true:
+
+- No road on land leads from either of its two flags to a storage.
+- No storage that the search reaches has a waiting boatman, and none of them holds both a boat and a settler without a job.
+  A boat in one storage and the settler in another do not count.
+
+The road asks again from time to time. The game runs on, and goods take another way or wait.
+
+When a water road is taken down, its boatman rows to the shore, walks to a storage, and waits there as a boatman. The boat
+does not return to the stock. His next water road takes no boat.
+
+#### From a new game to a water road
+
+The steps work on the History Edition set and on the basic set.
+
+1. Start the game view. Enter the seed `1554513368166385` in the seed field and press Enter. Keep the size `1: 32 x 32`.
+   A lake lies at the left edge of the view. The view wraps, so its other part shows at the right edge.
+2. With no button on, place the castle on the meadow north of that lake, with its flag six rows above the north shore. In
+   the view the new game opens with, that site is near the left edge, about a third of the way down. Drag the map so that
+   the castle is near the middle.
+3. Press Boat builder and click the fourth node left of the castle. Press Road, click the castle's flag, then the four
+   nodes to its left, up to the boat builder's flag.
+4. On the History Edition set, press Settings and scroll the list down to `boat-builder-planks`. Press its "+" button
+   twice, then press Settings again to close the list. On the basic set, skip this step.
+5. Press Flag. Put a flag on the north shore, six rows down and left of the castle's flag. Put a second flag on the shore,
+   three nodes to the right of the first.
+6. Press Road. Click the castle's flag, then each node on the way down and left, up to the first shore flag.
+7. Click the first shore flag, then the two nodes over the water to its right, then the second shore flag. This road is the
+   water road.
+8. Press Speed to make the game run faster, and wait until the boat builder's house stands and it has made a boat. The
+   boat goes to the castle. A boatman then comes out of the castle, walks to the shore, and takes his boat onto the water
+   road. While no water road asks for a boatman, the boats stay in stock, and the castle's panel lists them.
+
+Build help shows where a flag fits, on the shore too.
+
+### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, the mining buttons, and Boat builder
 
 These buttons are the stand-in for the original's build panel. A click puts a building site of the button's type on the
 node and its flag on the node south-east of it. Where a flag with no building stands there already, the site takes that flag.
 Where a road runs through the node south-east of the site, the flag splits that road like the Flag button does. The node must
-be a site for the type's size. The woodcutter, the forester, the stonecutter, the fisher, the mill, and the guard hut are small buildings.
+be a site for the type's size. The woodcutter, the forester, the stonecutter, the fisher, the mill, the guard hut, and the boat builder are small buildings.
 They need a site for a small or a large building. The sawmill, the farm, the pig farm, the butcher, the baker, the watchtower, the large castle, and the storehouse are large
 buildings. They need a site for a large building. Such a site has, for example, no tree or stone on it,
-and nothing on or around the node south-east of it but such a flag. Connect the site's flag to the castle with a road. A
+and nothing on or around the node south-east of it but such a flag. Connect the site's flag to the castle with a road on land. A
 building site has no worker. A finished guard hut, watchtower, or large castle asks your storages for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). An occupied building
 then asks your storages for gold up to the room of its type and keeps what arrives ([Gold and morale](rules/military-gold.md)). The list of the things names each
 military building's `gold` and `gold-coming`, and the game's dump ends with the player's `morale`, `gold-total`, and `strength`, then `phases` (33, or 49 in a game with a computer player) and a `computer-N` line for each computer player with its character, intelligence, and executor state. The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
-The History Edition set has the 22 building buttons above, in that order. A content set that adds building types has one more
-button for each. The added buttons follow Weaponsmith, sorted among themselves by stable name. A button's text is the stable
+The History Edition set has the 23 building buttons above, in that order. A content set that adds building types has one more
+button for each. The added buttons follow Boat builder, sorted among themselves by stable name. A button's text is the stable
 name with its hyphens as spaces and its first letter capital. The Charcoal burner button is an example. A play script presses
 a button by that text. The button puts a site of its type by the rules of the type's size above. The game view still fits the
-window. The original's 22 labels set the panel's width. A longer added label is trimmed with an ellipsis and shows whole as
+window. The original's 23 labels set the panel's width. A longer added label is trimmed with an ellipsis and shows whole as
 the button's tooltip, so an added type leaves the map's width as it is.
 
 The mine buttons put a mine on a mountain site. The build help marks such a site as a mine. A mine button refuses any other node.
@@ -107,13 +154,19 @@ A mine site needs no digger.
 The smelter, Toolmaker, and Weaponsmith buttons put a large building on a site for a large building. They refuse a mountain site.
 A finished mine, smelter, toolmaker, or weaponsmith asks your storages for its worker ([Mining buildings](rules/mining-buildings.md)).
 A finished storehouse asks your storages for a carrier, who becomes its keeper ([Storehouse](rules/storehouse.md#the-keeper)).
+A finished boat builder asks your storages for a boat builder, else makes one of a settler without a job with a hammer
+([The boat builder](rules/boat-builder.md)).
+It then asks for planks and makes one boat of each, which travels to your storages. On the History Edition set, the
+planks of a new game rank too low for a storage to send one. Raise `boat-builder-planks` in the Settings list by two steps.
+On the basic set, a storage sends them at once.
 A miner eats the food the mine is sent and digs its deposit ([Mining](rules/mining.md)). The smelter workers make iron or gold from coal and ore
 ([Smelting](rules/smelting.md)). The toolmaker makes a tool from a plank and iron ([Toolmaking](rules/toolmaking.md)). The weaponsmith makes swords and shields from coal and iron
 ([Weaponsmithing](rules/weaponsmithing.md)).
 
 ### Remove
 
-A click takes down what stands on the node: a flag, a building, or the road through the node. The castle and its
+A click takes down what stands on the node: a flag, a building, or the road through the node. A flag with a water road
+cannot be taken down. Take the water road down with a click on one of its nodes. The castle and its
 flag cannot be taken down. A building or a building site that is taken down burns: it stays drawn with flames over it until
 the burn frees its node.
 
@@ -154,7 +207,7 @@ A flag or a building takes the node over a sign. The event history of the settle
 A click sends nobody and changes nothing in these cases:
 
 - The node holds no flag of yours.
-- No road joins the flag to a storage.
+- No road on land joins the flag to a storage.
 - No geologist waits, and no settler without a job and a hammer is there.
 
 ### Build help

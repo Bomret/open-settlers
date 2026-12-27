@@ -1,0 +1,12 @@
+# Expected values for the boat builder's request for planks under the emergency program (docs/rules/boat-builder.md), captured from the original
+# program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb goods with a finished boat builder (type 3) at a flag. The SET
+# pw@400,354,512 writes the player's word at +0x162 before pass 400, whose high byte is +0x163 with bit 1 set (the plank shortage); the low
+# byte is the start stock level, 0 in this game. The SET pw@600,354,0 clears the bit before pass 600. A line lists, for a pass where they
+# changed, the flag's request words (req=, the bytes 0x42 to 0x45: the class and the rank of the first word, then of the second).
+# Not production code: no routine of the program is transcribed here, only values the program produced.
+# plank-emergency goods:1:1234,5678,9ABC:0:15,25:12,26:16,26,3333:12,26,3:900:0::-1:600,0,8,1:pw@400,354,512;pw@600,354,0
+pass=32 req=000C0000
+pass=316 req=02000000
+pass=329 req=020C0000
+pass=428 req=02000000
+pass=626 req=020C0000

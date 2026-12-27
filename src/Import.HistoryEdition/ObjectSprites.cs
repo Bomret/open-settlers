@@ -81,7 +81,7 @@ static class ObjectSprites
     public const int ScaffoldLargeEntry = FirstEntry + 181;
 
     // The object of the scaffold of each type's site, from the table at 0x44fcfe (the emulator's peek of it prints one byte for each type 0 to
-    // 0x17), and of its finished building, from the table at 0x44fd16: the types of the huts and the sawmill, then the six food types, the three military types, the storehouse, the four mines, the two smelters, the toolmaker, and the weaponsmith.
+    // 0x17), and of its finished building, from the table at 0x44fd16: the types of the huts and the sawmill, then the six food types, the three military types, the storehouse, the four mines, the two smelters, the toolmaker, the weaponsmith, and the boat builder.
     static readonly Dictionary<BuildingType, (int Scaffold, int Finished)> Objects = new()
     {
         [BuildingType.Woodcutter] = (186, 168),
@@ -106,11 +106,14 @@ static class ObjectSprites
         [BuildingType.GoldSmelter] = (180, 159),
         [BuildingType.Toolmaker] = (176, 153),
         [BuildingType.Weaponsmith] = (184, 157),
+        [BuildingType.BoatBuilder] = (186, 174),
     };
 
     /// <summary>
-    /// The sprite entries of the building types' sites and finished buildings, besides the castle's: the scaffolds, the finished buildings of
-    /// the huts, the sawmill, the food types, the military types, the four mines, the two smelters, the toolmaker, and the weaponsmith, and the two site bases.
+    /// The sprite entries of the building types' sites and finished buildings, besides the castle's. They are the
+    /// scaffolds, the two site bases, and the finished buildings of the huts, the sawmill, the food types, and the
+    /// military types. They are also the finished buildings of the storehouse, the four mines, the two smelters, the
+    /// toolmaker, the weaponsmith, and the boat builder.
     /// </summary>
     public static IEnumerable<int> BuildingEntries { get; } =
     [
@@ -153,6 +156,13 @@ static class ObjectSprites
     /// code comes from its stable name (<see cref="GoodTables.CodeOf"/>); a good with no original code has no sprite, so null.
     /// <b>Inferred:</b> read from the decompile of <c>0x44de9a</c>; no emulator or debugger run of the draw confirms it.</summary>
     public static int? GoodEntry(Good good) => GoodTables.CodeOf(good) is { } code ? GoodsFirstEntry + code : null;
+
+    /// <summary>
+    /// The sprite entry of a boat builder's boat at its <paramref name="progress"/>, 1 to 7: the stub <c>0x44e64b</c> draws the object 174
+    /// plus the progress through <c>0x44de9a</c>, which adds 320 (<c>docs/rules/boat-builder.md</c>, "The drawing"). The original draws no
+    /// shadow for it.
+    /// </summary>
+    public static int BoatEntry(int progress) => GoodsFirstEntry + 174 + progress;
 
     /// <summary>The first sprite entry of the marks a military building flies, 182 plus 320.</summary>
     public const int DistanceMarkFirstEntry = 502;

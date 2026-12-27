@@ -41,6 +41,7 @@ public sealed class JobLooksTests
                 "weaponsmith",
                 "geologist",
                 "converter-worker",
+                "boat-builder",
             ]);
     }
 }

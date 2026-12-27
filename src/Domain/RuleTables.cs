@@ -528,7 +528,7 @@ public readonly record struct SawmillerFigureAdds
 /// What the figure handler of an indoor food job adds to the figure byte: <see cref="Walk"/> for a byte below 0x80, <see cref="Carrying"/> in
 /// the step that takes the good out (state 5 with state 0xd next), and <see cref="Work"/> for a byte from 0x80, the building's frames. The
 /// handlers of the miller (<c>0x4400d3</c>, flour), the pig farmer (<c>0x43ff56</c>, pig), the butcher (<c>0x43ff90</c>, meat), and the baker
-/// (<c>0x440112</c>, bread) have this one shape, each with its own immediates.
+/// (<c>0x440112</c>, bread) have this one shape, each with its own immediates, as the boat builder's (<c>0x440151</c>, a plank) has.
 /// </summary>
 public readonly record struct FoodHutFigureAdds
 {
@@ -540,6 +540,23 @@ public readonly record struct FoodHutFigureAdds
 
     /// <summary>The add for a figure byte from 0x80: the work's frames.</summary>
     public required ushort Work { get; init; }
+}
+
+/// <summary>
+/// What the boatman's figure handler (<c>0x43f92f</c>) adds to the figure byte: <see cref="Land"/> in every state but
+/// those on the water, <see cref="Rows"/> for an empty boat on his road (state 3) and on the way ashore (states 0x1a and
+/// 0x1b), and the word of <see cref="Carried"/> for the good he rows with in state 3.
+/// </summary>
+public sealed record BoatmanFigureAdds
+{
+    /// <summary>The add on land.</summary>
+    public required ushort Land { get; init; }
+
+    /// <summary>The add in the empty boat.</summary>
+    public required ushort Rows { get; init; }
+
+    /// <summary>The add for each good he rows with, at the good's original code.</summary>
+    public ImmutableArray<ushort> Carried { get; init; } = [];
 }
 
 /// <summary>

@@ -4,8 +4,9 @@ namespace OpenSettlers.MapView.Drawing;
 
 /// <summary>
 /// Tells the view when the objects it draws changed: a tree cut, a stump gone, a log laid on a flag. The castle, the
-/// flags, the roads, and the huts are counted by the view; this watches the map objects, the heights, the goods on the
-/// flags, and the progress of the building sites and of the castle under construction, which change with no count changing.
+/// flags, the roads, and the huts are counted by the view. This watches the map objects, the heights, the goods on the
+/// flags, and the progress of the building sites and of the castle under construction. It also watches the boat in a
+/// boat builder's house. All of these change with no count changing.
 /// </summary>
 public sealed class ObjectLayerWatch
 {
@@ -41,10 +42,12 @@ public sealed class ObjectLayerWatch
             }
         }
 
-        // A site and the castle under construction are drawn by their progress word (SiteStages, ObjectDraws), which the builder's
-        // blows and the castle's first settler move with no object changing. A building that stands leaves the hash.
+        // The boat beside a boat builder's house is drawn by its progress, which the strokes move with no object changing. A site
+        // and the castle under construction are drawn by their progress word (SiteStages, ObjectDraws), which the builder's blows and
+        // the castle's first settler move with no object changing. The progress word of a building that stands leaves the hash.
         foreach (var building in game.Buildings)
         {
+            hash = Fnv1a.Add(hash, (ulong)building.BoatProgress);
             if (building.Constructing)
             {
                 hash = Fnv1a.Add(hash, building.Progress);

@@ -21,6 +21,11 @@ public sealed class JobLooksTests
     {
         var looks = HistoryEditionLookRegistry.Build(Tables());
 
-        looks.Select(look => look.Job).ToArray().Should().BeEquivalentTo(DrawnJobs.All.ToArray());
+        // The boatman has a look under this source alone: the Open Settlers source draws him from four frames of his own.
+        looks
+            .Select(look => look.Job)
+            .ToArray()
+            .Should()
+            .BeEquivalentTo(DrawnJobs.All.Append(new Boatman()).ToArray());
     }
 }

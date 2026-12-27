@@ -300,9 +300,9 @@ players, the knight counts, and the nodes that changed hands. The large castle's
 (player 0 holds 214 nodes after it, not 217).
 
 **The request for a knight finds none for a second party.** The search of `Building_RequestWorker` (`0x42be63`) tests no player. It starts at
-the building's flag and follows roads, and a road joins only flags of one player's land, so it reaches only the storages of the building's
-own player ([Settlers](settlers.md#the-request)). The player in the building's item picks the block whose counts the request moves. The
-second party has no storage, so its building asks and finds nobody.
+the building's flag and follows land roads. A road joins only flags of one player's land, so the search reaches only the
+storages of the building's own player ([Settlers](settlers.md#the-request)). The player in the building's item picks the
+block whose counts the request moves. The second party has no storage, so its building asks and finds nobody.
 
 **The player's color.** `Gfx_DrawSettler` (`0x406610`) draws the overlay in the color `0x40` plus 4 times a number. The draw (`0x44fff3`)
 takes that number from the first word of the settler's record, the player bits of byte 0 of its item (`0x43f537`, `Carrier_FigureWord`

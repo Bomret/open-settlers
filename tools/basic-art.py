@@ -3,9 +3,9 @@
 
 The art is the project's own: a flat color per terrain code, a plain strip per road direction and height difference, and crude shapes for the
 flag, the map objects, the castle, the huts of the woodcutter, the stonecutter, and the forester, the sawmill, the six food
-buildings (fisher, farm, baker, mill, pig farm, butcher), the three military buildings (guard hut, watchtower, large castle), the storehouse, the four mines, the two smelters, the toolmaker, the weaponsmith, the charcoal burner, the building sites that have not started with the scaffolds they grow, the goods, the border posts
+buildings (fisher, farm, baker, mill, pig farm, butcher), the three military buildings (guard hut, watchtower, large castle), the storehouse, the four mines, the two smelters, the toolmaker, the weaponsmith, the boat builder, the charcoal burner, the building sites that have not started with the scaffolds they grow, the goods, the border posts
 (a pole on land and a post in water), one pose per job and kind of activity for the
-settlers, and a flame per size and phase, all drawn here from nothing but numbers. The flames of a small and of a large building that burns,
+settlers, the boatman's four poses, and a flame per size and phase, all drawn here from nothing but numbers. The flames of a small and of a large building that burns,
 and of an early site, stand at places of the project's own choosing, read from nothing (ADR 0021). It holds nothing derived from an install (ADR 0015). A settler's
 and a flag's player shows as the pixels of the mark color (255, 0, 255), which OpenSettlersSource replaces with the player's color.
 The water ripple and the shadows have no art: the source draws nothing for them. Run it from the repository root:
@@ -512,6 +512,17 @@ def weaponsmith():
     return c, (-22, -35)
 
 
+def boat_builder():
+    """The boat builder, a small building: a low shed with the hull of a boat in front."""
+    c = Canvas(40, 30)
+    c.rect(6, 10, 28, 20, shade(WOOD, -10))
+    c.triangle((20, 1), 14, 9, (80, 110, 150))
+    c.rect(8, 21, 24, 3, (190, 140, 90))
+    c.rect(11, 24, 18, 3, (190, 140, 90))
+    c.outline(INK)
+    return c, (-17, -29)
+
+
 def storehouse():
     """The storehouse, a large building: a long plain barn with a wide door and a stack of crates beside it."""
     c = Canvas(52, 36)
@@ -797,6 +808,7 @@ JOBS = {
     "miner": (110, 100, 90),
     "smelter-worker": (170, 80, 50),
     "toolmaker": (130, 130, 150),
+    "boat-builder": (80, 110, 150),
     "weaponsmith": (80, 80, 100),
     "geologist": (200, 190, 120),
     "converter-worker": (120, 150, 130),
@@ -837,6 +849,29 @@ def figure(job_color, kind, load=WOOD):
         c.line(10, 10, 13, 12, skin, 2)
     c.outline(INK)
     return c, (-7, -21)
+
+
+def boatman(pose):
+    """The boatman: standing on land ("walks"), or sitting in his boat, rowing empty ("rows"), rowing with a good on board
+    ("rows-loaded"), or waiting with the oar up ("waits"). The boat is 20 by 22 with its keel at the term's position."""
+    color = (60, 140, 150)
+    if pose == "walks":
+        return figure(color, "walks")
+    c = Canvas(20, 22)
+    skin = (235, 195, 160)
+    c.disc(7, 8, 3, skin)
+    c.rect(4, 12, 7, 5, color)
+    c.rect(6, 13, 3, 2, MARK)
+    c.rect(1, 16, 18, 4, WOOD)
+    c.rect(3, 20, 14, 2, shade(WOOD, -30))
+    if pose == "waits":
+        c.line(12, 16, 12, 3, INK)
+    else:
+        c.line(10, 13, 18, 21, INK)
+    if pose == "rows-loaded":
+        c.rect(12, 11, 6, 5, STONE)
+    c.outline(INK)
+    return c, (-10, -21)
 
 
 def fighter(job_color, side):
@@ -953,6 +988,7 @@ def main():
     add("building/gold-smelter", "building/gold-smelter.png", smelter((240, 210, 90)))
     add("building/toolmaker", "building/toolmaker.png", toolmaker())
     add("building/weaponsmith", "building/weaponsmith.png", weaponsmith())
+    add("building/boat-builder", "building/boat-builder.png", boat_builder())
     add("building/charcoal-burner", "building/charcoal-burner.png", charcoal_burner())
     add("building/site-small", "building/site-small.png", site(False))
     add("building/site-large", "building/site-large.png", site(True))
@@ -972,6 +1008,8 @@ def main():
         for kind in KINDS:
             load = STONE if job == "stonecutter" else GRAIN if job == "farmer" else FISH if job == "fisher" else WOOD
             add(f"settler/{job}/{kind}", f"settler/{job}-{kind}.png", figure(color, kind, load))
+    for pose in ("walks", "rows", "rows-loaded", "waits"):
+        add(f"settler/boatman/{pose}", f"settler/boatman-{pose}.png", boatman(pose))
     for side in ("fights", "defends", "dying"):
         add(f"settler/knight/{side}", f"settler/knight-{side}.png", fighter(JOBS["knight"], side))
     for size in ("small", "large"):

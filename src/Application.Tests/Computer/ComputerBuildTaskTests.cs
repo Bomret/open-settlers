@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
@@ -97,9 +98,82 @@ public sealed class ComputerBuildTaskTests
         task.Available(2).Should().BeTrue("a content set with no original codes builds the woodcutter");
         task.Available(4).Should().BeFalse("the catalog holds no stonecutter");
         task.Available(10).Should().BeTrue("the catalog holds a storehouse, which a player's placement builds");
-        task.Available(3).Should().BeFalse("goal 3 has no engine type");
+        task.Available(3).Should().BeFalse("the catalog holds no boat builder");
         task.Available(24).Should().BeTrue();
         task.Available(25).Should().BeTrue();
+    }
+
+    // The words of a player whose largest need is goal 3: a settler without a job and a hammer for the worker, no boat in stock, and the goal's timer high.
+    static void NeedsABoatBuilder(OpponentFields fields)
+    {
+        fields.Waiting[21] = 3;
+        fields.Stock[16] = 1;
+        fields.GoalTimers[2] = ushort.MaxValue;
+    }
+
+    [TestMethod]
+    [DataRow(true, new[] { 3 }, DisplayName = "the set has the boat builder")]
+    [DataRow(false, new int[0], DisplayName = "the set lacks the boat builder")]
+    public void TheTaskPlacesGoalThreeWhereTheSetHasTheBoatBuilder(bool hasBoatBuilder, int[] expected)
+    {
+        var (task, players, _, placed, _) = Task(
+            catalog: CodelessCatalog(
+                hasBoatBuilder ? [BuildingType.Woodcutter, BuildingType.BoatBuilder] : [BuildingType.Woodcutter]
+            )
+        );
+        NeedsABoatBuilder(players.FieldsOf(1)!);
+        players.FieldsOf(1)!.BuildThreshold = 1000;
+
+        task.Run(1);
+
+        placed.Select(entry => entry.Goal).Should().Equal(expected);
+    }
+
+    public static IEnumerable<object[]> BoatBuilderNeeds =>
+        EmulatorFixture
+            .Load("computer-needs.txt")
+            .Where(scenario =>
+                scenario.Name.StartsWith("n-471401-boats", StringComparison.Ordinal)
+                || scenario.Name is "n-471401-waiting-worker" or "n-471401-site-taken"
+            )
+            .Select(scenario => new object[] { scenario.Name });
+
+    // The recorded words of goal 3's routine stand for the state of a game: its stock, its waiting settlers, its goal timer, and its sites.
+    [TestMethod]
+    [DynamicData(nameof(BoatBuilderNeeds))]
+    public void TheStateOfTheGameGivesTheRecordedNeedAndPlanksWordOfGoalThree(string name)
+    {
+        var scenario = EmulatorFixture.Load("computer-needs.txt").Single(candidate => candidate.Name == name);
+        var given = scenario
+            .Command.Split(':')[2]
+            .Split(';')
+            .Select(item => item.Split('='))
+            .ToDictionary(
+                item => int.Parse(item[0], NumberStyles.HexNumber, CultureInfo.InvariantCulture),
+                item => ushort.Parse(item[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture)
+            );
+        var (task, players, buildings, _, _) = Task();
+        var fields = players.FieldsOf(1)!;
+        fields.Stock[8] = given.GetValueOrDefault(0x3ac);
+        fields.Stock[16] = given.GetValueOrDefault(0x3bc);
+        fields.Waiting[17] = given.GetValueOrDefault(0x388);
+        fields.Waiting[21] = given.GetValueOrDefault(0x390);
+        fields.GoalTimers[2] = given[0x406];
+        for (var site = 0; site < given.GetValueOrDefault(0x36); site++)
+        {
+            buildings.Add(new Building(BuildingType.BoatBuilder, 0, 0, 0, constructing: true) { Player = 1 });
+        }
+
+        players.Distribution[1].TrySetWord(DistributionSetting.BoatBuilderPlanks, given[0x14a]);
+        var words = task.WordsOf(1);
+        BuildNeeds.Goal3(words);
+
+        var recorded = scenario.Lines.Single();
+        words[0x3d4].Should().Be(ushort.Parse(recorded["n"].Split(',')[2], NumberStyles.HexNumber));
+        var written = recorded.GetValueOrDefault("d", "").Split('=') is ["14a", var word]
+            ? ushort.Parse(word, NumberStyles.HexNumber)
+            : given[0x14a];
+        words[0x14a].Should().Be(written);
     }
 
     [TestMethod]

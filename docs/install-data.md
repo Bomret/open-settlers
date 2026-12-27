@@ -46,7 +46,7 @@ The importer reads these tables:
 | Transport priorities, from the immediates of the player setup | `TransportPriority` | Rank per good | Goods transport |
 | The distribution settings' default words, from the immediates of the four player setup routines | `DistributionDefaults` | `IReadOnlyDictionary<DistributionSetting, ushort>` | Distribution settings |
 | Good classes and the three storage hand-out orders | `ClassOfGood`, `DistributionOrder` | `GoodClass`, `DistributionStep` | Flag pass, storage distribution |
-| Worker requests of the four huts | `WorkerOf` | `WorkerRequest` | Hut work |
+| Worker requests of the producing buildings | `WorkerOf` | `WorkerRequest` | Hut work |
 | Material order and blow steps of the builder | `StoneAt`, `BlowStep` | `bool`, `ushort` per building type | Builder rules |
 | Figure bases, figure offsets, carried figures | `FigureBases`, `FigureOffsets`, `CarriedFigures` | `short[]` | `SettlerFigureTables`, `CarrierLook` |
 | Frame rows | `FrameRows` | `sbyte[]` | `MapViewControl` (draw order) |
@@ -81,6 +81,7 @@ archive with `ArchiveFile.Read` and the entries with the readers in `src/Import.
 | 300 to 309 | Road textures | `RoadGraphics` | RGBA texture layers |
 | 320 to 351 | Goods at a flag | `ObjectGraphics` | `ObjectImage` |
 | 367 to 370 | Build markers | `ObjectGraphics` | `ObjectImage` |
+| 495 to 501 | The growing boat beside a boat builder | `ObjectGraphics` (entries in `ObjectSprites`) | `ObjectImage` |
 | 630 to 645 | Water ripples | `ObjectGraphics` | `ObjectImage` |
 | 1250 to 1369 and further to the castle | Map objects, flag frames, buildings, sites, scaffolds | `ObjectGraphics` (entries in `ObjectSprites`) | `ObjectImage` |
 | Sprite entry + 250 | Shadow masks of the objects | `ObjectGraphics` | Shadow `ObjectImage` |

@@ -64,9 +64,11 @@ public static class ObjectDraws
     /// sprite's own header offsets apply where the sprite is drawn. Every object is a term, and a source that has no
     /// image for one draws nothing for it. Resources are no objects and are never drawn. With a
     /// <paramref name="castle"/>, it is drawn at its node, by the progress word of its building (the castle of <paramref name="buildings"/> on its node; <paramref name="otherCastles"/> are the castles of the other players, drawn the same way)
-    /// while it is under construction, and each woodcutter's hut of <paramref name="buildings"/> likewise. An animated object draws its frame at the frame counter <paramref name="counter"/>. A building that burns is
-    /// drawn with the <paramref name="flames"/> of its type right after it (ADR 0021), their phase taken from its countdown at
-    /// the game's clock <paramref name="clock"/>; once the countdown has run out, nothing is drawn for it. A building is drawn where its type is one the placement builds for
+    /// while it is under construction. Each other building of <paramref name="buildings"/> is drawn likewise. An animated
+    /// object draws its frame at the frame counter <paramref name="counter"/>. A building that burns is drawn with the
+    /// <paramref name="flames"/> of its type right after it (ADR 0021), their phase taken from its countdown at the
+    /// game's clock <paramref name="clock"/>; once the countdown has run out, nothing is drawn for it. A building is
+    /// drawn where its type is one the placement builds for
     /// <paramref name="catalog"/>, the original's types where none is given.
     /// </summary>
     public static List<ObjectTerm> Of(
@@ -164,6 +166,11 @@ public static class ObjectDraws
                     SiteProgress = hut.Constructing ? hut.Progress : null,
                 }
             );
+            if (BoatOf(hut, x, top) is { } boat)
+            {
+                draws.Insert(at + 1, boat);
+            }
+
             if (DistanceMarkOf(hut, counter, x, top) is { } mark)
             {
                 draws.Insert(at + 1, mark);
@@ -182,6 +189,19 @@ public static class ObjectDraws
 
         return draws;
     }
+
+    // The boat a boat builder's house holds, drawn beside it from byte 9 alone (0x44e64b): 10 pixels left of and 5 below where the house
+    // is drawn (the emulator verb draw). Judged from the building's own state (INV-0016).
+    static BoatDraw? BoatOf(Building hut, int x, int top) =>
+        hut.BoatProgress == 0 || hut.Constructing
+            ? null
+            : new BoatDraw
+            {
+                Row = hut.Y,
+                X = x - 10,
+                Y = top + 5,
+                Progress = hut.BoatProgress,
+            };
 
     // The cross over a building the attack window offers knights against (docs/rules/military-attack.md): the building the launch takes as a
     // target (AttackLaunch.RuleOf, from the catalog's attack, INV-0014) for player 0, so any other player's building is the enemy's. Judged

@@ -1,0 +1,14 @@
+# Boatmen work water roads (layouts/boatman.jsonc): the layout stands one on the first water road, and the second asks the castle for one.
+#   sh tools/play-run.sh boatman-basic --layout layouts/boatman.jsonc --content content/basic --fps 10
+wait 0.3
+expect-count boatman = 1
+fast-forward until time >= 0:12.00 max 0:30
+wait 0.3
+expect-count boatman = 2
+list to-the-road
+shot to-the-road 13 12 5 2
+fast-forward until logs >= 2 max 8:00
+wait 0.3
+list carried
+expect-count boatman = 2
+shot carried 13 12 5 2

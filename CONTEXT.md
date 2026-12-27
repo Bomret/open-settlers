@@ -391,15 +391,21 @@ once given, the direction of the first road toward it.
 _Avoid_: item, cargo
 
 **Road**
-A path between two flags, built one of six directions at a time. One carrier serves a road, and a busy road gets more,
-up to the number its [length class](docs/rules/roads.md#drawing-a-road) holds ([the numbers](docs/rules/carriers.md#a-busy-road)).
+A path between two flags, built one of six directions at a time. One carrier serves a land road, and one boatman serves
+a water road. A busy road gets more, up to the number its [length class](docs/rules/roads.md#drawing-a-road) holds
+([the numbers](docs/rules/carriers.md#a-busy-road)).
 _Avoid_: edge, path, street
+
+**Water road**
+A road whose every step crosses water, between two flags on the shore. A road runs on land or on water, never both. Boatmen
+serve it. Goods travel over it, and no other settler does.
+_Avoid_: waterway, canal, sea route
 
 **Busy road**
 A road with three or more waiting goods at one of its flags that head along it. Its flag asks for another carrier for it
 while the road's carriers differ from the number its [length class](docs/rules/roads.md#drawing-a-road) holds
-([the numbers](docs/rules/carriers.md#a-busy-road)). A carrier of a road with two or more walks the road back and forth
-instead of waiting. It leaves the road for a storage after four turns at a flag with nothing to take.
+([the numbers](docs/rules/carriers.md#a-busy-road)). A carrier or boatman of a road with two or more walks the road back
+and forth instead of waiting. It leaves the road for a storage after four turns at a flag with nothing to take.
 _Avoid_: congested road, crowded road, jam
 
 **Road marker**
@@ -475,10 +481,16 @@ _Avoid_: priority, preference, slider
 A settler who walks one road and carries goods between its two flags.
 _Avoid_: porter, transporter, worker
 
+**Boatman**
+A settler who works one water road in a boat as a carrier works a land road. A settler without a job becomes one by taking a
+boat from a storage, and that boat never returns to stock.
+_Avoid_: sailor, ferryman, water carrier
+
 **Job**
 What a settler is employed as, such as carrier, woodcutter, or builder, with the number the original gives it.
-A settler keeps its identity when its job changes: a settler without a job takes up the carrier's job when it
-takes a road. A number the engine does not port yet is an unported job.
+A settler keeps its identity when its job changes. A settler without a job takes up the carrier's job when it
+takes a land road, and the boatman's job when it takes a water road. A number the engine does not port yet is an
+unported job.
 _Avoid_: role, profession, class
 
 **Job module**

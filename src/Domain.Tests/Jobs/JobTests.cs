@@ -12,6 +12,7 @@ public sealed class JobTests
     static readonly (int Code, Type Type)[] Ported =
     [
         (0, typeof(Carrier)),
+        (1, typeof(Boatman)),
         (2, typeof(Digger)),
         (3, typeof(Builder)),
         (4, typeof(CastleSettler)),
@@ -27,6 +28,7 @@ public sealed class JobTests
         (14, typeof(Farmer)),
         (15, typeof(Miller)),
         (16, typeof(Baker)),
+        (17, typeof(BoatBuilder)),
         (18, typeof(Toolmaker)),
         (19, typeof(Weaponsmith)),
         (20, typeof(Geologist)),
@@ -81,7 +83,7 @@ public sealed class JobTests
         ((Job)new Fisher()).Should().Be(Job.Of(11));
         ((Job)new Jobless()).Should().Be(Job.Of(21));
         ((Job)new Knight(2)).Should().Be(Job.Of(24));
-        new UnportedJob(17).GetHashCode().Should().Be(Job.Of(17).GetHashCode());
+        new UnportedJob(28).GetHashCode().Should().Be(Job.Of(28).GetHashCode());
         new Knight(2).Promoted.Should().Be(new Knight(3));
         FluentActions.Invoking(() => _ = new Knight(4).Promoted).Should().ThrowExactly<ArgumentException>();
         new Knight(4).CanBePromoted.Should().BeFalse();
@@ -92,7 +94,7 @@ public sealed class JobTests
     {
         new Woodcutter().ToString().Should().Be("woodcutter");
         new Knight(2).ToString().Should().Be("knight-level-2");
-        new UnportedJob(17).ToString().Should().Be("17");
+        new UnportedJob(28).ToString().Should().Be("28");
     }
 
     [TestMethod]
@@ -137,9 +139,9 @@ public sealed class JobTests
     [TestMethod]
     public void AnUnportedJobHasNoNameAndNoEvidence()
     {
-        new UnportedJob(17).Name.Should().Be("");
-        new UnportedJob(17).NameEvidence.Should().Be("");
-        Job.Ported.Should().NotContain(new UnportedJob(17));
+        new UnportedJob(28).Name.Should().Be("");
+        new UnportedJob(28).NameEvidence.Should().Be("");
+        Job.Ported.Should().NotContain(new UnportedJob(28));
     }
 
     [TestMethod]
@@ -274,6 +276,6 @@ public sealed class JobTests
     public void AnUnportedJobOfAnExceptedNumberDoesNotArriveGenericallyWhereverItIsBuilt()
     {
         new UnportedJob(27).ArrivesHomeGenerically.Should().BeFalse();
-        new UnportedJob(17).ArrivesHomeGenerically.Should().BeTrue();
+        new UnportedJob(28).ArrivesHomeGenerically.Should().BeFalse();
     }
 }

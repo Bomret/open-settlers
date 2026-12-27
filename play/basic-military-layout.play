@@ -14,6 +14,9 @@
 # Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"). The change: the castle's keeper carries each good handed out to the flag, in
 # place of the engine laying it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
 # reach the flags and the buildings, with the turns and the generator's draws that follow them.
+# Re-pinned when the basic set's boat builder and boatman became ported jobs: the digest mixes a 0 for each unported job's empty waiting list, and
+# a ported job with no original code is mixed only while a settler waits as it, so their two 0s are gone, with nobody waiting
+# (docs/agents/verification.md, "Pinned digests after a change").
 wait 0.3
 name hut 12 14 guard-hut
 name tower 10 5 watchtower
@@ -73,4 +76,4 @@ expect third.constructing = false
 expect-count building = 5
 shot watchtower 10 10 8 2
 list watchtower
-expect digest = 97c01be15d4a95e4
+expect digest = 373171e6b3995b24

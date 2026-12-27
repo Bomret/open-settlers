@@ -669,6 +669,22 @@ public sealed class PlayerEconomyTests
     }
 
     [TestMethod]
+    public void TheTakenInRoadsOfFourPlayersInOneTickAreMirrorImages()
+    {
+        var q = Quarters.Row;
+        var game = FourPlayers(q, castles: true);
+        // A road east from the castle's flag to the hut's, and a flag south of its second step, which the road passes.
+        ForEachPlayer(game, q, CommandKind.BuildRoad, 1, 1, [0, 0, 0, 0]);
+        ForEachPlayer(game, q, CommandKind.PlaceFlag, 3, 2);
+
+        TheTickChangesEachPlayerAsItChangesPlayer0(
+            game,
+            q,
+            player => At(game, q, player, CommandKind.TakeInRoads, 3, 2)
+        );
+    }
+
+    [TestMethod]
     public void TheBuildingSitesOfFourPlayersInOneTickAreMirrorImages()
     {
         var q = Quarters.Row;

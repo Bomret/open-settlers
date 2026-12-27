@@ -190,6 +190,36 @@ static class ProgramTablesImporter
     /// <summary>The <c>add word [edi+8], imm16</c> of the sawmiller's handler for any other figure byte below 0x80 (the walk).</summary>
     public const int SawmillerWalkAddress = 0x43fccd;
 
+    /// <summary>The handler of the boat builder's figure (<c>0x440151</c>, the target of the stub of job 17).</summary>
+    public const int BoatBuilderHandlerAddress = 0x440151;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boat builder's handler for a figure byte from 0x80 (the work).</summary>
+    public const int BoatBuilderWorkAddress = 0x4401ae;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boat builder's handler for the step that takes a good out (state 5, byte 15 0xd).</summary>
+    public const int BoatBuilderCarryingAddress = 0x4401cb;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boat builder's handler for any other figure byte below 0x80 (the walk).</summary>
+    public const int BoatBuilderWalkAddress = 0x4401d6;
+
+    /// <summary>The handler of the boatman's figure (<c>0x43f92f</c>, the target of the stub of job 1).</summary>
+    public const int BoatmanHandlerAddress = 0x43f92f;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boatman's handler for a settler on land.</summary>
+    public const int BoatmanLandAddress = 0x43f952;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the boatman's handler for an empty boat.</summary>
+    public const int BoatmanRowsAddress = 0x43fa7c;
+
+    /// <summary>The <c>lea esi, imm32</c> of the boatman's handler that loads <see cref="BoatmanCarriedAddress"/>.</summary>
+    public const int BoatmanCarriedLoadAddress = 0x43f9f0;
+
+    /// <summary>
+    /// The address of the figure words of the goods a boatman rows with (<c>0x43f4f7</c>): 27 words, one for each good, as
+    /// the carrier's table holds (<see cref="CarriedFigureAddress"/>).
+    /// </summary>
+    public const int BoatmanCarriedAddress = 0x43f4f7;
+
     /// <summary>The handler of the miller's figure (<c>0x4400d3</c>, the target of the stub of job 15).</summary>
     public const int MillerHandlerAddress = 0x4400d3;
 
@@ -391,13 +421,15 @@ static class ProgramTablesImporter
     public const int BuilderRequestAddress = 0x42d5fc;
 
     /// <summary>
-    /// The same instructions in the handlers of the 18 types that ask for a worker: the woodcutter's (<c>0x42d945</c>), the stonecutter's
-    /// (<c>0x42d987</c>), the forester's (<c>0x42d9c9</c>), the sawmill's (<c>0x42da0b</c>), the fisher's (<c>0x42e0b8</c>), the farm's
-    /// (<c>0x42e25e</c>), the butcher's (<c>0x42e1b3</c>), the pig farm's (<c>0x42e0fa</c>), the mill's (<c>0x42e2a0</c>), the baker's
-    /// (<c>0x42e37e</c>), the four mines', the two smelters', the toolmaker's, and the weaponsmith's, the entries below. The first ten ask 13 bytes
-    /// into the handler, except the mill's, whose handler first reads the building's bytes (<c>0x42e2a0</c> to <c>0x42e2c5</c>) and asks at
-    /// <c>0x42e2d2</c>; the other eight ask further in (<c>docs/rules/mining-buildings.md</c>). A tool word is 0 for no tool: the second is 0 in
-    /// every handler but the toolmaker's and the weaponsmith's.
+    /// The entries below are the same instructions in the handlers of the types that ask for a worker. The handlers are
+    /// the woodcutter's (<c>0x42d945</c>), the stonecutter's (<c>0x42d987</c>), the forester's (<c>0x42d9c9</c>), and
+    /// the sawmill's (<c>0x42da0b</c>). Then come the fisher's (<c>0x42e0b8</c>), the farm's (<c>0x42e25e</c>), the
+    /// butcher's (<c>0x42e1b3</c>), the pig farm's (<c>0x42e0fa</c>), the mill's (<c>0x42e2a0</c>), and the baker's
+    /// (<c>0x42e37e</c>). The rest are the four mines', the two smelters', the toolmaker's, the weaponsmith's, and the
+    /// boat builder's (<c>0x42e429</c>). The first ten ask 13 bytes into the handler, except the mill's. Its handler
+    /// first reads the building's bytes (<c>0x42e2a0</c> to <c>0x42e2c5</c>) and asks at <c>0x42e2d2</c>. The others
+    /// ask further in (<c>docs/rules/mining-buildings.md</c>). A tool word is 0 for no tool: the second is 0 in every
+    /// handler but the toolmaker's and the weaponsmith's.
     /// </summary>
     public static readonly (BuildingType Type, int Address)[] WorkerRequestAddresses =
     [
@@ -419,6 +451,7 @@ static class ProgramTablesImporter
         (BuildingType.GoldSmelter, 0x42dfa5),
         (BuildingType.Toolmaker, 0x42e554),
         (BuildingType.Weaponsmith, 0x42e6be),
+        (BuildingType.BoatBuilder, 0x42e45b),
     ];
 
     /// <summary>
@@ -680,7 +713,7 @@ static class ProgramTablesImporter
         }),
     ];
 
-    // The catalog of the original's 26 goods, 23 building types, and ported jobs. A good has its code, its name and evidence (GoodTables), its request
+    // The catalog of the original's 26 goods, 24 building types, and ported jobs. A good has its code, its name and evidence (GoodTables), its request
     // from the class table, its counter from the kind table, its rank from the routine of the transport priorities, the two rules the
     // program holds as comparisons of the good's code (the handover's counter, resource 1), and its push-out residue, the low three
     // bits of the code (0x46505a writes the code itself; no table holds the value). A building type has its code, name, and
@@ -726,7 +759,7 @@ static class ProgramTablesImporter
         }
     }
 
-    // The 23 building types with the facts of the program's tables: the size (0x42d307), the needs (0x449f18), the two door speeds
+    // The 24 building types with the facts of the program's tables: the size (0x42d307), the needs (0x449f18), the two door speeds
     // (0x43c92b), the worker (the handlers, 0x42cd1d), the order of materials (0x43f0ba), and the two blow steps (0x43f0fa). The castle is
     // in none of the size, needs, order, and blow tables (they hold the types 0 to 0x17): it has no size, no needs, no worker, no
     // materials, and no blows.

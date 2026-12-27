@@ -77,9 +77,9 @@ and the keeper's slot in its word at 10 when a settler enters (the entering code
 [Settlers](settlers.md#the-walk)). `Settler_PassDoor` (`0x43c96b`) sets no bit of the building and runs the job's start
 routine.
 
-The flag's `+0x44` bit 7 is the mark the search for a storage reads ([The searches](#the-searches)). It is the switch "accept
-goods", and `+0x42` bit 7 is the switch "accept settlers" ([The switches](#the-switches)). A keeper that arrives after a
-switch change writes both marks as accept again, and the item's bits stay.
+Bit 6 of `+0x42` marks the flag as a storage's, which the settlers' requests read ([The searches](#the-searches)). Bit 7 of
+`+0x44` is the switch "accept goods", and bit 7 of `+0x42` is the switch "accept settlers" ([The switches](#the-switches)). A
+keeper that arrives after a switch change writes both switches as accept again, and the item's bits stay.
 
 His entry when he comes back through the door (entry 4 of the table, `0x43ceea`) clears the link word of the building's node,
 sets state `0xc`, and sets the timer `0x3f`. It writes nothing in the storage item. So no list and no count of the item ever
@@ -197,11 +197,32 @@ clock in the word at `+0xe`), and its flag's request bytes `+0x42` and `+0x44` a
 
 ## The searches
 
-**Status:** confirmed (`0x45d3ea`, `0x42965c`), **emulated** (`src/Adapters.Tests/Storage/storage-searches.txt`).
+**Status:** confirmed (`0x45d3ea`, `0x42965c`, `0x42b67b`, `0x42c046`, `0x45d10f`), **emulated**
+(`src/Adapters.Tests/Storage/storage-searches.txt`, `settler-searches.txt`).
 
-The program finds a storage by the mark on its flag, bit 7 of the flag's byte `+0x44`. The castle's placement (`0x442704`)
-writes `+0x42 = 0xc0` and `+0x44 = 0x80` into the castle's flag. The keeper's start (above) writes the same two bytes into a
-storehouse's flag. A storehouse with no keeper yet has an unmarked flag, so no search reaches it.
+The program finds a storage by the bits of its flag. The castle's placement (`0x442704`) writes `+0x42 = 0xc0` and
+`+0x44 = 0x80` into the castle's flag. The keeper's start (above) writes the same two bytes into a storehouse's flag. Each
+search reads one bit:
+
+| Search | Bit | Switch that clears it |
+|---|---|---|
+| A settler's request (`0x42b67b` for a carrier, `0x42c046` for a worker) | bit 6 of `+0x42`, the storage mark | none |
+| The pick of a storage to walk to (`Storage_Pick`, `0x45d09b`, the test at `0x45d10f`) | bit 7 of `+0x42` | settlers |
+| The search for a good with no request (`Flag_StorageSearch`, `0x45d3ea`) | bit 7 of `+0x44` | goods |
+
+A settler's request and the pick of a storage to walk to follow land roads alone
+([Water roads](settlers.md#water-roads)).
+
+A storehouse with no keeper yet has an unmarked flag, and the take-down clears the flag's bytes ([The take-down](#the-take-down)).
+So no search reaches either one.
+
+**A settler's request** is `Building_RequestWorker` (`0x42be63`), its second entry for a geologist (`0x42be14`), and
+`Road_RequestCarrier` (`0x42b455`), and `Road_RequestBoatman` (`0x42b4bc`). It asks for a carrier, a boatman, a worker,
+a storehouse's keeper, a knight, a geologist, or a settler without a job. It takes a settler from a storage that refuses
+settlers or empties them out, as from any other storage. **Emulated** (`settler-searches.txt`): each of the scenarios
+`*-refusing-storehouse*` and `*-emptying-storehouse*` presses a settlers button on the nearest storage of one request.
+The request then takes that storage's settler. A request passes by a storehouse whose flag is unmarked
+(`worker-storehouse-without-keeper`) or that is taken down (`geologist-storehouse-taken-down`).
 
 **A good with no request** takes `Flag_StorageSearch` (`0x45d3ea`), which the goods turn calls:
 
@@ -243,9 +264,10 @@ site](construction-materials.md#the-castles-hand-out)):
 
 ## The switches
 
-**Status:** confirmed (`0x447956` to `0x447ba6`, `0x429784`, `0x438eeb`, `0x42ede2`). **Emulated**
-(`src/Adapters.Tests/Storage/storage-switches.txt`) for the six handlers and the two empty-outs. Also emulated (`settler-searches.txt`,
-`storage-searches.txt`) for a press while a settler or a good is on its way to the storage.
+**Status:** confirmed (`0x447956` to `0x447ba6`, `0x429784`, `0x438eeb`, `0x42ede2`, `0x45d10f`). **Emulated**
+(`src/Adapters.Tests/Storage/storage-switches.txt`) for the six handlers and the two empty-outs. Also emulated
+(`settler-searches.txt`, `storage-searches.txt`) are two cases: a request that meets a pressed storage, and a press
+while a settler or a good is on its way to the storage.
 
 A storage has two switches, one for goods and one for settlers, each set to accept, refuse, or empty out. The panel of a castle
 and of a storehouse (screen `0x26`) has six buttons. They are the panel actions 195 to 200 of the table at `0x44668c`, and
@@ -286,11 +308,11 @@ the castle after a refuse press on the goods switch (`storage-searches.txt`, `su
 
 What the switches change:
 
-- **The searches.** A flag with bit 7 of `+0x44` clear is no storage to the search for a good with no request
-  (`Flag_StorageSearch`, `0x45d3ea`). A flag with bit 7 of `+0x42` clear is none to the settlers' searches (`0x42b678`,
-  `0x42c041`, and the pick `Storage_Pick`, `0x45d09b`). **Emulated:** the bits the buttons write (`storage-switches.txt`,
-  `panel-buttons`). The searches' reading of the bits is confirmed by address and tested on made-up tables. The scenarios
-  above emulate two searches that pass a refusing storehouse by: the good's search and the pick of a settler on his way home.
+- **The searches.** A flag with bit 7 of `+0x44` clear is no storage to the search for a good with no request. A flag with bit
+  7 of `+0x42` clear is no pick for a settler who looks for a storage to walk to. The settlers' requests read neither bit, so no
+  switch hides a storage from them ([The searches](#the-searches)). **Emulated:** the bits the buttons write
+  (`storage-switches.txt`, `panel-buttons`), and the requests of a refusing and of an emptying storage. Also emulated
+  are the good's search and the pick of a settler on his way home past a refusing storehouse.
 - **Emptying goods.** The hand-out routine (`0x42965c`) lists a storage for the race only with byte 1 bit 1 clear. For an item
   with the bit set (`0x429784`), the branch to `0x42992b` goes through the good numbers 25 down to 0. It takes a good whose
   stock word is not 0. Of those, it takes the one with the greatest byte in the player's evacuation order. The byte must be
@@ -310,7 +332,8 @@ What the switches change:
 - **Emptying settlers.** A settler in state 1 (`Settler_WaitInStorage`, `0x438eeb`, `0x438f2d` to `0x438f78`) leaves the list
   instead of entering it. That needs bit 3 set and the item's count of leaving settlers (`+0x4a`) below 3. The list head goes
   where it names him, the mode becomes `0xfd`, and the count rises. The state becomes 15 (`0x43dd4a`), which steps out through
-  the door and lowers the count again.
+  the door and lowers the count again. The branch runs on into that step in the same turn, so the settler leaves at once
+  where the door is free. The count then does not rise past that turn.
 - **After the door.** The next state after state 15 is `0x49` for mode `0xfd` (`0x43de51`). State `0x49` (`0x43584a`) draws
   the generator for two bytes, each masked with 15. A value below 8 becomes the value less 15, so each offset is 8 to 15 nodes
   away to either side. The state redraws until the node has no object and a height other than 0. It takes the offsets as its
@@ -326,8 +349,9 @@ What the switches change:
 ### The switches in the engine
 
 `StorageItem` holds `GoodsSwitch` and `SettlersSwitch`, each a `SwitchMode` (accept, refuse, empty out). `BarsNewSettlers`
-reads true for a settlers switch that is not accept. `Flag.AcceptsGoods` and `Flag.AcceptsSettlers` are the two bit-7 marks
-the searches read. `Flag.IsStorage` also sets both to accept, as the keeper's start does.
+reads true for a settlers switch that is not accept. `Flag.IsStorage` is the storage mark, which the settlers' requests read in
+`StorageSearch`. Setting it sets `Flag.AcceptsGoods` and `Flag.AcceptsSettlers` to accept, as the keeper's start does. These two
+are the bit-7 marks: the search for a good with no request reads the first, and `StorageSearch.Pick` reads the second.
 
 `CommandKind.SetSwitch` (`SetSwitchHandler`) names the storage by its building's node and sets the item and the flag mark
 together. It applies one rule to every player (INV-0020). It refuses with no change these commands:
@@ -356,7 +380,8 @@ The engine departs in these places:
 - A settler on its way to a storage whose settlers switch changes is sent to pick again at once (`SetSwitchHandler`). It
   becomes a `ToStorage` with no target, as the settlers part of the release does.
 - `CastleRoster.Idle` sends the waiting settler out (`Leaving` with `ToWander`, and `Wanders`, state `0x49`, in
-  `WalkHomeBehavior.Wander`). `Tail` tests both emptying switches.
+  `WalkHomeBehavior.Wander`). `CastleRoster.EmptyOutOf` takes the step out of the door in the same turn. `Tail` tests both
+  emptying switches.
 
 ## In the engine
 
@@ -482,7 +507,7 @@ storehouse's count of settlers without a job goes from 1 to 0 and its count sent
 
 ### The walk home, the take-down, and the fall in the engine
 
-- **The walk home** picks once with `StorageSearch.Pick` at the first flag. The pick is the nearest storage flag, or -1,
+- **The walk home** picks once with `StorageSearch.Pick` at the first flag. The pick is the nearest storage flag by land roads, or -1,
   where the settler walks on in state `0x19`. It keeps the pick in the settler's target word to the end of the walk
   (`ToStorage.Target`), as the
   original does (`0x45d09b`). So a storage that appears nearer on the way, or a tie, changes nothing.

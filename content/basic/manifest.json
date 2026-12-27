@@ -1420,6 +1420,13 @@
       -35
     ]
   },
+  "building/boat-builder": {
+    "image": "building/boat-builder.png",
+    "anchor": [
+      -17,
+      -29
+    ]
+  },
   "building/charcoal-burner": {
     "image": "building/charcoal-burner.png",
     "anchor": [
@@ -2519,6 +2526,48 @@
       -21
     ]
   },
+  "settler/boat-builder/walks": {
+    "image": "settler/boat-builder-walks.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/boat-builder/carries": {
+    "image": "settler/boat-builder-carries.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/boat-builder/cuts": {
+    "image": "settler/boat-builder-cuts.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/boat-builder/door": {
+    "image": "settler/boat-builder-door.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/boat-builder/hands-over": {
+    "image": "settler/boat-builder-hands-over.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/boat-builder/waits": {
+    "image": "settler/boat-builder-waits.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
   "settler/weaponsmith/walks": {
     "image": "settler/weaponsmith-walks.png",
     "anchor": [
@@ -2642,6 +2691,34 @@
     "image": "settler/converter-worker-waits.png",
     "anchor": [
       -7,
+      -21
+    ]
+  },
+  "settler/boatman/walks": {
+    "image": "settler/boatman-walks.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/boatman/rows": {
+    "image": "settler/boatman-rows.png",
+    "anchor": [
+      -10,
+      -21
+    ]
+  },
+  "settler/boatman/rows-loaded": {
+    "image": "settler/boatman-rows-loaded.png",
+    "anchor": [
+      -10,
+      -21
+    ]
+  },
+  "settler/boatman/waits": {
+    "image": "settler/boatman-waits.png",
+    "anchor": [
+      -10,
       -21
     ]
   },

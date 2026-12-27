@@ -19,14 +19,14 @@ public sealed class ComputerOpponentLayoutTests
     const int Bound = 16000;
 
     // The game view's digest at the tick Bound, as play/computer-opponent.play dumps it. That script's header gives the reasons of its re-pins.
-    const ulong HistoryEditionDigest = 0xe99b406384acd351UL;
+    const ulong HistoryEditionDigest = 0x582acc0717dbf758UL;
 
     // The basic set's run ends at the tick play/basic-computer-opponent.play ends at: the attacks on the hut are launched at 2919 and 5879, and the
     // second captures it at 6156.
     const int BasicBound = 19000;
 
     // The game view's digest at the tick BasicBound, as play/basic-computer-opponent.play dumps it. That script's header gives the reasons of its re-pins.
-    const ulong BasicDigest = 0xa32dc7ac8ef0b443UL;
+    const ulong BasicDigest = 0xa2cb1f1cec341ea7UL;
 
     // The run's end for the storehouse: the computer player places one at 34221 (the build task's goal 10), it is finished at 35133, and its keeper is inside at 35280.
     const int StorehouseBound = 36000;
@@ -54,7 +54,7 @@ public sealed class ComputerOpponentLayoutTests
         return Started(tables, read);
     }
 
-    static Game Started(RuleTables tables, LayoutResult read)
+    internal static Game Started(RuleTables tables, LayoutResult read)
     {
         read.Layout.Should().NotBeNull(because: string.Join("; ", read.Problems));
         LayoutLoad
@@ -84,9 +84,9 @@ public sealed class ComputerOpponentLayoutTests
         return game;
     }
 
-    static RuleTables Basic() => new OpenSettlersRuleTables(PythonTool.InRepo("content", "basic")).Read();
+    internal static RuleTables Basic() => new OpenSettlersRuleTables(PythonTool.InRepo("content", "basic")).Read();
 
-    static RuleTables HistoryEdition() => new HistoryEditionRuleTables(TestProgram.OpenInstall()).Read();
+    internal static RuleTables HistoryEdition() => new HistoryEditionRuleTables(TestProgram.OpenInstall()).Read();
 
     static bool IsMilitary(Building building) =>
         building.Type.Name is "guard-hut" or "watchtower" or "large-castle" && !building.Constructing;

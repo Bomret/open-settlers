@@ -43,7 +43,8 @@ public static class WorkerBytes
         var slot = settler.Activity switch
         {
             Builds => true,
-            Leaving or Walks { Errand: not ToStorage } => true,
+            // A settler sent out to wander names no slot.
+            Leaving { Errand: not ToWander } or Walks { Errand: not ToStorage } => true,
             WaitsOutStep { Then: Walks { Errand: not ToStorage } } => true,
             _ => false,
         };

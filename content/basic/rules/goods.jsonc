@@ -10,8 +10,9 @@
   //   resource1 whether a lost good counts against the total of resource 1: "counts" or "none". Only gold-ore and gold
   //             count: the set's own rule, chosen so that a lost good lowers the total as it did before the key existed.
   //   priority  the transport priority, a rank from 1 up that no other good shares; a carrier takes the good of the
-  //             highest rank first. The order: building materials (plank, stone, log), then food, then grain, flour, and
-  //             pigs for the chain, then tools, then metals and ore, and last boats and weapons, which nothing uses yet.
+  //             highest rank first. The order starts with building materials (plank, stone, log), then food. Grain,
+  //             flour, and pigs for the chain follow, then tools, then metals and ore. Boats and weapons are last, and
+  //             they wait in storage.
   //   request   "storage" for a good that goes to storage at once, or { "class": 0 to 7, "word": "first" | "second" }
   //             for a good a flag asks for: the class names what is asked, the word is the request word that holds it.
   "goods": {
@@ -23,7 +24,7 @@
     "bread": { "counts": "low", "handover": "low", "resource1": "none", "priority": 23, "request": { "class": 0, "word": "first" } }, // Food: the mines ask for it.
     "log": { "counts": "high", "handover": "high", "resource1": "none", "priority": 24, "request": { "class": 1, "word": "first" } }, // The sawmill and the charcoal burner ask for logs.
     "plank": { "counts": "low", "handover": "low", "resource1": "none", "priority": 26, "request": { "class": 2, "word": "first" } }, // Building sites ask: the most wanted good.
-    "boat": { "counts": "high", "handover": "high", "resource1": "none", "priority": 3, "request": "storage" }, // Nothing builds or uses boats yet.
+    "boat": { "counts": "high", "handover": "high", "resource1": "none", "priority": 3, "request": "storage" }, // A new boatman takes one.
     "stone": { "counts": "high", "handover": "high", "resource1": "none", "priority": 25, "request": { "class": 3, "word": "second" } }, // Sites ask in the second word, apart from planks.
     "iron-ore": { "counts": "high", "handover": "high", "resource1": "none", "priority": 7, "request": { "class": 0, "word": "second" } }, // The iron smelter asks for ore in the second word.
     "iron": { "counts": "high", "handover": "high", "resource1": "none", "priority": 8, "request": { "class": 2, "word": "second" } }, // The toolmaker and the weaponsmith ask for iron in the second word.
@@ -103,7 +104,7 @@
     "bread": [0, 0, 1, 2, 3], // A little food on rich starts only.
     "log": [10, 12, 15, 18, 22], // Logs for the first planks.
     "plank": [12, 16, 20, 24, 28], // At least 7 for the castle's site, the rest for the first sites.
-    "boat": [0, 0, 0, 0, 0], // Nothing uses boats yet.
+    "boat": [0, 0, 0, 0, 0], // Only the boat builder makes them.
     "stone": [6, 8, 10, 14, 18], // At least 2 for the castle's site, the rest for the first sites.
     "iron-ore": [0, 0, 0, 0, 0], // Only the iron mine digs it.
     "iron": [0, 0, 0, 0, 0], // Only the iron smelter makes it.
@@ -134,7 +135,7 @@
     "gold-mine-food": 65500, // The most valuable mine is fed first.
     "construction-planks": 61440, // A building site's plank request: high, so sites fill before anything else.
     "boat-builder-planks": 13100, // The boat builder's planks come after the sites'.
-    "toolmaker-planks": 19650, // The toolmaker's planks come after the boat builder's.
+    "toolmaker-planks": 19650, // The toolmaker's planks come before the boat builder's.
     "toolmaker-iron": 45850, // The toolmaker's iron: below the weaponsmith's.
     "weaponsmith-iron": 65500, // The weaponsmith's iron: first.
     "iron-smelter-coal": 32750, // The smelters share coal evenly.

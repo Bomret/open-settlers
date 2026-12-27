@@ -145,7 +145,8 @@
 //                            each the click handler's routine on a node: f:x,y the remove click
 //                            0x4615cf (a flag by 0x462153, a building by 0x4617fd, anything else refused), x:x,y[,1] the take-down of the building on the
 //                            node by 0x4617fd (with 1, bit 6 of byte 5 set first; the word +0x16e of the verb's castle stays 0, which names no settler) with no click handler (the castle's, as the capture of a castle runs it), r:x,y the road click
-//                            0x462d88 (road take-down 0x462e1d), p:x,y the flag button 0x442244 (a flag put on a node of a road splits the road: docs/rules/roads.md), b:x,y[,T] the building placement 0x449a63 (object code 2, or the object code of the type T by the size table 0x42d307) after the check, c:x,y only the classification 0x44b6e6 (the class at +0x100 and
+//                            0x462d88 (road take-down 0x462e1d), p:x,y the flag button 0x442244 (a flag put on a node of a road splits the road: docs/rules/roads.md), a:x,y the computer player's follow-up of a placed flag 0x4655d4 (a road that passes around the flag
+//                            is led through it: docs/rules/computer-roads.md; the line says TAKEN or NONE), b:x,y[,T] the building placement 0x449a63 (object code 2, or the object code of the type T by the size table 0x42d307) after the check, c:x,y only the classification 0x44b6e6 (the class at +0x100 and
 //                            +0x101 of the player), s:0,0 the classification of every tile of the territory, v:0,0 the same with the height the
 //                            evaluator leaves (the word at +0x102), and l:x,y,H the heights of
 //                            the node and its six neighbours set to H (the ground a digger leaves a large site), and k:G,N the castle
@@ -153,7 +154,8 @@
 //                            (a distribution setting written as the panels' click does, with O in decimal, 328 for +0x148), and y:x,y,S the
 //                            worker's word (+0xa) of the building on the node x,y set to the settler slot S (a worker written by hand). The sound
 //                            requests of the routines are skipped, and the line says which one was asked (8 flag, 0x4c building,
-//                            2 road, 4 refusal). PUTS (PASS,FLAG,PLACE,GOOD,DEST;...) lay a good on a place of the flag of that slot
+//                            2 road, 4 refusal). q:x,y,L stands a knight of player 1 of the level L on the flag x,y as an attacker of the verb
+//                            capture, so that a capture can meet the flags, roads, and boatmen of this game. PUTS (PASS,FLAG,PLACE,GOOD,DEST;...) lay a good on a place of the flag of that slot
 //                            before that pass, as goods does, with the destination word DEST. SETS (PASS,X,Y,CODE;...) write an object
 //                            code into a node's object byte before that pass, as the SET field of goods does (a field ripe in the farmer's reach). A line per click and per pass lists
 //                            what changed: the map bytes of flags, object, link, and the waiting carrier's mark (record B byte 1,
@@ -419,14 +421,20 @@
 //
 // Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). The verbs that build their world
 // through startWorld take them (the mini-world verbs census, settings, recruit, review, needs, distribute, and warn take stores; supply lists the words of every item as st= under stores).
-// A command whose verb drops a stores entry (an @ entry only capture applies), slots, or dummy ends in an error, as do the search verbs, entry, and cycle given a setting.
+//   #boatmen=coming          (the verbs remove, home, and worker) marks, after the roads of ROADS, both ends of every water road as expecting its carrier (bit 7 of byte +6 + the
+//                            direction), so that no flag asks for a boatman
+// A command whose verb drops a stores entry (an @ entry only capture applies), slots, dummy, or castle ends in an error, as do the search verbs, entry, and cycle given a setting.
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
 //   #dummy=settler           takes the slot 0 of the settler table before the castle, as MapGen_InitParams (0x421530) does, so the castle's keeper has slot 1
+//   #castle=STOCK/WAITING    the storage of player 0's castle after its placement, STOCK and WAITING as in a stores entry (either may be
+//                            empty; the value holds both, with the "/" between). The line "castle node=" lists the node, the item, and the waiting settlers.
 //   #down=PASS@X,Y;...       (the verbs home and supply) takes the building at the node X,Y down with Building_Remove (0x4617fd) before the pass PASS, after the
 //                            settler of the verb was sent home at its pass AT where PASS is AT
 //   #switch=PASS@X,Y,A;...   (the verbs home, worker, wood, and goods) presses the storage panel's button A (195 to 200, as the click u@x,y,A of remove) on the
 //                            storage whose building stands on the node X,Y before the pass PASS, and prints the line "switch=PASS@X,Y,A" with item1=, f42=,
 //                            and f44= as that click does
+//   #tr=X0,Y0,X1,Y1,VALUE;...  the terrain byte of every node of the rectangle (corners included, decimal, the lower triangle
+//                            in the low nibble), written after the castle and before the flags and the roads, as a hand-drawn lake
 //   #stores=ENTRY;ENTRY...   storages. ENTRY is HEAD/STOCK/WAITING/SWITCHES: HEAD X,Y[,PLAYER] a new finished storehouse with its flag at X,Y (the
 //                            flag button of player 0 puts it where none stands), whose handler's first turn (0x42ecc7) and keeper's start (0x43cbac)
 //                            run, or @X,Y the finished building at that node, which takes a storage item with no keeper; STOCK ENTRY=COUNT+... (the word
@@ -697,6 +705,8 @@ public class EmulateMapStart extends GhidraScript {
         quietPlacement = false;
         worldTokens = java.util.Set.of();
         storesSetting = "";
+        castleSetting = "";
+        castleApplied = false;
         slotsSetting = -1;
         flagStoresApplied = false;
         nodeStoresApplied = false;
@@ -706,6 +716,10 @@ public class EmulateMapStart extends GhidraScript {
         downSetting = "";
         switchSetting = "";
         switchApplied = false;
+        terrainSetting = "";
+        terrainApplied = false;
+        boatmenComing = false;
+        boatmenApplied = false;
         settingsText = "";
         watches.clear();
     }
@@ -717,6 +731,10 @@ public class EmulateMapStart extends GhidraScript {
     private boolean flagStoresApplied;
     private boolean nodeStoresApplied;
     private boolean slotsApplied;
+
+    /** The scenario setting "castle": STOCK/WAITING of the castle's storage, and whether the verb of the command applied it. */
+    private String castleSetting = "";
+    private boolean castleApplied;
 
     /** The scenario setting "slots": the slot limit of the storage table (+0x264), or -1 for the default 100. */
     private int slotsSetting = -1;
@@ -737,6 +755,16 @@ public class EmulateMapStart extends GhidraScript {
     /** The text of the settings after the "#" of the command, for the header line a recording verb prints. */
     private String settingsText = "";
 
+    /** The scenario setting "tr": see the header. */
+    private String terrainSetting = "";
+
+    private boolean terrainApplied;
+
+    /** The scenario setting "boatmen=coming": see the header. */
+    private boolean boatmenComing;
+
+    private boolean boatmenApplied;
+
     /** Reads the settings that follow a "#" in a command: stores=ENTRY;ENTRY... and slots=N. */
     private void scenarioSettings(String text) {
         settingsText = text;
@@ -749,7 +777,22 @@ public class EmulateMapStart extends GhidraScript {
                 throw new IllegalArgumentException("setting " + setting + " has no =");
             }
             switch (pair[0]) {
-                case "stores" -> storesSetting = pair[1];
+                case "stores" -> {
+                    for (String entry : pair[1].split(";")) {
+                        if (entry.split("/", -1).length > 4) {
+                            throw new IllegalArgumentException(
+                                    "a stores entry takes HEAD/STOCK/WAITING/SWITCHES, not '" + entry + "'");
+                        }
+                    }
+                    storesSetting = pair[1];
+                }
+                case "castle" -> {
+                    // Any other count of fields would lose a part of the value with no error.
+                    if (pair[1].split("/", -1).length != 2) {
+                        throw new IllegalArgumentException("the setting castle takes STOCK/WAITING, not '" + pair[1] + "'");
+                    }
+                    castleSetting = pair[1];
+                }
                 case "slots" -> slotsSetting = Integer.parseInt(pair[1]);
                 case "dummy" -> {
                     if (!pair[1].equals("settler")) {
@@ -759,6 +802,13 @@ public class EmulateMapStart extends GhidraScript {
                 }
                 case "down" -> downSetting = pair[1];
                 case "switch" -> switchSetting = pair[1];
+                case "tr" -> terrainSetting = pair[1];
+                case "boatmen" -> {
+                    if (!pair[1].equals("coming")) {
+                        throw new IllegalArgumentException("the setting boatmen takes coming, not " + pair[1]);
+                    }
+                    boatmenComing = true;
+                }
                 default -> throw new IllegalArgumentException("unknown setting " + setting);
             }
         }
@@ -771,11 +821,20 @@ public class EmulateMapStart extends GhidraScript {
                 throw new IllegalArgumentException("the verb does not apply the stores entry " + entry);
             }
         }
+        if (!castleSetting.isEmpty() && !castleApplied) {
+            throw new IllegalArgumentException("the verb does not apply the setting castle=" + castleSetting);
+        }
         if (slotsSetting >= 0 && !slotsApplied) {
             throw new IllegalArgumentException("the verb does not apply the setting slots=" + slotsSetting);
         }
         if (settlerDummy && !settlerDummyApplied) {
             throw new IllegalArgumentException("the verb does not apply the setting dummy=settler");
+        }
+        if (boatmenComing && !boatmenApplied) {
+            throw new IllegalArgumentException("the verb does not apply the setting boatmen=coming");
+        }
+        if (!terrainSetting.isEmpty() && !terrainApplied) {
+            throw new IllegalArgumentException("the verb does not apply the setting tr=" + terrainSetting);
         }
         if (!switchSetting.isEmpty() && !switchApplied) {
             throw new IllegalArgumentException("the verb does not apply the setting switch=" + switchSetting);
@@ -1989,11 +2048,48 @@ public class EmulateMapStart extends GhidraScript {
         emu.writeMemory(toAddr(RECORD), new byte[0x100]);
         putInt(RECORD + 0x82, player);
         putInt(REGISTERS + 0x20, RECORD);
+        fillCastle();
+        writeTerrain();
         if (!parts[4].isEmpty()) {
             putFlags(parts[4]);
         }
         standStores(false);
         return size;
+    }
+
+    /** Writes the terrain bytes of the scenario setting "tr" (byte 2 of record A). */
+    private void writeTerrain() throws Exception {
+        terrainApplied = true;
+        for (String entry : terrainSetting.isEmpty() ? new String[0] : terrainSetting.split(";")) {
+            String[] rectangle = entry.split(",");
+            for (int y = Integer.parseInt(rectangle[1]); y <= Integer.parseInt(rectangle[3]); y++) {
+                for (int x = Integer.parseInt(rectangle[0]); x <= Integer.parseInt(rectangle[2]); x++) {
+                    long node = getInt(STATE + MAP_BUFFER) + ((((long) y << getWord(STATE + 0x30)) + x) * 4) + 2;
+                    emu.writeMemory(toAddr(node), new byte[] {(byte) Integer.parseInt(rectangle[4])});
+                }
+            }
+        }
+    }
+
+    private void expectBoatmenWhereSet() throws Exception {
+        if (boatmenComing) {
+            expectBoatmen();
+            boatmenApplied = true;
+        }
+    }
+
+    /** The scenario setting "boatmen": a direction with a road (byte +3) and no land road (byte +4) is a water road's. */
+    private void expectBoatmen() throws Exception {
+        for (int slot = 0; slot < ROAD_ITEMS; slot++) {
+            long item = TABLES + (long) slot * ITEM_SIZE;
+            int water = emu.readMemory(toAddr(item + 3), 1)[0] & ~emu.readMemory(toAddr(item + 4), 1)[0];
+            for (int direction = 0; direction < 6; direction++) {
+                if ((water >> direction & 1) != 0) {
+                    byte length = emu.readMemory(toAddr(item + 6 + direction), 1)[0];
+                    emu.writeMemory(toAddr(item + 6 + direction), new byte[] {(byte) (length | 0x80)});
+                }
+            }
+        }
     }
 
     /** Presses the flag button of player 0 on each tile "x,y;x,y" in turn, as startWorld does after the castle. */
@@ -2014,6 +2110,9 @@ public class EmulateMapStart extends GhidraScript {
 
     // The sawmill's building type, a large building (size table 0x42d307).
     private static final int SAWMILL = 17;
+
+    // The boat builder's building type, a small building whose handler (0x42e429) reads the flag pointer at +0xe.
+    private static final int BOAT_BUILDER = 3;
 
     // The mill's building type, a small building (size table 0x42d307) whose handler (0x42e2a0) reads the flag pointer too.
     private static final int MILL = 15;
@@ -2056,10 +2155,10 @@ public class EmulateMapStart extends GhidraScript {
     }
 
     // What a placed building holds beyond the small building's: the object code at the node (2 for a small building, 3 for a large one such as the sawmill, the farm, the baker,
-    // the butcher's shop, and the pig farm, its top bit kept) and, for the sawmill, the mill, the baker, the butcher's shop, the pig farm, the iron and gold smelters, the military buildings, and the four mines (types 5 to 8), the flag pointer a building holds at +0xe once its site is built
-    // (0x43ef82), through which the handlers (0x42da0b, 0x42e2a0, 0x42e37e, 0x42e1b3, 0x42e0fa, 0x42de2e, 0x42df73, 0x42dab6 to 0x42dd50) keep their request's rank.
+    // the butcher's shop, and the pig farm, its top bit kept) and, for the sawmill, the mill, the boat builder, the baker, the butcher's shop, the pig farm, the iron and gold smelters, the military buildings, and the four mines (types 5 to 8), the flag pointer a building holds at +0xe once its site is built
+    // (0x43ef82), through which the handlers (0x42da0b, 0x42e429, 0x42e2a0, 0x42e37e, 0x42e1b3, 0x42e0fa, 0x42de2e, 0x42df73, 0x42dab6 to 0x42dd50) keep their request's rank.
     private void markBuilding(int type, long item, long flag, long codeAddress) throws Exception {
-        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == TOOLMAKER || type == WEAPONSMITH || isMilitary(type) || isMine(type)) {
+        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == TOOLMAKER || type == WEAPONSMITH || type == BOAT_BUILDER || isMilitary(type) || isMine(type)) {
             putInt(item + 0xe, flag);
         }
         emu.writeMemory(toAddr(codeAddress), new byte[] {(byte) ((emu.readMemory(toAddr(codeAddress), 1)[0] & 0x80) | (type == SAWMILL || type == FARM || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == TOOLMAKER || type == WEAPONSMITH || type == WATCHTOWER || type == LARGE_CASTLE ? 3 : 2))});
@@ -2167,6 +2266,7 @@ public class EmulateMapStart extends GhidraScript {
         String slotsSeen = "";
         java.util.Map<Integer, String> otherItems = new java.util.HashMap<>();
         int clock = 0;
+        expectBoatmenWhereSet();
         putWord(STATE + PHASE, 0);
         int warm = parts.length > 8 ? Integer.parseInt(parts[8]) : 0;
         for (int pass = 0; pass < warm; pass++) {
@@ -4702,36 +4802,75 @@ public class EmulateMapStart extends GhidraScript {
             if (!fields[1].isEmpty()) {
                 putStock(storageItem, fields[1]);
             }
-            if (!fields[2].isEmpty()) {
-                for (String group : fields[2].split("\\+")) {
-                    String[] pair = group.split("=");
-                    int job = Integer.parseInt(pair[0]);
-                    for (int n = 0; n < Integer.parseInt(pair[1]); n++) {
-                        int slot = newSettler(job, owner, node, 4, 0xfe);
-                        long settler = TABLES + 0x40000 + 16L * slot;
-                        putWord(detail + node + 2, slot);
-                        putInt(REGISTERS + 0x24, settler);
-                        call(job == 21 ? 0x43cc5f : 0x43cd06);
-                        putInt(REGISTERS + 0x24, settler);
-                        putWord(REGISTERS + 0x1c, slot);
-                        putInt(REGISTERS + 0x28, layerA);
-                        putInt(REGISTERS + 0x2c, detail);
-                        call(0x42fc81);
-                        // The player's count of the job, and the strength of a knight (the weight 1 << level of the jobs 22 to 26).
-                        putWord(jobCount(player, job), getWord(jobCount(player, job)) + 1);
-                        if (job >= 22 && job <= 26) {
-                            putInt(player + 0x11a, getInt(player + 0x11a) + (1L << (job - 22)));
-                        }
-                        waiting.append(waiting.length() == 0 ? "" : ",").append(slot).append(":").append(job).append(".")
-                                .append(hex(settler + 10, 1));
-                    }
-                }
-            }
+            enterWaiting(fields[2], owner, node, player, waiting);
         }
         println("EMU stores stood=" + x + "," + y + " owner=" + owner + " bld=" + buildingSlot + " storage=" + storage + " item="
                 + (storageItem == 0 ? "-" : hex(storageItem, 0x78)) + " flag=" + hex(flag, ITEM_SIZE) + " b=" + hex(item + 4, 14)
                 + " keeper=" + (keeper < 0 ? "-" : keeper + ":" + hex(TABLES + 0x40000 + 16L * keeper, 16)) + " waiting="
                 + (waiting.length() == 0 ? "-" : waiting) + " str=" + getInt(player + 0x11a));
+    }
+
+    /**
+     * The waiting settlers JOB=COUNT+... of a storage whose building stands on the node: each enters as a settler of a returning job
+     * does (0x43cd06, 0x43cc5f for job 21) and takes its turn in state 1 (0x438eeb), which lists it. The player's count of the job and a
+     * knight's weight in its strength (the weight 1 << level of the jobs 22 to 26) follow. waiting takes a slot:job.state per settler.
+     */
+    private void enterWaiting(String text, int owner, long node, long player, StringBuilder waiting) throws Exception {
+        if (text.isEmpty()) {
+            return;
+        }
+        long layerA = getInt(STATE + MAP_BUFFER);
+        long detail = layerA + getWord(STATE + 0x36);
+        for (String group : text.split("\\+")) {
+            String[] pair = group.split("=");
+            int job = Integer.parseInt(pair[0]);
+            for (int n = 0; n < Integer.parseInt(pair[1]); n++) {
+                int slot = newSettler(job, owner, node, 4, 0xfe);
+                long settler = TABLES + 0x40000 + 16L * slot;
+                putWord(detail + node + 2, slot);
+                putInt(REGISTERS + 0x24, settler);
+                call(job == 21 ? 0x43cc5f : 0x43cd06);
+                putInt(REGISTERS + 0x24, settler);
+                putWord(REGISTERS + 0x1c, slot);
+                putInt(REGISTERS + 0x28, layerA);
+                putInt(REGISTERS + 0x2c, detail);
+                call(0x42fc81);
+                putWord(jobCount(player, job), getWord(jobCount(player, job)) + 1);
+                if (job >= 22 && job <= 26) {
+                    putInt(player + 0x11a, getInt(player + 0x11a) + (1L << (job - 22)));
+                }
+                waiting.append(waiting.length() == 0 ? "" : ",").append(slot).append(":").append(job).append(".")
+                        .append(hex(settler + 10, 1));
+            }
+        }
+    }
+
+    /**
+     * The scenario setting "castle": STOCK/WAITING of the storage item of player 0's castle (slot 0), written after the castle's
+     * placement. STOCK sets words as a stores entry's does, and WAITING enters settlers at the castle's node. The node keeps the
+     * settler word the placement left. The line "castle node=" lists the stock and the settlers.
+     */
+    private void fillCastle() throws Exception {
+        castleApplied = true;
+        if (castleSetting.isEmpty()) {
+            return;
+        }
+        String[] fields = castleSetting.split("/", -1);
+        long player = PLAYERS + 0x1000;
+        long item = TABLES + 0x60000;
+        long node = getInt(TABLES + 0x20000 + 0x12L * getWord(item + 4));
+        long settlerWord = getInt(STATE + MAP_BUFFER) + getWord(STATE + 0x36) + node + 2;
+        int kept = getWord(settlerWord);
+        putInt(REGISTERS + 0x30, player);
+        if (!fields[0].isEmpty()) {
+            putStock(item, fields[0]);
+        }
+        StringBuilder waiting = new StringBuilder();
+        enterWaiting(fields[1], 0, node, player, waiting);
+        putWord(settlerWord, kept);
+        println("EMU castle node=" + node + " item=" + hex(item, 0x78) + " waiting=" + (waiting.length() == 0 ? "-" : waiting));
+        putInt(REGISTERS + 0x30, player);
+        putInt(REGISTERS + 0x20, RECORD);
     }
 
     /**
@@ -4754,6 +4893,7 @@ public class EmulateMapStart extends GhidraScript {
                 println("EMU " + label + " road=" + road + (silentRoad(width, road) ? " BUILT" : " REFUSED"));
             }
         }
+        expectBoatmenWhereSet();
         putWord(STATE + PHASE, 0);
         int bits = getWord(STATE + 0x30);
         long layerA = getInt(STATE + MAP_BUFFER);
@@ -4952,6 +5092,15 @@ public class EmulateMapStart extends GhidraScript {
                         seen = now;
                         continue;
                     }
+                    if (kind.equals("q")) {
+                        // q@x,y,L a knight of player 1 of the level L (0 to 4) comes to stand on the flag x,y, in state 0x34 as an
+                        // attacker of the verb capture does, and takes its turns in the passes (docs/rules/military-fight.md, "The capture").
+                        attackerOnFlag(x, y, Integer.parseInt(xy[2]), width, height);
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + " class=0 sound=-1" + difference(seen, now, width, height));
+                        seen = now;
+                        continue;
+                    }
                     if (kind.equals("h")) {
                         // h@x,y,T stands a finished building of the type T north-west of the flag x,y, as HUTS does before the first
                         // pass, but before this pass: a hut on a flag that a road reaches, which the territory lets the road reach.
@@ -5008,6 +5157,17 @@ public class EmulateMapStart extends GhidraScript {
                         println("EMU " + label + " click=l@" + x + "," + y + " class=0 sound=-1 level=" + level);
                         continue;
                     }
+                    if (kind.equals("a")) {
+                        // a@x,y the follow-up of a placed flag, 0x4655d4, which the computer player runs after a flag it put
+                        // (p@x,y puts it): a road that passes around the flag is led through it (0x465d55).
+                        call(0x4655d4);
+                        boolean none = emu.readRegister("SF").intValue() != 0;
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + " class=0 sound=-1 " + (none ? "NONE" : "TAKEN")
+                                + difference(seen, now, width, height));
+                        seen = now;
+                        continue;
+                    }
                     if (kind.equals("b")) {
                         // b@x,y the building placement 0x449a63 with the object code 2 on the node x,y, after the check
                         // 0x44b6e6 judged it (a node state of 5, 6, or 7 is what its callers hand it). b@x,y,T places the
@@ -5053,6 +5213,32 @@ public class EmulateMapStart extends GhidraScript {
         }
     }
 
+    /**
+     * The click q of the verb remove: marks player 1 in the game with the counts and settings the second party starts with (secondParty),
+     * without land or buildings, takes the knights out of the building north-west of the flag x,y, as the verb capture does with its
+     * target, marks it as attacked (bit 0 of byte 12, which the launch sets at 0x44b279), and stands a knight of player 1 on that flag in
+     * state 0x34.
+     */
+    private void attackerOnFlag(int x, int y, int level, int width, int height) throws Exception {
+        long player1 = PLAYERS + 0x3000;
+        emu.writeMemory(toAddr(player1 + 2), new byte[] {(byte) (emu.readMemory(toAddr(player1 + 2), 1)[0] | 1)});
+        putWord(player1, 1);
+        putInt(player1 + 0x112, 7);
+        putInt(player1 + 0x116, 0x1d);
+        putInt(player1 - 4, 0x44444444L);
+        // The weight table that the capture (0x4305c8) reads, as the verb capture points the state at it.
+        putInt(STATE + 0xdc, 0x41e615L);
+        int bits = getWord(STATE + 0x30);
+        long layerA = getInt(STATE + MAP_BUFFER);
+        int layerB = getWord(STATE + 0x36);
+        long building = ((((long) (y + height - 1) % height) << bits) + (x + width - 1) % width) * 4;
+        long item = TABLES + 0x20000 + 0x12L * getWord(layerA + layerB + building);
+        trimKnights(item, 0, false);
+        emu.writeMemory(toAddr(item + 0xc), new byte[] {(byte) (emu.readMemory(toAddr(item + 0xc), 1)[0] | 1)});
+        long flag = (((long) y << bits) + x) * 4;
+        putWord(layerA + layerB + flag + 2, newKnight(1, level, flag, 0, 0, 0x34));
+    }
+
     /** home:N:SEED:L:cx,cy:FLAGS:ROADS:SLOT[@x,y]:AT:PASSES[:STATE,MODE[:WATCH]]: see the header. */
     protected void home(String rest) throws Exception {
         objectPass = true;
@@ -5069,6 +5255,7 @@ public class EmulateMapStart extends GhidraScript {
                 println("EMU " + label + " road=" + road + (silentRoad(width, road) ? " BUILT" : " REFUSED"));
             }
         }
+        expectBoatmenWhereSet();
         putWord(STATE + PHASE, 0);
         String[] who = parts[6].split("@");
         long settler = TABLES + 0x40000 + 16L * Integer.parseInt(who[0]);

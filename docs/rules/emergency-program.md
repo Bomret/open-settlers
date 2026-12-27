@@ -84,7 +84,8 @@ The engine does not post the messages. The player check runs once per pass cycle
   the first woodcutter's and sawmill's sites (`0x42d7f4`, `0x42d805`) keep the normal stone rank, and every other site
   has stone rank 0.
 - **The toolmaker** (`0x42e59d` in the handler `0x42e522`, [Toolmaking](toolmaking.md)): with bit 1 set the plank rank is 0. The boat
-  builder's handler (`0x42e4a4`) does the same for its word at `+0x14a`. The engine has no boat builder.
+  builder's handler (`0x42e4a4`) does the same for its word at `+0x14a`. The engine takes that branch
+  (`BoatBuilderRules.Turn`, [The boat builder](boat-builder.md#in-the-engine)).
 - **The mines** (`Miner_Start`, `0x43dae0`): the start of a granite mine's miner sets bit 5, even when the program
   is over.
 

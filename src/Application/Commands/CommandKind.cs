@@ -31,8 +31,8 @@ public static class CommandKind
     public const int BuildRoad = 3;
 
     /// <summary>
-    /// Places a building site of the type <see cref="Command.Building"/> names (a woodcutter, a stonecutter, a forester, or a
-    /// sawmill) on the node of the command. A building brings its flag on the node south-east of it, takes the flag already
+    /// Places a building site of the type <see cref="Command.Building"/> names (one of the types a placement builds)
+    /// on the node of the command. A building brings its flag on the node south-east of it, takes the flag already
     /// there, or splits the road there (<c>docs/rules/build-sites.md</c>, "Placing a building"). Refused, with no change, for a
     /// command with no type or a type no placement builds, where the node holds no site for the type's size (a small type
     /// needs a small, large, or castle site, a large type a large site), and where its flag has no room. No command gives a finished building.
@@ -55,9 +55,9 @@ public static class CommandKind
     public const int RemoveBuilding = 6;
 
     /// <summary>
-    /// Take down the road that passes the node (<c>0x462d88</c> with <c>0x462e1d</c>): the road's carrier walks home and the
-    /// goods that were to go along it lose their direction. Refused for a node that is no node of a road, a flag, or a node the
-    /// player does not own.
+    /// Take down the road that passes the node (<c>0x462d88</c> with <c>0x462e1d</c>). The road's carrier walks home,
+    /// or its boatman rows ashore first. The goods that were to go along the road lose their direction. Refused for a
+    /// node that is no node of a road, a flag, or a node the player does not own.
     /// </summary>
     public const int RemoveRoad = 7;
 
@@ -75,8 +75,9 @@ public static class CommandKind
 
     /// <summary>
     /// Send a geologist to the flag on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>) (<c>0x447d21</c> into the request at
-    /// <c>0x42bdab</c>, <c>docs/rules/geologist.md</c>). Refused, with no change, where the node holds no flag of the player's, no road
-    /// reaches the flag, and no waiting geologist and no jobless settler with the tool can fill the request.
+    /// <c>0x42bdab</c>, <c>docs/rules/geologist.md</c>). Refused, with no change, where the node holds no flag of the
+    /// player's and where no land road reaches the flag. Also refused where no waiting geologist and no jobless settler
+    /// with the tool can fill the request.
     /// </summary>
     public const int SendGeologist = 9;
 
@@ -111,6 +112,14 @@ public static class CommandKind
     /// </summary>
     public const int SetSwitch = 12;
 
+    /// <summary>
+    /// Lead the roads that pass around the flag on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>) through it, as the computer player
+    /// does after a flag it placed (<c>0x4655d4</c>, <c>docs/rules/computer-roads.md</c>, "The follow-up of a placed flag"): a road that runs between
+    /// two neighbors of the flag goes by the flag and is split there. No control of a person sends it. Refused, with no change, for a node that
+    /// holds no flag of the player's and where no road passes around the flag.
+    /// </summary>
+    public const int TakeInRoads = 13;
+
     /// <summary>Whether the command of this kind aims at a node of the map (<see cref="Command.X"/>, <see cref="Command.Y"/>).</summary>
     public static bool TargetsNode(int kind) => kind is not (SetSetting or Recruit);
 
@@ -129,5 +138,6 @@ public static class CommandKind
         Attack,
         Recruit,
         SetSwitch,
+        TakeInRoads,
     ];
 }

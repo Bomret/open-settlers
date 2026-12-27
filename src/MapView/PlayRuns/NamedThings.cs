@@ -15,7 +15,8 @@ namespace OpenSettlers.MapView.PlayRuns;
 /// </summary>
 public sealed class NamedThings
 {
-    /// <summary>The fields an <c>expect</c> on a named thing knows: the list fields, the fields of an event's state, and the links.</summary>
+    /// <summary>The fields an <c>expect</c> on a named thing knows: the list fields, the fields of an event's state,
+    /// the links, and the text fields.</summary>
     public static readonly IReadOnlyList<string> Fields =
     [
         "id",
@@ -50,6 +51,8 @@ public sealed class NamedThings
         "attackable",
         "under-attack",
         "waiting",
+        "carrying",
+        "goods",
         .. Enumerable.Range(0, 6).Select(d => $"road{d}"),
         .. Enumerable.Range(0, 8).Select(p => $"good{p}"),
     ];
@@ -67,6 +70,9 @@ public sealed class NamedThings
 
     /// <summary>Whether the field holds a thing ID, which only <c>=</c> compares.</summary>
     public static bool IsLink(string field) => field is "id" or "flag-id" or "worker-id";
+
+    /// <summary>Whether the field holds good names, which only <c>=</c> compares, as text.</summary>
+    public static bool IsText(string field) => field is "carrying" or "goods";
 
     /// <summary>Whether the text is a thing ID as <c>ThingId.ToString()</c> writes it: <c>settler#12.3</c>, <c>building#…</c>, or <c>flag#…</c>.</summary>
     public static bool IsThingId(string text) =>
@@ -225,7 +231,7 @@ public sealed class NamedThings
         }
         else
         {
-            if (link)
+            if (link || IsText(step.Field))
             {
                 return $"{text} failed: {step.Field} shows only now, not at a mark or tick";
             }
@@ -263,6 +269,10 @@ public sealed class NamedThings
         if (link)
         {
             holds = actual == (_ids.GetValueOrDefault(step.Value) ?? step.Value);
+        }
+        else if (IsText(step.Field))
+        {
+            holds = actual == step.Value;
         }
         else
         {

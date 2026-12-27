@@ -36,11 +36,19 @@ takes one of job 21, which is a jobless settler, and makes him a carrier, as `0x
 
 | Entry | Key | Routine that writes it |
 | --- | --- | --- |
-| Woodcutter, stonecutter, forester, miller, fisher, farmer, butcher, baker, or pig farmer in his building | the `buildings` entry of the type (below), the building's node | the entering of `Settler_Walk` (`0x4398ea`), which hands over to `Settler_PassDoor` (`0x43c96b`, then `0x43cf15`) |
+| Woodcutter, stonecutter, forester, miller, fisher, farmer, butcher, baker, pig farmer, or boat builder in his building | the `buildings` entry of the type (below), the building's node | the entering of `Settler_Walk` (`0x4398ea`), which hands over to `Settler_PassDoor` (`0x43c96b`, then `0x43cf15`) |
 | Carrier waiting on his road | `{"job": "carrier", "state": "waiting-on-road", "x", "y", "direction"}`, a flag of the road and the direction the road leaves it | `Carrier_WaitAtEnd` (`0x43bc52`), after the road's entering in `Settler_Walk` (`0x4398ea`) |
+| Boatman waiting on his water road | `{"job": "boatman", "state": "waiting-on-road", "x", "y", "direction"}`, as for the carrier | the same routines |
 
-The miller is a settler without a job that the castle makes the miller (the request names no tool), walked in as the forester is; his start routine `0x43d33d` then asks for grain ([Milling](milling.md)). The baker is made the same way, and his start routine `0x43d3d9` asks for flour ([Baking](baking.md)). The pig farmer is made and walked in the same way; his start routine `0x43d179` asks for grain too and sets the pigs the farm holds to one ([Pig farming](pig-farming.md)). The woodcutter is in state 4 at the hut's node, with the step through the door just taken. The timer holds the step's
-time. The target holds the part of it that the door's speed leaves. The stamp holds the clock, and the mode is 255.
+The miller is a settler without a job that the castle makes the miller (the request names no tool). He is walked in as
+the forester is, and his start routine `0x43d33d` then asks for grain ([Milling](milling.md)). The baker is made the
+same way, and his start routine `0x43d3d9` asks for flour ([Baking](baking.md)). The pig farmer is made and walked in
+the same way. His start routine `0x43d179` asks for grain too and sets the pigs the farm holds to one ([Pig
+farming](pig-farming.md)). The boat builder is made of a settler without a job and a hammer where no boat builder waits.
+He is walked in as the farmer is, and his start routine `0x43d475` then asks for planks ([The boat
+builder](boat-builder.md)). The woodcutter is in state 4 at the hut's node, with the step through the door just taken.
+The timer holds the step's time. The target holds the part of it that the door's speed leaves. The stamp holds the
+clock, and the mode is 255.
 
 The carrier is in state `0x42` on the node of the road next to the flag at the road's far end. The far end is the end
 that the castle is not reached from first.
@@ -68,6 +76,11 @@ carrier or carrier on the way, and land roads join it to the castle. The settler
 - The low byte of the stamp, which is that direction less 6.
 - The mode, which is that direction, and the target, which is that flag's slot.
 - No settler word on the node.
+
+**The boatman.** The entry names a water road, and the settler takes the carrier's fields with job 1. He is a waiting
+boatman of the castle, else one of its settlers without a job together with one boat of its stock
+([Carriers](carriers.md#the-boatman)). A boatman on a land road and a carrier on a water road are refused with the entry
+named. So is a boatman the castle cannot give.
 
 Both ends of the road count one carrier in the low nibble of their road bytes, and bit 7 is clear (`0x4398ea`). A good
 at either end of the road then sends him on at his next turn (`0x42ff81`).
@@ -111,10 +124,12 @@ still built. The original has no such start.
 The names are the stable names of the jobs (`Job.Named`). They are the same on the install and on the basic content set. These
 jobs have a name:
 
-- `carrier`, `digger`, `builder`, and `woodcutter`;
-- `sawmiller`, `stonecutter`, `forester`, and `fisher`;
-- `pig-farmer`, `butcher`, `farmer`, and `miller`;
-- `baker` and `jobless`;
+- `carrier`, `boatman`, `digger`, `builder`, and `woodcutter`
+- `sawmiller`, `stonecutter`, `forester`, and `fisher`
+- `pig-farmer`, `butcher`, `farmer`, and `miller`
+- `baker`, `boat-builder`, and `jobless`
+- `miner`, `smelter-worker`, `toolmaker`, and `weaponsmith`
+- `geologist` and `converter-worker`
 - the knights, `knight-level-0` to `knight-level-4`.
 
 A building type's name is not a job's. `mill` and `sawmill` are no job's names, and `woodcutter` names the job. A job the engine
@@ -122,7 +137,8 @@ does not port has no stable name (`UnportedJob`), so no layout names it. The cas
 
 Requests take a named settler as they take a first settler ([Where a settler comes from](#where-a-settler-comes-from)). A
 building takes a settler of its job first. Else it takes a settler without a job and the job's tool from the castle's goods. A
-road takes a named carrier before a settler without a job.
+land road takes a named carrier before a settler without a job. A water road takes a named boatman first. Else it takes
+a settler without a job and a boat.
 
 A finished-building entry can name a worker that the named settlers and goods cannot give. The load then fails with the
 problem "the castle holds no ... for the building".
@@ -157,25 +173,37 @@ player block's counter of goods on flags (`0x436b46`).
 ## Finished buildings
 
 `{"type": <stable name>, "x", "y"}` in the `buildings` list stands a finished building
-of that type on the node. The stable names of the original's types are `woodcutter-hut`, `stonecutter-hut`, `forester-hut`,
-`sawmill`, `fisher-hut`, `farm`, `baker`, `mill`, `pig-farm`, `butcher`, `guard-hut`, `watchtower`, `large-castle`, and `storehouse`, and the basic set names the same ones
-(`content/basic/rules/buildings.jsonc`). The name is checked when the layout is built, against the building types of the game's
-content catalog, since the catalog is unknown while the file is read: a name the catalog lacks, a build-panel name, a number, or the
-name of the castle is refused with `<file>: buildings[i]: the building type <as written> is no stable
-name of a building type of this content set, use <names>`. The entry stands with its flag south-east of it. The entry state is the building the original's mission start
-leaves: `0x41f2d2` places it through `Building_Place` (`0x449a63`, at `0x41f2f6`) and finishes it ([Build
-sites](build-sites.md#the-building-types)). The placement and its refusals are those of the building site, since the evaluator
-judges the node the same way, and a node that holds no site for the type's size, or no room for the flag, fails the load with
-the entry named. A type the placement does not build (the castle, any other name; the food types are in [Food buildings](food-buildings.md), and a mill's miller, a fisher's fisher, a farm's farmer, a baker's baker, and a pig farm's pig farmer are placed as below, the other food buildings' workers not yet) fails the
-build as above, and an entry with no type fails the read, naming the entry's shape. A storehouse entry stands the keeper in as the other workers are: a carrier the castle gives walks in and steps through the door (`WalkBehavior.StandWorkerInHut`), and the storehouse's first turn at the first pass takes its item ([Storehouse](storehouse.md#in-the-engine)). **Stand-ins:** the finished building has no status bit 4 and no pointer in its item, and its progress
-word is 0, so the digests of the M3 layouts stay (`Game.PlaceFinishedBuilding`). Its object code is 2 for the three small
-types, following the size-table caller `0x42cf9d` of `Building_Place`, where the mission start writes 2 only for type `0xb` and
-3 for every other type. The woodcutter's worker is the castle's woodcutter, and the stonecutter's the castle's stonecutter, walked in as above, where the mission
-start creates a new settler. The forester's worker is a settler without a job that the castle makes the forester (the request's second way, no tool,
-[Forestry](forestry.md)), walked in the same way, the fisher's worker is the castle's settler of job 11, walked in as the woodcutter's is ([Fishing](fishing.md)), and the farmer's a settler without a job and a scythe from the castle's stock (the request's second way with its tool; a castle whose
-stock holds no scythe refuses the entry, so a layout's seed must draw a start stock level that holds one: `layouts/farm.jsonc`'s draws 38). The butcher's is made the same way with the butcher's knife (good 19), walked in as the farmer is, and his start routine `0x43d275` then asks for pigs ([Butchering](butchering.md)); `layouts/butcher.jsonc` uses the seed of the farm layout. The sawmill stands with no worker inside: its worker comes through the building's worker request as the game runs
-(`CastleRoster.HandleBuilding`, [Sawmilling](sawmilling.md#the-building-and-the-job)). A player's command places a building
-site and never a finished building.
+of that type on the node. The original's types have these stable names: `woodcutter-hut`, `stonecutter-hut`,
+`forester-hut`, `sawmill`, `fisher-hut`, `farm`, `baker`, `mill`, `pig-farm`, `butcher`, `guard-hut`, `watchtower`,
+`large-castle`, `storehouse`, and `boat-builder`. The basic set names the same ones
+(`content/basic/rules/buildings.jsonc`). The name is checked when the layout is built, against the building types of the
+game's content catalog. The reason is that the catalog is unknown while the file is read. A name the catalog lacks, a
+build-panel name, a number, or the name of the castle is refused with
+`<file>: buildings[i]: the building type <as written> is no stable name of a building type of this content set, use <names>`.
+The entry stands with its flag south-east of it. The entry state is the building the original's mission start leaves:
+`0x41f2d2` places it through `Building_Place` (`0x449a63`, at `0x41f2f6`) and finishes it ([Build
+sites](build-sites.md#the-building-types)). The placement and its refusals are those of the building site, since the
+evaluator judges the node the same way. A node that holds no site for the type's size, or no room for the flag, fails
+the load with the entry named. A type the placement does not build (the castle, any other name; the food types are in
+[Food buildings](food-buildings.md), and a mill's miller, a fisher's fisher, a farm's farmer, a baker's baker, and a pig
+farm's pig farmer are placed as below, the other food buildings' workers not yet) fails the build as above. An entry
+with no type fails the read, naming the entry's shape. A storehouse entry stands the keeper in as the other workers are.
+A carrier the castle gives walks in and steps through the door (`WalkBehavior.StandWorkerInHut`). Then the storehouse's
+first turn at the first pass takes its item ([Storehouse](storehouse.md#in-the-engine)). **Stand-ins:** the finished
+building has no status bit 4 and no pointer in its item. Its progress word is 0, so the digests of the M3 layouts stay
+(`Game.PlaceFinishedBuilding`). Its object code is 2 for the small types, following the size-table caller `0x42cf9d` of
+`Building_Place`. The mission start writes 2 only for type `0xb` and 3 for every other type. The woodcutter's worker is
+the castle's woodcutter, and the stonecutter's the castle's stonecutter, walked in as above. The mission start creates a
+new settler. The forester's worker is a settler without a job that the castle makes the forester (the request's second
+way, no tool, [Forestry](forestry.md)), walked in the same way. The fisher's worker is the castle's settler of job 11,
+walked in as the woodcutter's is ([Fishing](fishing.md)). The farmer's is a settler without a job and a scythe from the
+castle's stock (the request's second way with its tool; a castle whose stock holds no scythe refuses the entry, so a
+layout's seed must draw a start stock level that holds one: `layouts/farm.jsonc`'s draws 38). The butcher's is made the
+same way with the butcher's knife (good 19). He is walked in as the farmer is. His start routine `0x43d275` then asks
+for pigs ([Butchering](butchering.md)); `layouts/butcher.jsonc` uses the seed of the farm layout. The sawmill stands
+with no worker inside: its worker comes through the building's worker request as the game runs
+(`CastleRoster.HandleBuilding`, [Sawmilling](sawmilling.md#the-building-and-the-job)). A player's command places a
+building site and never a finished building.
 
 ## Knights in a military building
 
@@ -253,12 +281,18 @@ mission start writes (occupation 4 on every line), so its building wants its ful
 
 ## Not supported
 
-Some settlers have no entry state here. These are every other state of a settler and every other job: mid-walk, mid-cut, and in a building other than the woodcutter's hut, the stonecutter's, the forester's, the fisher's, the farm, or the butcher's shop, and a woodcutter, a stonecutter, a forester, a fisher, a farmer, or a butcher apart from his finished-building entry. The file reader refuses the entry.
+Every other state of a settler and every other job has no entry state here. Examples are mid-walk and mid-cut. A settler
+in a building has one only in these buildings: the woodcutter's hut, the stonecutter's, the forester's, the mill, the
+fisher's, the farm, the butcher's shop, the bakery, the pig farm, and the boat builder's. A woodcutter, stonecutter,
+forester, miller, fisher, farmer, butcher, baker, pig farmer, or boat builder has none apart from his finished-building
+entry. The file reader refuses the entry.
 
 ## In the engine
 
 `LayoutEntryReader.cs` reads the castle entry's `computer` key into `Layout.Setup` (`PlayerSetup.Computer`), which the game start carries to `PlayerBlocks`. `LayoutEntryReader.cs` reads the `buildings`, `settlers`, and `goods` keys. It reads the castle entry's `stock` and `settlers` too. They travel on the castle's command (`Command.Stock` and `Command.Settlers`) to `PlaceCastleHandler` and `CastleRoster.CreateCastleSettlers`. `Game.PlaceFinishedBuilding` stands the finished building
-(`BuildingPlacement.PlaceFinished`). For a building of a job whose rules module declares `CanStandInHut` (a woodcutter, a stonecutter, a forester, a miller, a fisher, a farmer, a butcher, a baker, or a pig farmer; `WalkBehavior.StandsWorker`) the entry then calls `WalkBehavior.StandWorkerInHut` (`Game.Walks`), the entry state of
-the settler in his hut.
-`CarrierBehavior.PlaceCarrierOnRoad` and `GoodsTransport.PlaceGood` are the carrier's and the good's. A settler for a road that the layout has not built before it fails the
-load with the entry named. A good on a flag that does not stand fails it the same way.
+(`BuildingPlacement.PlaceFinished`). A job's rules module can declare `CanStandInHut` (a woodcutter, stonecutter,
+forester, miller, fisher, farmer, butcher, baker, pig farmer, or boat builder, as `WalkBehavior.StandsWorker` answers).
+For a building of such a job, the entry then calls `WalkBehavior.StandWorkerInHut` (`Game.Walks`), the entry state of
+the settler in his hut. `CarrierBehavior.PlaceCarrierOnRoad` (the carrier and the boatman) and
+`GoodsTransport.PlaceGood` are the road's settler's and the good's. A settler for a road that the layout has not built
+before it fails the load with the entry named. A good on a flag that does not stand fails it the same way.

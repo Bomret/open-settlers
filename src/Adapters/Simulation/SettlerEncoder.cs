@@ -6,7 +6,7 @@ public readonly record struct SettlerFields
     /// <summary>Byte 10, the state.</summary>
     public required int State { get; init; }
 
-    /// <summary>Byte 11, what the settler walks to, or the good a carrier carries.</summary>
+    /// <summary>Byte 11, what the settler walks to, or the good a carrier or boatman carries.</summary>
     public required int Mode { get; init; }
 
     /// <summary>The word at 12: the flag the settler walks to, a good's destination, the door's time, or a vector.</summary>
@@ -18,7 +18,8 @@ public readonly record struct SettlerFields
     /// <summary>Byte 15: the state after a step's wait, a walk's memory, or a count.</summary>
     public required int Next { get; init; }
 
-    /// <summary>The word at 8; for the carrier that waits next to a flag its low byte holds the approach.</summary>
+    /// <summary>The word at 8. For the carrier or boatman that waits next to a flag, its low byte holds the
+    /// approach.</summary>
     public required ushort Stamp { get; init; }
 }
 
@@ -60,8 +61,8 @@ public static class SettlerEncoder
         var stamp = settler.Stamp;
         if (settler.Activity is WaitsOffRoad { Approach: var approach })
         {
-            // The carrier that waits next to a flag keeps the heading it stopped with in the low byte of its stamp, from
-            // the state 0x42 to the states 0x43 to 0x45 its road's going leads it to.
+            // The carrier or boatman that waits next to a flag keeps the heading it stopped with in the low byte of its
+            // stamp. It keeps it from the state 0x42 to the states 0x43 to 0x45, which the going of its road leads it to.
             stamp = (ushort)((stamp & 0xff00) | (byte)approach.Value);
         }
 
@@ -253,6 +254,15 @@ public static class SettlerEncoder
                 Heading = r.Heading,
                 Next = r.Next,
             },
+            // The boat builder's work: byte 11 counts the strokes of the work (0 while he waits for a plank).
+            MakesBoats a => new()
+            {
+                State = a.Code,
+                Mode = a.Stroke,
+                Target = r.Target,
+                Heading = r.Heading,
+                Next = r.Next,
+            },
             // The weaponsmith's work: byte 11 counts the strokes of the work (0 while he waits for coal and iron).
             MakesWeapons a => new()
             {
@@ -322,6 +332,7 @@ public static class SettlerEncoder
                 Next = r.Next,
             },
             WalksFree a => OfTrip(a.Code, a.Trip),
+            RowsToShore a => OfTrip(a.Code, a.Trip),
             KnightWalks a => OfTrip(a.Code, a.Trip),
             // The knight inside a military building: the word at 14 holds the knight that went in before him (the building's list of
             // knights inside, whose head the building's word at 10 holds).

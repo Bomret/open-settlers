@@ -12,6 +12,8 @@
 # began to call out the castle's defenders (docs/rules/military-fight.md, "How a defender comes out"); every other check held. It was re-pinned, with the nodes and
 # ticks, when a storage's keeper began to carry each handed-out good to the flag (docs/rules/storehouse.md, "The keeper"), so a good reaches the flag after its hand-out,
 # and the layout took a seed of a richer start stock.
+# Re-pinned when the boat builder took the number 3 in the computer opponent's numbering (OpponentNumbering): its survey scores goal 3, whose list
+# the digest mixes; every node and tick check of the script held.
 wait 0.3
 name home 22 14 castle
 name enemy 10 10 castle
@@ -55,4 +57,4 @@ expect-event target captured
 shot captured 12 14 6
 list captured
 dump captured
-expect digest = e99b406384acd351
+expect digest = 582acc0717dbf758

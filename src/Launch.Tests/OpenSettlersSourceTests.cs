@@ -9,7 +9,7 @@ namespace OpenSettlers.Tests;
 
 // The tests of the open settlers source that need the map view and the game besides the source: the tests of the source alone
 // are in its test project, in the class of the same name. The jobs the content set draws are those the History Edition's figure
-// tables hold a handler for (SettlerCases.JobsWithAFigureHandler); the tables' test of the same list is in
+// tables hold a handler for (SettlerCases.JobsWithAFigureHandler); the tables' test of the list is in
 // src/Import.HistoryEdition.Tests.
 [TestClass]
 public sealed class OpenSettlersSourceTests

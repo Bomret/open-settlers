@@ -147,6 +147,14 @@ public sealed class SettlerFiguresTests
         bases[2 * 0x2e] = 3400;
         bases[2 * 0x2e + 1] = -1;
 
+        // The boatman's rows (0x43f92f), made up: 0x38 on land, 0x39 in the empty boat, and 0x3a in the boat with a log.
+        bases[2 * 0x38] = 3800;
+        bases[2 * 0x38 + 1] = -1;
+        bases[2 * 0x39] = 3900;
+        bases[2 * 0x39 + 1] = -1;
+        bases[2 * 0x3a] = 4000;
+        bases[2 * 0x3a + 1] = -1;
+
         return TablesOf(
             bases,
             offsets,
@@ -165,8 +173,69 @@ public sealed class SettlerFiguresTests
             smelterWorker: SmelterWorkerAdds,
             toolmaker: ToolmakerAdds,
             weaponsmith: WeaponsmithAdds,
-            miner: MinerAdds
+            miner: MinerAdds,
+            boatman: BoatmanAdds
         );
+    }
+
+    // The adds of the boatman's handler (0x43f92f), made up: 0x3800 on land, 0x3900 in the empty boat, and 0x3a00 for the
+    // good 7 in the boat.
+    static readonly BoatmanFigureAdds BoatmanAdds = new()
+    {
+        Land = 0x3800,
+        Rows = 0x3900,
+        Carried = [0, 0, 0, 0, 0, 0, 0, 0x3a00],
+    };
+
+    static Settler Boatman(Activity activity) => new(new Boatman(), 0, 4, 3, 0, activity) { Frame = 7, Timer = 16 };
+
+    // 0x43f92f: states 2 and 0xe are a walker on land, and a good handed over shows in no boat.
+    [TestMethod]
+    public void ABoatmanOnLandTakesTheLandRowWalkingAndHandingOver()
+    {
+        var tables = Tables();
+
+        var walking = Entries(tables, [Boatman(Walker(7, 16).Activity)], 8);
+        var handing = Entries(tables, [Boatman(Carrier(mode: 7, state: 0xe).Activity)], 8);
+
+        (walking[0], handing[0]).Should().Be((1850 + 3800 + 4, 1850 + 3800 + 4));
+    }
+
+    // 0x43f92f: the empty boat on his road (state 3) and on the way ashore (0x1a, 0x1b) take one add.
+    [TestMethod]
+    public void ABoatmanInAnEmptyBoatTakesTheRowingRowOnHisRoadAndAshore()
+    {
+        var tables = Tables();
+        var ashore = new RowsToShore
+        {
+            Trip = new Trip { Remaining = new Vector(1, 0), Purpose = new Home() },
+        };
+
+        Activity[] rowing = [Carrier(mode: 0).Activity, new SeeksShore(), ashore];
+        var entries = rowing.Select(activity => Entries(tables, [Boatman(activity)], 8)[0]);
+
+        entries.Should().Equal(1850 + 3900 + 4, 1850 + 3900 + 4, 1850 + 3900 + 4);
+    }
+
+    // 0x43f9be: with a good he takes that good's word of the table at 0x43f4f7.
+    [TestMethod]
+    public void ABoatmanRowingWithAGoodTakesThatGoodsRow()
+    {
+        Entries(Tables(), [Boatman(Carrier(mode: 7).Activity)], 8)[0].Should().Be(1850 + 4000 + 4);
+    }
+
+    // 0x44d77e picks the fixed word 0x203 by the lake mark. ADR 0026: the engine picks it for a boatman on every node.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void AWaitingBoatmanIsDrawnInHisBoatWhereverHeWaits(bool lakeMark)
+    {
+        var map = MapWithRoad(RoadSet.Of(0).With(3), lakeMark: lakeMark);
+
+        var pick = Picks(Tables(), [Boatman(Carrier(mode: 7, state: 0x42).Activity)], 40, map)[0];
+
+        pick.Entry.Should().Be(1850 + 400 + 3);
+        (((int, int))((pick.Dx, pick.Dy))).Should().Be((0, 0));
     }
 
     // The adds of the sawmiller's handler (0x43fc21), made up: 0x1900 for a figure byte below 0x80, 0x1a00 for the step that takes the
@@ -783,8 +852,7 @@ public sealed class SettlerFiguresTests
     }
 
     // The carried good's figure word is the walking figure byte plus the table's word for the good (0x43f8ae to 0x43f92a):
-    // the table starts at 0x43f4b7 and its word holds the row in the high byte. **Inferred:** that the carrier's job (0)
-    // with a good in byte 11 in state 3 is the only one drawn so.
+    // the table starts at 0x43f4b7 and its word holds the row in the high byte.
     [TestMethod]
     public void ACarrierCarryingALogIsDrawnWithTheFigureByteOfTheLogAdded()
     {

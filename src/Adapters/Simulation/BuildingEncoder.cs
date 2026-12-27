@@ -42,11 +42,12 @@ public static class BuildingEncoder
 
     /// <summary>
     /// The fill word (bytes 8 and 9): the counters of the goods the building takes in, and in the high nibble of byte 8 the count of the
-    /// knights inside a military building (<c>0x41f2d2</c> adds 0x10 for each).
+    /// knights inside a military building (<c>0x41f2d2</c> adds 0x10 for each). Byte 9 of a boat builder's house holds the progress of its
+    /// boat, and no good counts there.
     /// </summary>
     public static int Fill(Building building) =>
         ((building.FillLow + building.KnightsComing + (building.Knights.Count << KnightCountShift)) & 0xff)
-        | (building.FillHigh << 8);
+        | ((building.FillHigh | building.BoatProgress) << 8);
 
     /// <summary>
     /// The type as the tables of the walk index it: the type's word (<see cref="BuildingWords.Of"/>), plus 0x20 while the building is

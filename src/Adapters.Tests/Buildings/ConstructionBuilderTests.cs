@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -67,6 +68,14 @@ public sealed class ConstructionBuilderTests
     public void AMiningBuildingAsksForItsWorkerAndHeWalksInAsTheOriginalDoes(string name) =>
         Replay("worker-tools.txt", name);
 
+    // The boat builder (docs/rules/boat-builder.md): his site takes 3 planks and no stone with no digger, and the finished house asks
+    // for him, with a settler without a job and a hammer, and again after the retry scan where the castle holds no hammer.
+    [TestMethod]
+    [DataRow("boat-builder")]
+    [DataRow("boat-builder-no-hammer")]
+    public void TheBoatBuildersHouseIsBuiltAndGetsItsWorkerAsTheOriginalDoes(string name) =>
+        Replay("construction-boat-builder.txt", name);
+
     internal static void Replay(string fixture, string name)
     {
         var scenario = EmulatorFixture.Load(fixture).Single(candidate => candidate.Name == name);
@@ -129,6 +138,17 @@ public sealed class ConstructionBuilderTests
                     continue;
                 }
 
+                if (click[0] == 'w')
+                {
+                    // w@OFFSET,V: a player word written by hand. The scenarios with it set the word the boat builder's handler
+                    // shifts for the rank of its planks.
+                    game.SettingsOf(0)
+                        .TrySetWord(DistributionSetting.AtOffset(node[0])!.Value, node[1])
+                        .Should()
+                        .BeTrue(because: $"{name}: the word at +{node[0]}");
+                    continue;
+                }
+
                 if (click[0] == 'k')
                 {
                     // k@G,N: the castle's stock of the good G written by hand to N.
@@ -176,6 +196,11 @@ public sealed class ConstructionBuilderTests
         }
     }
 
+    // The original's flag table as the harness lays it out, and the size of a flag's item.
+    const uint FlagTable = 0x23000000;
+
+    const uint FlagItemSize = 0x46;
+
     static void Check(Game game, Dictionary<string, string> line, int width, string when)
     {
         foreach (var (key, value) in line)
@@ -191,6 +216,22 @@ public sealed class ConstructionBuilderTests
                         // The walk to the storage has no target word until the first flag, where the original writes its storage's flag
                         // slot (1 for the castle, the dummy before it); the engine's walk keeps the castle's flag, slot 0, in its errand.
                         expected = value[..24] + "0000" + value[28..];
+                    }
+
+                    if (settler.Job == new Carrier() && value[20..22] == "42")
+                    {
+                        // A waiting carrier holds in bytes 12 to 15 the address of his flag's item, where the engine keeps the flag's
+                        // slot. The item of the original's slot n lies 0x46 * n past the table, and its slot is one more than the engine's.
+                        var address = BinaryPrimitives.ReadUInt32LittleEndian(Convert.FromHexString(value[24..32]));
+                        var engine = WorkerBytes.BuilderHex(settler, width);
+                        var slotAndRest = Convert.FromHexString(engine[24..32]);
+                        (BinaryPrimitives.ReadUInt32LittleEndian(slotAndRest) + 1)
+                            .Should()
+                            .Be(
+                                (address - FlagTable) / FlagItemSize,
+                                because: $"{when}: the flag the settler {slot} waits at"
+                            );
+                        expected = value[..24] + engine[24..32];
                     }
 
                     if (settler.Job == new Carrier() && value[20..24] == "0300")

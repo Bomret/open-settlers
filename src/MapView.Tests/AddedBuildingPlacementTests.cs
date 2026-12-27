@@ -122,10 +122,10 @@ public sealed class AddedBuildingPlacementTests
     }
 
     [TestMethod]
-    public void TheOriginalsOfACatalogWithNoAddedTypeAreThe22InTheirOrder()
+    public void TheOriginalsOfACatalogWithNoAddedTypeAreThe23InTheirOrder()
     {
         BuildingPlacement.PlaceableOf(Catalog()).ToList().Should().Equal(BuildingPlacement.Types.ToList());
-        BuildingPlacement.Types.Count.Should().Be(22);
+        BuildingPlacement.Types.Count.Should().Be(23);
     }
 
     [TestMethod]

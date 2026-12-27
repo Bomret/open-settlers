@@ -82,6 +82,9 @@ public interface IGraphicsSource
     /// <summary>The image of the mark a military building flies for its enemy distance, or null where the source draws none. A mark has no shadow.</summary>
     ObjectImage? Draw(DistanceMarkDraw mark);
 
+    /// <summary>The image of a boat under construction at its progress, or null where the source draws none. It has no shadow.</summary>
+    ObjectImage? Draw(BoatDraw boat);
+
     /// <summary>The image of the cross an attackable building shows, or null where the source has none.</summary>
     ObjectImage? Draw(AttackCrossDraw cross);
 

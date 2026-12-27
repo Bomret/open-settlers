@@ -1,9 +1,10 @@
 # Carriers
 
-How a road gets its carrier: the pass over the flag table that notices a road without one, the request to the castle, the
-carrier's walk from the castle to the road, and the place where it waits. Addresses and routine names are in the
-[Program index](program-index.md#simulation); the items are in [Item tables](item-tables.md); the walk the carrier shares
-with the first worker is in [Settlers](settlers.md); the roads are in [Roads](roads.md).
+How a road gets its carrier, and a water road its boatman. The note covers these subjects: the pass over the flag table
+that notices a road without one, the request to a storage, the walk from the storage to the road, and the place where
+the settler waits. Addresses and routine names are in the [Program index](program-index.md#simulation). The items are in
+[Item tables](item-tables.md). The walk the carrier shares with the first worker is in [Settlers](settlers.md). The
+roads are in [Roads](roads.md).
 
 **Emulated.** The harness verb `carrier:` (`tools/GhidraDump/emulate.py`) starts a game as the `road` verb does (castle,
 flags, roads) and runs the program's own routines for each pass: `0x428728`, the phase step, `0x46414d`, `0x42cb2d`, and
@@ -20,7 +21,7 @@ the carriers on the roads.
 A carrier is a settler of job 0 (byte 0 of its item, bits 2 to 6). The castle's 20 first settlers hold none, so the first
 carrier of a game is made from a settler of job 21, one of the five the castle holds without a job (slots 1 to 5): the
 request clears the job bits (`0x42bbea`, `& 0x83`) and no tool is taken from the stock. Job 1 is the boatman of a water road
-(`0x42b4bc`): **inferred**, not ported.
+([The boatman](#the-boatman)).
 
 ## The flag pass
 
@@ -80,7 +81,7 @@ bit. The direction search and the storage search seed and follow only roads whos
 
 ## The request
 
-**Status:** confirmed for a land road.
+**Status:** confirmed. The water road's request is **emulated** (`src/Adapters.Tests/Transport/boatman-walks.txt`).
 
 `0x42b455` is the search of `0x42be63` ([Settlers](settlers.md#the-route-search)) started at a road. It marks both ends of the
 road (the flag the request comes from with 0, the flag at the far end with 0xff) and queues them in that order; every flag it
@@ -102,13 +103,75 @@ The castle holds the settlers of job 21 in its list of waiting settlers: the slo
 none until another of the five has had a turn in state 1. A road built together with another therefore gets its carrier in
 a later cycle: with two roads at the castle's flag, the road in the higher direction first, and the other one phase cycle later.
 
+## The boatman
+
+**Status:** confirmed (`0x42b4bc`), **emulated** (`boatman-walks.txt`, on a map with water).
+
+The boatman is a settler of job 1, who takes a water road. A water road's flags ask for him by the rules of
+[the flag pass](#the-flag-pass) and [a busy road](#a-busy-road), with the same length classes and capacities. `0x42b4bc` is the
+search of [the request](#the-request), started at both ends of the water road, over the land roads. At the flag of a storage:
+
+1. A settler of job 1 waits in the storage: the search ends, and the storage sends him.
+2. None does, but a settler of job 21 waits and the storage counts at least one boat (good 9, the word at `+0x16` of its item):
+   the storage is remembered. The search goes on for the levels of `+0x10a`, as for a carrier. Where none of them holds a waiting
+   boatman, the remembered storage makes one. Its boat count goes down by one, the settler takes job 1, and the storage
+   counts one settler without a job fewer.
+
+A storage with a settler and no boat, or a boat and no settler, gives nothing, so both come from one storage. A request that fails
+sets bit 7 of the flag's status. The new boatman leaves the storage as a carrier does and takes the road at its end.
+From then on he works it by the carrier's states, none of which tests the job. He waits, fetches, carries, swaps goods,
+hands a good over to a building, and passes another settler. A boatman who walks home stays a boatman and waits in the
+storage, so his next water road takes no boat. He serves no land road, and no storage takes him as its keeper, which is
+a carrier's role. The boat he was made with does not return to the stock.
+
+No good is routed over a water road before its boatman is on it. The reason is that the searches of the goods follow the
+roads a settler is on (byte `+5` of a flag item).
+
+### A road that goes
+
+**Status:** confirmed (`0x46385b`, `0x4350f8`, `0x4349a0`), **emulated** (`src/Adapters.Tests/Transport/boatman-removals.txt`)
+for the remove click, a lost node, and a fallen castle. Those runs have the boatman on his way, rowing empty, rowing
+with a good, waiting, and handing over. It is also emulated for a capture, with the boatman rowing with a good and
+without one.
+
+A road goes by the remove click, a lost node, a capture, or a fallen castle
+([Removal](removal.md#taking-a-road-down)). A boatman who walks to it (state 2) takes state `0x19` as a carrier does. A boatman
+on it takes state `0x1a`, also from the wait of state `0x44`. A good he carries is counted lost.
+
+**State `0x1a`** (`0x4350f8`) runs when the timer has run out. It searches the spiral entries 1 to 258 for a flag of his
+player with a land road. With none, it draws offsets until the node holds no object. The east offset is the low five
+bits of a draw less 16, and the south offset the bits 8 to 12 less 16. It looks at no owner, height, or water. The
+offsets become a vector in bytes 11 and 12. Byte 13 becomes `0x80`, byte 14 `0xff`, byte 15 0, the timer 0, and the
+state `0x1b`.
+
+**State `0x1b`** (`0x4349a0`), when the timer has run out, looks at the node he stands on. Without the lake mark (bit 6 of the
+flag layer), he takes state `0x19` with the mode 0 and the timer 0. With it, he takes a step of the free walk
+([Woodcutting](woodcutting.md)) and goes on while the step's time does not wrap the timer. The step differs from the free walk:
+
+- A used-up vector is no arrival.
+- A node is free where it holds no object and no settler. The lake mark is not looked at, so a step may take him ashore.
+- A debt of turns that overflows wraps around. It does not start again from the vector.
+
+**Stand-in** (ADR 0026). State `0x1b` has no test for its arrival. A target on the water leaves him there. With the
+vector used up and no walk's memory, he steps to the neighbor the vector (0, 0) asks for and back for good
+(**emulated**: in the run of the verb `remove` below he is in state `0x1b` from pass 2181 to pass 7395, the last pass
+with a change of his bytes, 5245 passes after the take-down at pass 2150). The command is that of the scenario
+`water-target` (`src/Adapters.Tests/Transport/boatman-removals.txt`) with 7400 passes in place of its 2268:
+`remove:1:1234,5678,9ABC:0:15,25:19,26;19,1:16,26,0501;19,26,321212223::0:7400:2150=r@17,26;2150=r@19,29#castle=8=1/`.
+The scenario itself ends where his vector is used up. The engine gives him state `0x1a` again in place of that step,
+where the node it leads to has the lake mark and is free. He searches or draws once more and so comes to land.
+**Inferred:** a lake wider than the 32 nodes a draw covers, in every direction from him, would keep him on it.
+
+A capture dismisses through the same walk, so it does the same to him (**confirmed**, **emulated**). In the engine the state
+`0x1a` is `SeeksShore` (`WalkHomeBehavior`) and the state `0x1b` is `RowsToShore` (`HutWork`).
+
 ## The carrier's walk
 
 **Status:** confirmed to the first turn in state 0x42.
 
-- **State 15** (`0x43dd4a`) and **state 2** (`0x4398ea`) are the first worker's: the carrier steps onto the castle's flag
-  (mode 255 is not tested, so the node of a building is not looked at), and walks the roads to its target flag by the route
-  search ([Settlers](settlers.md#the-walk)).
+- **State 15** (`0x43dd4a`) and **state 2** (`0x4398ea`) are the first worker's: the carrier steps onto the castle's
+  flag (mode 255 is not tested, so the node of a building is not looked at). He then walks the land roads to its target
+  flag by the route search ([Settlers](settlers.md#the-walk)).
 - **At the target flag** with a mode of 0 to 5, state 2 takes the road in the direction of the mode: at both ends of the road
   bit 7 of the road byte goes out and the low nibble counts one more; the settler takes state 3 with the direction as its heading
   and the mode 0, and steps on at once.
@@ -160,6 +223,13 @@ a later cycle: with two roads at the castle's flag, the road in the higher direc
   emulator, 350 passes). With a good at either end of the road the carrier is told to fetch it and takes state 3 again:
   [Goods at a flag](goods.md#the-carrier-told-to-fetch).
 
+**The dword at 12.** The last step (`Settler_WalkRoad`, `0x43ad78`) leaves the memory address of the flag's item in
+bytes 12 to 15. Each turn in state 0x42 reads the flag's road bytes through it (`0x42ff81`). The engine holds the flag's
+slot as the activity's target in its place, so its bytes 12 to 15 differ from the original's. **Emulated**: the address
+names the flag the engine holds (the carrier s6 of `src/Adapters.Tests/Buildings/construction-boat-builder.txt`). States
+0x43, 3, and 0xe keep the low word of the address while the carrier carries no good. The word at 12 is a good's
+destination only where byte 11 is not 0.
+
 So the carrier of a road stands on the node of the road next to the flag at the road's far end, the end its storage's flag was
 not marked from, however long the road.
 
@@ -198,13 +268,39 @@ cleared. The tile pass draws such a carrier instead.
 So a waiting carrier stands, and moves, on the road node next to the flag at its road's far end. On a road of two steps that
 node is the middle of the road.
 
+### Drawing the boatman
+
+**Status:** confirmed (`0x43f92f`, `0x44d77e`), **emulated** (`src/Import.HistoryEdition.Tests/boatman-draws.txt`): for
+these cases: walking to his road (states 5 and 2), rowing empty, rowing with each of the goods 1 to 26, handing over,
+waiting on a node with and without the lake mark, and the states `0x1a` and `0x1b`. The recordings of the players 1 to 3
+show waiting and rowing.
+
+The stub of job 1 leads to the boatman's figure handler at `0x43f92f`. It adds to the figure byte, by his state:
+
+- In state 3 with a good in byte 11, the word at 2 * good of a table of 27 words at `0x43f4f7`. That table is apart from
+  the carrier's at `0x43f4b7`. Every good 1 to 26 has a word: he rows with the good in his boat.
+- In state 3 without a good, and in the states `0x1a` and `0x1b`, `0x200`: he rows the empty boat. He stands or rows on the
+  water in both states of [a road that goes](#a-road-that-goes), and the record builder draws him in both.
+- In every other state, `0x100`: he is a walker on land, when he hands a good over (state `0xe`) too, which shows no good.
+
+A figure byte below `0x80` in a boat also asks for the sound of the oar, which the engine leaves out.
+
+A waiting boatman has no settler record, as a waiting carrier has none. The tile pass draws him by the mark of his node
+([Drawing](#drawing)). Where the node has the lake mark, the fixed figure word `0x203` is the empty boat. The routine
+does not look at the job. So the original differs at a lake's edge, on a node of a water road without the lake mark.
+There it draws the waiting boatman as a waiting carrier who stands on the water (**emulated**, the recording
+`lake-edge`).
+
+**Stand-in** (ADR 0026). The engine draws the waiting boatman in his boat on every node, with no offsets.
+
+The overlays of the boat and of the walker take the player's color, as a carrier's does.
+
 ## Open leads
 
 - The goods part of `0x46414d`, the carrier's turns in
   state 0x42 and 3 with a good, and the castle's handover (state 0xe) are in [Goods at a flag](goods.md). `0x42abed` is no
   storage handover: it is the player block's per-turn warning check (it posts messages 10 and 11 through `Msg_Post` from
   counters at `+0x14` and `+0x18` of a 120-byte item).
-- The boatman of a water road (`0x42b4bc`, job 1, good 9, the boat).
 - The passing of two settlers on a road (ported: [Settlers](settlers.md#walking-home)), and a carrier that goes home when its road goes
   away (ported: [Removal](removal.md#taking-a-road-down)).
 - Which flags' carriers a flag pass of a player with a computer opponent sees: the phase count (33) is inferred.
@@ -216,20 +312,22 @@ node is the middle of the road.
 ## In the engine
 
 `src/Application/Transport/CarrierBehavior.cs` (`Game.Carriers`): `FlagPass`, `VisitFlag`, `RequestCarrier`, `EnterRoad`, `WalkRoad`, and
-`Wait` port the above. `GoodsTransport.Turn` hands `VisitFlag` a `GoodsLoad`: `Busy`, the directions three or more goods head,
-and `Crowded`, a count of 7 or more goods on a turn that routed them. A water road asks for no carrier, busy or not, since its
-boatman is not ported.
-The flag's typed state is `Flag` (`CarrierRequestFailed`, the status byte's bit 7) with a `FlagSide` for each direction
-(`Length`, `CarrierOnTheWay`, `Carriers`, `HoldsCarrier`, `FarDirection`). The `FlagTable` that `Game.Flags` returns keeps them.
-`FlagEncoder.Status` and `FlagEncoder.RoadByte` write them as the flag item's bytes. `Carrier` is job 0. The
-carrier of a road is found by its activity: a settler of job 0 in `WaitsAtFlag` (state 0x42) waits next to the flag `Flag` on the road
-that leaves it in direction `Direction`. A carrier on its road is `WalksRoad` with the `Load` it carries. A carrier marked to go
-has `Marked` set (byte 15 = 0xff). `Game.Digest` holds the flags' status and road bytes (through `FlagEncoder`) and the flag
-scan's cursor.
+`Wait` port the above for the carrier and the boatman. `ICastleRoster.TakeCarrier` is the request of both.
+`GoodsTransport.Turn` hands `VisitFlag` a `GoodsLoad` of these members: `Busy`, the directions three or more goods head,
+and `Crowded`, a count of 7 or more goods on a turn that routed them. `Boatman` is job 1. The flag's typed state is
+`Flag` (`CarrierRequestFailed`, the status byte's bit 7) with a `FlagSide` for each direction (`Length`,
+`CarrierOnTheWay`, `Carriers`, `HoldsCarrier`, `FarDirection`). The `FlagTable` that `Game.Flags` returns keeps them.
+`FlagEncoder.Status` and `FlagEncoder.RoadByte` write them as the flag item's bytes. `Carrier` is job 0. The carrier of
+a road is found by its activity. A settler of job 0 in `WaitsAtFlag` (state 0x42) waits next to the flag `Flag`, on the
+road that leaves it in direction `Direction`. A carrier on its road is `WalksRoad` with the `Load` it carries. A carrier
+marked to go has `Marked` set (byte 15 = 0xff). `Game.Digest` holds the flags' status and road bytes (through
+`FlagEncoder`) and the flag scan's cursor.
 
 `src/MapView/Drawing/SettlerFigures.cs` places a waiting carrier as the tile pass does, and the History Edition source
 (`SettlerFigureTables`) picks its figure and offset from the tables `ProgramTablesImporter` reads
-(`IdlePhases`, `IdleFigures`, `IdleOffsets`). The term holds the node's column, lake mark, and roads. The engine keeps no mark byte: a carrier of job 0 in states 0x42 to 0x45 stands
-for the mark, since the carrier enters those states only from 0x42 and leaves them only by taking its node. **Stand-in:** the
-original picks the phase by the address of the node's record; the engine picks it by the node's column, which gives the
-same phase where the map buffer starts on a multiple of 64 bytes.
+(`IdlePhases`, `IdleFigures`, `IdleOffsets`). The term holds the node's column, lake mark, and roads. `BoatmanLook` picks the boatman's adds and his table of goods, read by
+`BoatmanTables`, and `SettlerFigureTables` picks the fixed figure word for a waiting boatman. The engine keeps no mark
+byte. A carrier of job 0 or a boatman of job 1 in states 0x42 to 0x45 stands for the mark. He enters those states only
+from 0x42 and leaves them only by taking its node. **Stand-in:** the original picks the phase by the address of the
+node's record. The engine picks it by the node's column. That gives the same phase where the map buffer starts on a
+multiple of 64 bytes.

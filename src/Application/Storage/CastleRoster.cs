@@ -79,7 +79,7 @@ public sealed class CastleRoster(
         registry.Register<Leaving>((slot, settler, _) => Leave(slot, settler));
     }
 
-    // The search of the requests over the flags of the roads (docs/rules/storehouse.md, "The searches").
+    // The search of the requests over the flags of the land roads (docs/rules/storehouse.md, "The searches").
     readonly StorageSearch _search = new(flags, roads, storages);
 
     /// <summary>The slot of the settler that waits in the list of the player's first storage for a job, or null for none.</summary>
@@ -648,7 +648,7 @@ public sealed class CastleRoster(
 
     /// <summary>
     /// 0x42be63 with the job -1: a military building asks the storages for a knight and tells whether it got one. The search runs over the
-    /// roads from the building's flag (<see cref="StorageSearch"/>). The first storage that holds a waiting knight gives its knight of the
+    /// land roads from the building's flag (<see cref="StorageSearch"/>). The first storage that holds a waiting knight gives its knight of the
     /// highest level (its list from level 4 down to 0). Where none lies within the generations the search goes on for, another storage makes one.
     /// It is the first storage where a settler without a job waits and the stock holds a sword and a shield. That settler becomes a knight of level
     /// 0,
@@ -660,7 +660,6 @@ public sealed class CastleRoster(
     {
         var found = _search.Find(
             [building.Flag],
-            landOnly: false,
             item => BestKnight(item) >= 0,
             item => item.Waiting(new Jobless()) is not null && item.Count(Good.Sword) > 0 && item.Count(Good.Shield) > 0
         );
@@ -723,7 +722,7 @@ public sealed class CastleRoster(
     }
 
     /// <summary>
-    /// 0x42be63: the building asks the storages for a worker, and tells whether it got one. The search runs over the roads from the
+    /// 0x42be63: the building asks the storages for a worker, and tells whether it got one. The search runs over the land roads from the
     /// building's flag (<see cref="StorageSearch"/>). It takes the first storage that holds a settler of the job in its list of waiting
     /// settlers. The search goes on for some generations after the first storage that can make one. Where no holder lies within them, that storage
     /// makes the worker (the second way, <c>docs/rules/construction.md</c>). A settler without a job that waits there takes the job and the
@@ -772,7 +771,6 @@ public sealed class CastleRoster(
     {
         var found = _search.Find(
             [storage.Flag],
-            landOnly: false,
             item => item.Waiting(new Jobless()) is not null && item.JoblessCount > MovableJoblessCount,
             _ => false
         );
@@ -803,10 +801,10 @@ public sealed class CastleRoster(
 
     /// <summary>
     /// The geologist request of a click on a flag (<c>0x42bdab</c> into the worker request at <c>0x42be14</c>, <c>docs/rules/geologist.md</c>).
-    /// The search runs over the roads from the flag (a storage's own flag is the first it examines). It takes the settler of the request's job from
+    /// The search runs over the land roads from the flag (a storage's own flag is the first it examines). It takes the settler of the request's job from
     /// the first storage whose list holds one, or makes one of a jobless settler and the tool, as <see cref="RequestWorker"/> does. The settler
     /// leaves the storage with the errand of the flag, which the original marks with the mode 6 (<c>0x42c8c4</c>). Returns the slot of the
-    /// settler, or -1 where the request finds none. That is so where no road reaches a storage. It is also so where no settler of the job waits and
+    /// settler, or -1 where the request finds none. That is so where no land road reaches a storage. It is also so where no settler of the job waits and
     /// none can be made of a jobless settler and tool. A refused request changes nothing. **Not ported:** the player's counts per job.
     /// </summary>
     public int RequestGeologist(int flag, WorkerRequest request)
@@ -829,12 +827,7 @@ public sealed class CastleRoster(
     int? TakeWorker(int flag, WorkerRequest request, out StorageItem? storage, out bool made)
     {
         var job = request.Job;
-        var found = _search.Find(
-            [flag],
-            landOnly: false,
-            item => item.Waiting(job) is not null,
-            item => Makes(item, request)
-        );
+        var found = _search.Find([flag], item => item.Waiting(job) is not null, item => Makes(item, request));
         if (found is not var (item, _, makes))
         {
             storage = null;
@@ -860,23 +853,24 @@ public sealed class CastleRoster(
 
     // The settler a road's request takes (0x42b455, docs/rules/carriers.md, "The request"). The search starts at both ends of the road and takes
     // the first storage whose list holds a settler of job 0, else makes a carrier of one of job 21 (no tool). The end is the start the storage's
-    // flag was reached from, 0 or 1. The storage counts the settler as sent out where the request sends him.
-    (int Slot, int End)? ICastleRoster.TakeCarrier(int start, int far, bool layout)
+    // flag was reached from, 0 or 1. The storage counts the settler as sent out where the request sends him. A water road's request (0x42b4bc)
+    // takes a settler of job 1 the same way, and makes one only where the storage holds a boat too, which leaves the stock.
+    (int Slot, int End)? ICastleRoster.TakeCarrier(int start, int far, bool layout, bool water)
     {
         // A request reads the lists of waiting settlers, and a layout stands the carrier before the castle's settlers took their first turn.
         int Held(StorageItem item, Job job) => layout ? CastleSettler(item, job) : item.Waiting(job) ?? -1;
+        Job roadJob = water ? new Boatman() : new Carrier();
         var found = _search.Find(
             [start, far],
-            landOnly: true,
-            item => Held(item, new Carrier()) >= 0,
-            item => Held(item, new Jobless()) >= 0
+            item => Held(item, roadJob) >= 0,
+            item => Held(item, new Jobless()) >= 0 && (!water || item.Count(Good.Boat) > 0)
         );
         if (found is not var (item, origin, made))
         {
             return null;
         }
 
-        Job job = made ? new Jobless() : new Carrier();
+        var job = made ? new Jobless() : roadJob;
         var slot = Held(item, job);
         if (item.Waiting(job) == slot)
         {
@@ -886,6 +880,10 @@ public sealed class CastleRoster(
         if (made)
         {
             item.JoblessCount--;
+            if (water)
+            {
+                item.Take(Good.Boat);
+            }
         }
 
         if (!layout)
@@ -896,7 +894,7 @@ public sealed class CastleRoster(
         return (slot, origin);
     }
 
-    bool ICastleRoster.ReachesStorage(int start, int far) => _search.Reaches([start, far], landOnly: true);
+    bool ICastleRoster.ReachesStorage(int start, int far) => _search.Reaches([start, far]);
 
     // State 1, a settler waiting in a storage (0x438eeb): it enters its slot in the storage's list of waiting settlers
     // each turn. The smelter worker, job 10, takes the branch that returns at once (0x43910a), so no list names him
@@ -939,7 +937,8 @@ public sealed class CastleRoster(
         storage.LeavingCount++;
         movement.Become(settler, new Leaving { Errand = new ToWander() });
         history.EndCarry(slot);
-        history.RecordSettler(slot, EventType.Left, causes.Rule);
+        // The branch runs on into the step of state 15 (0x43dd4a) in the same turn, so he leaves at once where the door is free.
+        Leave(slot, settler);
     }
 
     // A knight waiting in a storage (0x43910b and its three siblings). When its timer has run out it draws until a draw is

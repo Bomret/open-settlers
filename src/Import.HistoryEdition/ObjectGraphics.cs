@@ -6,10 +6,10 @@ using System.Linq;
 namespace OpenSettlers.Import.HistoryEdition;
 
 /// <summary>
-/// The object sprites of a History Edition install, by archive entry (ADR 0014): the sprites of codes 8 to 127 (entries
-/// 1250 to 1369), the castle's, the flag's with its further frames, the hut's, the goods', the water's, the build markers', and the
-/// flames' (456 to 471), the border posts' (entries 610 to 619), and the
-/// shadow masks of those that have one. Only the History Edition source reads it.
+/// The object sprites of a History Edition install, by archive entry (ADR 0014). They are the sprites of codes 8 to 127
+/// (entries 1250 to 1369), the castle's, the flag's with its further frames, and the hut's. They are also the goods',
+/// the growing boat's, the water's, the build markers', and the flames' (456 to 471). The rest are the border posts'
+/// (entries 610 to 619) and the shadow masks of those that have one. Only the History Edition source reads it.
 /// </summary>
 sealed class ObjectGraphics
 {
@@ -77,6 +77,7 @@ sealed class ObjectGraphics
         AddSprites([ObjectSprites.WoodcutterEntry], "the woodcutter's hut sprite");
         AddSprites(ObjectSprites.BuildingEntries, "the building's sprite");
         AddSprites(Enumerable.Range(ObjectSprites.GoodsFirstEntry, ObjectSprites.GoodsCount), "the good's sprite");
+        AddSprites(Enumerable.Range(ObjectSprites.BoatEntry(1), 7), "the growing boat's sprite");
         AddSprites(Enumerable.Range(ObjectSprites.WaterFirstEntry, ObjectSprites.WaterCount), "the water sprite");
         AddSprites(Enumerable.Range(ObjectSprites.FlagEntry + 1, ObjectSprites.FlagEntryCount - 1), "the flag sprite");
         AddSprites(Enum.GetValues<BuildMarker>().Select(ObjectSprites.MarkerEntry), "the build marker sprite");

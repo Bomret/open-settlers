@@ -71,10 +71,10 @@ public sealed class SettlerSearchTests
     }
 
     // A settler of the job that waits in the storage's list (it takes its turn in state 1 and enters the list).
-    static int Wait(Game game, StorageItem storage, Job job)
+    static int Wait(Game game, StorageItem storage, Job job, int x = 15, int y = 5)
     {
         var slot = ((SettlerTable)game.Settlers).Add(
-            new Settler(job, 0, 15, 5, 0, new WaitsInCastle { Storage = storage.Slot })
+            new Settler(job, 0, x, y, 0, new WaitsInCastle { Storage = storage.Slot })
         );
         if (job is Jobless)
         {
@@ -193,38 +193,205 @@ public sealed class SettlerSearchTests
     }
 
     [TestMethod]
-    public void AWorkerRequestPassesAStorageThatRefusesSettlers()
+    [DataRow(SwitchMode.Refuse)]
+    [DataRow(SwitchMode.EmptyOut)]
+    public void AWorkerRequestTakesTheSettlerOfTheNearestStorageWhateverItsSettlersSwitch(SwitchMode mode)
     {
         var game = World();
         var second = SecondStorage(game);
-        Wait(game, second, new Woodcutter());
-        second.SettlersSwitch = SwitchMode.Refuse;
-        game.Flags[FarFlag].AcceptsSettlers = false;
+        var near = Wait(game, second, new Woodcutter());
+        second.SetSettlersSwitch(mode, game.Flags[FarFlag]);
         var hut = Hut(game);
-        var castles = game.CastleStock.Waiting(new Woodcutter());
 
         game.Roster.RequestWorker(hut, Woodcutters).Should().BeTrue();
 
-        hut.Asked.Should().Be(castles, because: "the nearer storage refuses settlers");
-        second.LeavingCount.Should().Be(0);
+        hut.Asked.Should().Be(near, because: "a request finds a storage by its mark, which no switch clears");
+        second.LeavingCount.Should().Be(1);
     }
 
-    // The request of a storage for a settler without a job (the tail, 0x42be63 with the job 21) takes one from the nearer storage only where that storage
-    // takes settlers: the castle asks, the second storage holds more than 4 jobless settlers.
+    // The request of a storage for a settler without a job (the tail, 0x42be63 with the job 21): the castle asks, the second storage holds more than 4
+    // jobless settlers.
     [TestMethod]
-    [DataRow(true, true)]
-    [DataRow(false, false)]
-    public void AJoblessRequestTakesASettlerFromAStorageOnlyWhileItsSettlersSwitchAccepts(bool accepts, bool sent)
+    [DataRow(SwitchMode.Refuse)]
+    [DataRow(SwitchMode.EmptyOut)]
+    public void AJoblessRequestTakesASettlerFromAStorageWhateverItsSettlersSwitch(SwitchMode mode)
     {
         var game = World(settlers: [new Woodcutter()]);
         var second = SecondStorage(game);
         Wait(game, second, new Jobless());
         second.JoblessCount = 5;
-        game.Flags[FarFlag].AcceptsSettlers = accepts;
+        second.SetSettlersSwitch(mode, game.Flags[FarFlag]);
 
-        game.Roster.RequestJobless(game.Buildings[0]).Should().Be(sent);
+        game.Roster.RequestJobless(game.Buildings[0]).Should().BeTrue();
 
-        second.LeavingCount.Should().Be(sent ? 1 : 0);
+        second.LeavingCount.Should().Be(1);
+    }
+
+    [TestMethod]
+    [DataRow(SwitchMode.Refuse)]
+    [DataRow(SwitchMode.EmptyOut)]
+    public void AKnightRequestTakesTheKnightOfAStorageWhateverItsSettlersSwitch(SwitchMode mode)
+    {
+        var game = World();
+        var second = SecondStorage(game);
+        var near = Wait(game, second, new Knight(Knight.LastLevel));
+        var hut = Hut(game);
+        second.SetSettlersSwitch(mode, game.Flags[FarFlag]);
+
+        game.Roster.RequestKnight(hut).Should().BeTrue();
+
+        game.Settlers[near].Activity.Should().BeOfType<Leaving>();
+    }
+
+    [TestMethod]
+    [DataRow(SwitchMode.Refuse)]
+    [DataRow(SwitchMode.EmptyOut)]
+    public void AGeologistRequestTakesTheGeologistOfAStorageWhateverItsSettlersSwitch(SwitchMode mode)
+    {
+        var game = World();
+        var second = SecondStorage(game);
+        var near = Wait(game, second, new Geologist());
+        second.SetSettlersSwitch(mode, game.Flags[FarFlag]);
+
+        game.Roster.RequestGeologist(HutFlag, new WorkerRequest { Job = new Geologist(), Tool = Good.None })
+            .Should()
+            .Be(near);
+    }
+
+    [TestMethod]
+    [DataRow(SwitchMode.Refuse)]
+    [DataRow(SwitchMode.EmptyOut)]
+    public void ACarrierRequestTakesTheCarrierOfAStorageWhateverItsSettlersSwitch(SwitchMode mode)
+    {
+        var game = World();
+        var second = SecondStorage(game);
+        var near = Wait(game, second, new Carrier());
+        second.SetSettlersSwitch(mode, game.Flags[FarFlag]);
+        ICastleRoster roster = game.Roster;
+
+        roster.TakeCarrier(HutFlag, FarFlag, layout: false).Should().Be((near, 1));
+    }
+
+    [TestMethod]
+    [DataRow(SwitchMode.Refuse)]
+    [DataRow(SwitchMode.EmptyOut)]
+    public void AKeeperRequestTakesTheCarrierOfAStorageWhateverItsSettlersSwitch(SwitchMode mode)
+    {
+        var game = World();
+        var second = SecondStorage(game);
+        var near = Wait(game, second, new Carrier());
+        second.SetSettlersSwitch(mode, game.Flags[FarFlag]);
+        game.PlaceFinishedBuilding(BuildingType.Storehouse, HutX, HutY).Should().BeTrue();
+        var storehouse = game.Buildings.Single(building => building.Type == BuildingType.Storehouse);
+
+        game.Roster.RequestWorker(storehouse, CastleRoster.KeeperRequest).Should().BeTrue();
+
+        storehouse.Asked.Should().Be(near);
+    }
+
+    [TestMethod]
+    [DataRow(SwitchMode.Refuse)]
+    [DataRow(SwitchMode.EmptyOut)]
+    public void ALayoutsRoadReachesAStorageWhateverItsSettlersSwitch(SwitchMode mode)
+    {
+        var game = World(joined: false);
+        var second = SecondStorage(game);
+        second.SetSettlersSwitch(mode, game.Flags[FarFlag]);
+        ICastleRoster roster = game.Roster;
+
+        // No road joins the flag 22,6 to the castle's, so the search from it reaches the second storage alone.
+        roster.ReachesStorage(FarFlag, FarFlag).Should().BeTrue();
+    }
+
+    [TestMethod]
+    public void AnEmptyingStorageARequestMeetsSendsEachSettlerOutOnceAndCountsNoneLeavingInTheEnd()
+    {
+        var game = World();
+        var storehouse = Storehouse(game);
+        var second = game.Storages.OfFlag(storehouse.Flag)!;
+        var waiting = Enumerable.Range(0, 5).Select(_ => Wait(game, second, new Woodcutter(), 21, 5)).ToList();
+        second.SetSettlersSwitch(SwitchMode.EmptyOut, game.Flags[storehouse.Flag]);
+        var hut = Hut(game);
+        game.Roster.RequestWorker(hut, Woodcutters).Should().BeTrue();
+        waiting.Should().Contain(hut.Asked!.Value, because: "the request takes a settler of the emptying storage");
+
+        var lefts = waiting.ToDictionary(slot => slot, _ => 0);
+        var waited = waiting.ToDictionary(slot => slot, _ => true);
+        for (var tick = 0; tick < 3000; tick++)
+        {
+            game.Tick();
+            foreach (var slot in waiting)
+            {
+                var waits = game.Settlers[slot].Activity is WaitsInCastle inside && inside.Storage == second.Slot;
+                lefts[slot] += waited[slot] && !waits ? 1 : 0;
+                waited[slot] = waits;
+            }
+        }
+
+        (second.LeavingCount, lefts.Values.ToList())
+            .Should()
+            .BeEquivalentTo((0, new List<int> { 1, 1, 1, 1, 1 }), because: "the request took one, the storage four");
+    }
+
+    // The branch of state 1 runs on into the step of state 15 (0x438eeb into 0x43dd4a), so a free door lets the settler out in that turn.
+    [TestMethod]
+    public void AnEmptiedSettlerStepsOutOfAFreeDoorInTheTurnHeLeaves()
+    {
+        var game = World();
+        var storehouse = Storehouse(game);
+        var second = game.Storages.OfFlag(storehouse.Flag)!;
+        var slot = Wait(game, second, new Woodcutter(), 21, 5);
+        second.SetSettlersSwitch(SwitchMode.EmptyOut, game.Flags[storehouse.Flag]);
+
+        for (var tick = 0; tick < 400 && game.Settlers[slot].Activity is WaitsInCastle; tick++)
+        {
+            game.Tick();
+        }
+
+        game.Settlers[slot].Activity.Should().BeOfType<WaitsOutStep>();
+    }
+
+    // A storage item whose flag no keeper has marked: a storehouse before its keeper arrives, and after its take-down.
+    [TestMethod]
+    public void AWorkerRequestPassesAStorehouseWithoutItsKeeper()
+    {
+        var game = World();
+        var second = SecondStorage(game);
+        Wait(game, second, new Woodcutter());
+        game.Flags[FarFlag].IsStorage = false;
+        var hut = Hut(game);
+        var castles = game.CastleStock.Waiting(new Woodcutter());
+
+        game.Roster.RequestWorker(hut, Woodcutters).Should().BeTrue();
+
+        hut.Asked.Should().Be(castles);
+    }
+
+    [TestMethod]
+    public void AWorkerRequestPassesAStorehouseThatIsTakenDown()
+    {
+        var game = World();
+        var storehouse = Storehouse(game);
+        Wait(game, game.Storages.OfFlag(storehouse.Flag)!, new Woodcutter());
+        game.Removal.TakeDown(storehouse);
+        var hut = Hut(game);
+        var castles = game.CastleStock.Waiting(new Woodcutter());
+
+        game.Roster.RequestWorker(hut, Woodcutters).Should().BeTrue();
+
+        hut.Asked.Should().Be(castles);
+    }
+
+    [TestMethod]
+    [DataRow(SwitchMode.Refuse)]
+    [DataRow(SwitchMode.EmptyOut)]
+    public void ThePickOfAStorageToWalkToPassesARefusingOrEmptyingOneBy(SwitchMode mode)
+    {
+        var game = World();
+        var second = SecondStorage(game);
+        second.SetSettlersSwitch(mode, game.Flags[FarFlag]);
+
+        new StorageSearch(game.Flags, game.Network, game.Storages).Pick(HutFlag).Should().Be(0);
     }
 
     [TestMethod]

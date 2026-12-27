@@ -50,6 +50,12 @@ public sealed record RecordedPass
     /// <summary>The timer and stamp each drawn settler held before the view's turn.</summary>
     public required Dictionary<int, (ushort Timer, ushort Stamp)> Held { get; init; }
 
+    /// <summary>
+    /// The flag byte of the node of each settler the tile pass drew waiting (<c>w&lt;slot&gt;=</c>): the road directions in
+    /// bits 0 to 5 and the lake mark in bit 6. Empty in a recording whose command draws no waiting records.
+    /// </summary>
+    public required Dictionary<int, byte> Waiting { get; init; }
+
     /// <summary>The records the pass drew, in the order it drew them.</summary>
     public required List<RecordedRecord> Records { get; init; }
 }
@@ -76,7 +82,8 @@ public sealed record RecordedScenario
 /// windows. Each scenario starts with a "#" line that names its verb command; the line "install=" names the install the run
 /// came from; a "pass=" line gives the clock, the 16 bytes of each settler whose bytes changed since the line before and the
 /// height byte of its node (<c>s&lt;slot&gt;=bytes/height</c>), the timer and stamp each drawn settler held before the view's
-/// turn (<c>t&lt;slot&gt;=</c>), and what the pass drew (<c>d=</c>): one record for each settler the draw path drew, as
+/// turn (<c>t&lt;slot&gt;=</c>), the flag byte of the node of each waiting record the tile pass drew (<c>w&lt;slot&gt;=</c>,
+/// commands with <c>waiting@</c>), and what the pass drew (<c>d=</c>): one record for each settler the draw path drew, as
 /// <c>&lt;slot&gt;:&lt;entry&gt;/&lt;colour&gt;/&lt;x&gt;,&lt;y&gt;;...</c>.
 /// </summary>
 public static class RecordedDraws
@@ -113,6 +120,27 @@ public static class RecordedDraws
         return scenarios;
     }
 
+    /// <summary>
+    /// Whether the original's view pass of <paramref name="scenario"/> builds a record for a settler on the node of
+    /// <paramref name="settler"/> (docs/rules/settlers.md, "The draw path, emulated"). The camera is the header line "view cam=".
+    /// </summary>
+    public static bool InView(RecordedScenario scenario, Settler settler, MapSize size, ReadOnlySpan<sbyte> frameRows)
+    {
+        var camera = scenario
+            .Header.Single(line => line.StartsWith("view cam=", StringComparison.Ordinal))
+            .Split(' ')[1]["cam=".Length..]
+            .Split(',');
+        // The signed step from the camera to the node, the shorter way round the map's edge.
+        static int Step(int from, int to, int length) => ((to - from + (length * 3 / 2)) % length) - (length / 2);
+        var row = Step(int.Parse(camera[1], CultureInfo.InvariantCulture), settler.Y, size.Height) + 0x0e;
+        var column =
+            Step(int.Parse(camera[0], CultureInfo.InvariantCulture), settler.X, size.Width) + 0x10 - (row >> 1);
+        var recordRow = row + frameRows[settler.Frame];
+
+        // 15 pairs of rows of 21 columns are scanned, and a record is kept for the view's 28 rows.
+        return row is >= 0 and < 30 && column is >= 0 and <= 20 && recordRow is >= 0 and < 28;
+    }
+
     /// <summary>The sha256 of the build the recordings came from: the first <c>install=</c> line of the file.</summary>
     public static string ReferenceSha256(string path) =>
         File.ReadLines(path)
@@ -144,6 +172,13 @@ public static class RecordedDraws
                 BitConverter.ToUInt16(bytes, 2)
             );
         }
+
+        var waiting = fields
+            .Where(pair => pair.Key[0] == 'w')
+            .ToDictionary(
+                pair => int.Parse(pair.Key[1..], CultureInfo.InvariantCulture),
+                pair => Convert.ToByte(pair.Value, 16)
+            );
 
         var records = fields["d"]
             .Split('|')
@@ -180,6 +215,7 @@ public static class RecordedDraws
             Clock = ushort.Parse(fields["clock"], CultureInfo.InvariantCulture),
             Changed = changed,
             Held = held,
+            Waiting = waiting,
             Records = records,
         };
     }
@@ -330,6 +366,11 @@ public static class RecordedDraws
             0x26 => new Butchers { Working = mode != 0 },
             0x25 => new TendsPigs { Phase = mode },
             0x19 => new SearchesHome { FarEndFirst = mode != 0, FarEndMark = mode },
+            0x1a => new SeeksShore(),
+            0x1b => new RowsToShore
+            {
+                Trip = new Trip { Remaining = vector, Purpose = new Home() },
+            },
             0x42 => new WaitsAtFlag
             {
                 Flag = target,

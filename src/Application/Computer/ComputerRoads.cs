@@ -22,6 +22,12 @@ public sealed record RoadPlan
 
     /// <summary>The cost the search gave the road.</summary>
     public required int Score { get; init; }
+
+    /// <summary>
+    /// True where the flag at the end takes in the roads that pass around it before the road is drawn (<c>0x4655d4</c>): a water road to a new
+    /// flag on a free node.
+    /// </summary>
+    public bool TakesInRoads { get; init; }
 }
 
 /// <summary>
@@ -43,8 +49,11 @@ public sealed class RoadSearchSettings
     /// <summary>The limit the first road installs where <see cref="Limit"/> is 0.</summary>
     public int Refill { get; set; } = 12;
 
-    /// <summary>Bit 4 of the player's byte 3: the search takes free nodes as sites for a flag, not nodes on roads.</summary>
-    public bool FreeSites { get; set; }
+    /// <summary>
+    /// Bit 4 of the player's byte 3, the water road mode: the search travels over water nodes only and takes free nodes as sites for a flag,
+    /// not nodes on roads.
+    /// </summary>
+    public bool WaterRoads { get; set; }
 
     /// <summary>The nodes of the flags the flag search stamped in its generation (<see cref="RoadSearchSettings.Mode"/> -1 and -2).</summary>
     public IReadOnlySet<(int X, int Y)> Stamped { get; set; } = new HashSet<(int, int)>();
@@ -60,8 +69,9 @@ public sealed class RoadSearchSettings
 /// The computer player's road search (<c>0x46e00b</c>), its node judgment (<c>0x470032</c>), and the checks of its commit
 /// (<c>0x46f7cb</c>), over the typed map (<c>docs/rules/computer-roads.md</c>). The search works on a grid of 19 by 19 nodes
 /// around the start node and finds the cheapest paths of up to 21 steps to the flags and the sites it marked. The commit's
-/// own writes are not made here: <see cref="Run"/> hands each accepted road to the caller, who sends it as the commands
-/// <see cref="CommandKind.PlaceFlag"/> and <see cref="CommandKind.BuildRoad"/> (ADR 0024).
+/// own writes are not made here. <see cref="Run"/> hands each accepted road to the caller. The caller sends it as the
+/// commands <see cref="CommandKind.PlaceFlag"/>, <see cref="CommandKind.TakeInRoads"/>, and
+/// <see cref="CommandKind.BuildRoad"/> (ADR 0024).
 /// </summary>
 public sealed class ComputerRoads(
     RuleTables tables,
@@ -157,7 +167,7 @@ public sealed class ComputerRoads(
 
     /// <summary>
     /// The flag search (<c>0x46a599</c>) for the flag on the node: a flag with all six roads does nothing. Otherwise it
-    /// stamps the flags the roads reach, layer by layer, and where it reaches a storage's flag (it stops at the end of the
+    /// stamps the flags the land roads reach, layer by layer, and where it reaches a storage's flag (it stops at the end of the
     /// third or a later layer once it has seen one) it sets the flag mode -2, the threshold 100, and the limit 20, else the
     /// mode -1 with both 0; then it runs the road search from the flag.
     /// </summary>
@@ -205,7 +215,7 @@ public sealed class ComputerRoads(
 
                 for (var d = Direction.Count - 1; d >= 0; d--)
                 {
-                    var neighbour = network.FlagNeighbour(slot, d);
+                    var neighbour = network.LandNeighbour(slot, d);
                     if (neighbour >= 0 && next.Count < LayerFlagLimit && stamped.Add(neighbour))
                     {
                         found |= isStorageFlag(neighbour);
@@ -329,17 +339,11 @@ public sealed class ComputerRoads(
 
     /// <summary>
     /// The checks of the original's commit (<c>0x46f7cb</c>): no node of the path but the last has a road, and a site end is
-    /// judged for a flag. Returns the road to send, or null where the commit refuses it. With bit 4 of player byte 3 set, the
-    /// original's commit leaves the road's <c>+4</c> bits unwritten and calls <c>0x4655d4</c> after the flag of a site on a free
-    /// node (the original's node state 7); the road command does neither, so the commit refuses every road in that mode.
+    /// judged for a flag. Returns the road to send, or null where the commit refuses it. In the water road mode the commit also
+    /// takes a site on a free node (the original's node state 7), whose flag takes in the roads that pass around it.
     /// </summary>
     RoadPlan? Commit(int player, int x, int y, Candidate chosen, RoadSearchSettings settings)
     {
-        if (settings.FreeSites)
-        {
-            return null;
-        }
-
         var (cx, cy) = (x, y);
         for (var i = 0; i < chosen.Directions.Count; i++)
         {
@@ -351,10 +355,12 @@ public sealed class ComputerRoads(
             }
         }
 
+        var takesInRoads = false;
         if (chosen.IsSite)
         {
             var (state, site, bit1) = Judge(player, cx, cy);
-            if (state != NodeStanding.OnRoad || site == SiteClass.None || bit1)
+            takesInRoads = settings.WaterRoads && state == NodeStanding.Free;
+            if (state != NodeStanding.OnRoad && !takesInRoads || site == SiteClass.None || bit1)
             {
                 return null;
             }
@@ -367,6 +373,7 @@ public sealed class ComputerRoads(
             EndY = cy & (map.Size.Height - 1),
             EndsAtNewFlag = chosen.IsSite,
             Score = chosen.Score,
+            TakesInRoads = takesInRoads,
         };
     }
 
@@ -472,9 +479,9 @@ public sealed class ComputerRoads(
             return false;
         }
 
-        if (settings.FreeSites)
+        if (settings.WaterRoads)
         {
-            return JudgeFreeSite(grid, cell, ring, player, x, y, node, ref siteTargets);
+            return JudgeWaterNode(grid, cell, ring, player, x, y, node, ref siteTargets);
         }
 
         if (node.LakeMark)
@@ -530,8 +537,9 @@ public sealed class ComputerRoads(
         return true;
     }
 
-    // The branch of 0x470032 for byte 3 bit 4: nodes without road or object, and the sites for a flag away from the start.
-    bool JudgeFreeSite(byte[] grid, int cell, int ring, int player, int x, int y, Node node, ref int siteTargets)
+    // The branch of 0x470032 for byte 3 bit 4, the water road mode: a water node without road or object gets a cost, and a site for a flag away
+    // from the start is a target.
+    bool JudgeWaterNode(byte[] grid, int cell, int ring, int player, int x, int y, Node node, ref int siteTargets)
     {
         if (!node.Roads.IsEmpty || node.Object.Exists)
         {

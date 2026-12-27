@@ -6,14 +6,14 @@ namespace OpenSettlers.Application.Settlers;
 
 // The walk home of a settler whose work was taken away, as the teardown of a building sends it (0x461b77 sets state 0x1c,
 // docs/rules/settlers.md, "Walking home"). It starts with the claim of the node it stands on (state 0x1c). Then comes the search for the nearest
-// flag of its player that a road leaves (state 0x19). Then come the free walk to it (state 0x10, the woodcutter behaviour's) and the
-// arrival (0x4385ab), which starts the walk along the roads to a storage (state 2 with the mode 0xfe). Last comes the entry into a
-// storage (EnterStorage). **Not ported:** the boatman's own state 0x1a (water roads are not ported), the arrival of the jobs whose
-// branch of 0x437ddd is not the generic one (see Job.ArrivesHomeGenerically).
+// flag of its player that a land road leaves (state 0x19). Then come the free walk to it (state 0x10, HutWork's) and the
+// arrival (0x4385ab), which starts the walk along the land roads to a storage (state 2 with the mode 0xfe). Last comes the entry into a
+// storage (EnterStorage). A boatman on the water takes state 0x1a in place of state 0x19, the same search with its own fallback, and
+// rows (state 0x1b, HutWork's) until he is on land.
 
 /// <summary>
-/// The behaviour of the settlers on the walk home: the activities <see cref="ClaimsHomeNode"/> and <see cref="SearchesHome"/>, and
-/// the arrival and the entry into the storage that the walks of the settlers call.
+/// The behaviour of the settlers on the walk home: the activities <see cref="ClaimsHomeNode"/>, <see cref="SearchesHome"/>, and
+/// <see cref="SeeksShore"/>, and the arrival and the entry into the storage that the walks of the settlers call.
 /// </summary>
 /// <param name="movement">The settlers' ground: the node of each settler, the timer, the change of activity.</param>
 /// <param name="storages">The storages: the walk home goes to the storage of the settler's player.</param>
@@ -50,6 +50,7 @@ public sealed class WalkHomeBehavior(
     {
         registry.Register<SearchesHome>((slot, settler, _) => Search(slot, settler));
         registry.Register<ClaimsHomeNode>((slot, settler, _) => Claim(slot, settler));
+        registry.Register<SeeksShore>((slot, settler, _) => SeekShore(slot, settler));
         registry.Register<Wanders>((slot, settler, _) => Wander(slot, settler));
     }
 
@@ -81,9 +82,10 @@ public sealed class WalkHomeBehavior(
     }
 
     /// <summary>
-    /// The storage the walk home goes to (0x45d09b). It is the flag of the nearest storage by roads from the flag the settler stands on. That is
-    /// the first of the storages the search over the flags takes off its queue (the directions of a flag from north to east, and the flag itself
-    /// where it is a storage's). It is -1 where no road leads to a storage, also for a player who has none.
+    /// The storage the walk home goes to (0x45d09b). It is the flag of the nearest storage by land roads from the flag the settler stands on. That is
+    /// the first storage, among those whose flag takes settlers, that the search over the flags takes off its queue
+    /// (the directions of a flag from north to east, and the flag itself where it is a storage's). It is -1 where no
+    /// land road leads to a storage, also for a player who has none.
     /// </summary>
     public int StorageFlag(int flag) => _search.Pick(flag);
 
@@ -144,7 +146,7 @@ public sealed class WalkHomeBehavior(
     // The owner a node of the settler's player has (0x4354b8).
     static Owner OwnerOf(Settler settler) => Owner.Player(settler.Player);
 
-    // Whether a flag of the settler's player stands on the node and a road leaves it (the flag mark of the node, bits 0 to 5 of the
+    // Whether a flag of the settler's player stands on the node and a land road leaves it (the flag mark of the node, bits 0 to 5 of the
     // flag item's byte 4 not 0, the owners equal: 0x4355 and 0x4385ab).
     bool HomeFlag(Settler settler, int x, int y)
     {
@@ -156,7 +158,7 @@ public sealed class WalkHomeBehavior(
 
         var flag = flags.SlotAt(x, y);
 
-        return flag >= 0 && Enumerable.Range(0, 6).Any(direction => roads.FlagNeighbour(flag, direction) >= 0);
+        return flag >= 0 && Enumerable.Range(0, 6).Any(direction => roads.LandNeighbour(flag, direction) >= 0);
     }
 
     /// <summary>
@@ -176,28 +178,70 @@ public sealed class WalkHomeBehavior(
             return;
         }
 
-        var width = Map.Size.Width - 1;
-        var height = Map.Size.Height - 1;
-        var far = ((SearchesHome)settler.Activity).FarEndFirst;
-        var dx = 0;
-        var dy = 0;
-        var found = false;
-        for (var count = 0; count < SearchEntries && !found; count++)
-        {
-            var entry = far ? SearchEntries - count : 1 + count;
-            (dx, dy) = Spiral.SearchOffsets[entry];
-            found = HomeFlag(settler, (settler.X + dx) & width, (settler.Y + dy) & height);
-        }
-
-        if (!found)
-        {
-            (dx, dy) = HomeNode(settler);
-        }
-
+        var (dx, dy) = NearestHomeFlag(settler, ((SearchesHome)settler.Activity).FarEndFirst) ?? HomeNode(settler);
         var walk = new Trip { Remaining = new Vector(dx, dy), Purpose = new Home() };
         settler.Activity = settler.Job is Knight ? new KnightWalks { Trip = walk } : new WalksFree { Trip = walk };
         settler.Timer = 0;
         history.RecordSettler(slot, EventType.SearchedHome, Cause.WalkHome);
+    }
+
+    /// <summary>
+    /// State 0x1a (0x4350f8), once its timer has run out: the boatman looks for the nearest flag home through the spiral entries
+    /// 1 to 258. Where none is found he draws offsets from -16 to 15 until the node holds no object; its owner, its height, and its
+    /// water are not looked at. The offsets become the vector he rows (state 0x1b) with the timer 0.
+    /// </summary>
+    public void SeekShore(int slot, Settler settler)
+    {
+        if (!movement.TimerRan(settler))
+        {
+            history.RecordSettler(slot, EventType.SearchedHome, Cause.WalkHome);
+
+            return;
+        }
+
+        var (dx, dy) = NearestHomeFlag(settler, farEndFirst: false) ?? RowNode(settler);
+        movement.Become(
+            settler,
+            new RowsToShore
+            {
+                Trip = new Trip { Remaining = new Vector(dx, dy), Purpose = new Home() },
+            }
+        );
+        settler.Timer = 0;
+        history.RecordSettler(slot, EventType.SearchedHome, Cause.WalkHome);
+    }
+
+    // The node a boatman rows to where no flag is in reach (the fallback of 0x4350f8).
+    (int East, int South) RowNode(Settler settler)
+    {
+        while (true)
+        {
+            var draw = draws.Draw();
+            var dx = (draw & 31) - 16;
+            var dy = (draw >> 8 & 31) - 16;
+            var index = Map.Index((settler.X + dx) & (Map.Size.Width - 1), (settler.Y + dy) & (Map.Size.Height - 1));
+            if (!Map.At(index).Object.Exists)
+            {
+                return (dx, dy);
+            }
+        }
+    }
+
+    // The offset of the nearest flag home in the entries 1 to 258 of the spiral table, read from either end; null where none is.
+    (int East, int South)? NearestHomeFlag(Settler settler, bool farEndFirst)
+    {
+        var width = Map.Size.Width - 1;
+        var height = Map.Size.Height - 1;
+        for (var count = 0; count < SearchEntries; count++)
+        {
+            var (dx, dy) = Spiral.SearchOffsets[farEndFirst ? SearchEntries - count : 1 + count];
+            if (HomeFlag(settler, (settler.X + dx) & width, (settler.Y + dy) & height))
+            {
+                return (dx, dy);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -285,7 +329,7 @@ public sealed class WalkHomeBehavior(
     }
 
     /// <summary>
-    /// The arrival of a settler on the way home (0x4385ab): on a flag of its player with a road it starts the walk to the
+    /// The arrival of a settler on the way home (0x4385ab): on a flag of its player with a land road it starts the walk to the
     /// storage (state 2, mode 0xfe, target 0, heading 0, next 0, timer 0); anywhere else it searches again (state 0x19, mode 0).
     /// </summary>
     public void ArriveHome(int slot, Settler settler)

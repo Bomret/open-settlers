@@ -41,8 +41,8 @@ For an entry:
    north-west, west, south, south-east, and east, `ring` steps each, testing each node it reaches. It stops at the first flag.
    The entry's own node is not tested.
 2. With no flag in reach the entry fails and takes 50 off the budget.
-3. With a flag found in the first 8 rings (a distance of 8 or less) the task runs the road search (`0x46e00b`) from the entry's node
-   with fresh words: mode 0, no limit, no threshold, refill 12, free-site mode off.
+3. With a flag found in the first 8 rings (a distance of 8 or less) the task runs the road search (`0x46e00b`) from the
+   entry's node. It uses these fresh words: mode 0, no limit, no threshold, refill 12, water road mode off.
 4. With a flag found farther off, the task takes the node halfway to it (the difference on each axis taken the short way round
    the wrapped map and halved toward minus infinity) and walks the 37 nodes of the spiral around it, nearest first. For each it
    judges the node (`BuildSite_Evaluate`, `0x44b6e6`). The first node with node state 4 or more, site 1 or more, and bit 1 of the

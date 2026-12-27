@@ -414,6 +414,7 @@ public static class GameFactory
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
+                    new TakeInRoadsHandler(map, flags, history, causes, removal),
                     new SetSettingHandler(players, storages, history, causes),
                     new SendGeologistHandler(tables, map, players, roster, history, causes),
                     new AttackHandler(attacks),
@@ -439,13 +440,14 @@ public static class GameFactory
     }
 
     /// <summary>
-    /// Sends the road the computer player's search chose, from the flag at (x, y): the flag where the road ends at a new one, then the road. A flag the
-    /// road leaves behind because the game refused the road is taken down again, as the original's search takes down the flag of a road it could not
-    /// build (<c>docs/rules/computer-roads.md</c>). Returns whether the road stands.
+    /// Sends the road the computer player's search chose, from the flag at (x, y). Where the road ends at a new flag, the road is judged first, so a
+    /// road the rules refuse leaves no flag; then the flag goes out, the take-in of the roads around it where the plan says so, and the road
+    /// (<c>docs/rules/computer-roads.md</c>). Returns whether the road stands.
     /// </summary>
     internal static bool BuildRoad(
         RoadNetwork network,
         Func<Command, string, bool> send,
+        Func<int, int, int, IReadOnlyList<int>, bool> allows,
         int player,
         int x,
         int y,
@@ -453,63 +455,53 @@ public static class GameFactory
     )
     {
         const string Cause = "build task";
+        Command At(int kind, int column, int row) =>
+            new()
+            {
+                Tick = 0,
+                Player = player,
+                Kind = kind,
+                X = column,
+                Y = row,
+            };
+
         if (
             plan.EndsAtNewFlag
-            && !send(
-                new Command
-                {
-                    Tick = 0,
-                    Player = player,
-                    Kind = CommandKind.PlaceFlag,
-                    X = plan.EndX,
-                    Y = plan.EndY,
-                },
-                Cause
-            )
+            && (!allows(player, x, y, plan.Directions) || !send(At(CommandKind.PlaceFlag, plan.EndX, plan.EndY), Cause))
         )
         {
             return false;
         }
 
+        if (plan.TakesInRoads)
+        {
+            send(At(CommandKind.TakeInRoads, plan.EndX, plan.EndY), Cause);
+        }
+
         // A flag on a road splits it, so the count is taken after the flag.
         var count = network.Roads.Count;
-        send(
-            new Command
-            {
-                Tick = 0,
-                Player = player,
-                Kind = CommandKind.BuildRoad,
-                X = x,
-                Y = y,
-                Directions = [.. plan.Directions],
-            },
-            Cause
-        );
-        if (network.Roads.Count > count)
-        {
-            return true;
-        }
+        send(At(CommandKind.BuildRoad, x, y) with { Directions = [.. plan.Directions] }, Cause);
 
-        if (plan.EndsAtNewFlag)
-        {
-            send(
-                new Command
-                {
-                    Tick = 0,
-                    Player = player,
-                    Kind = CommandKind.RemoveFlag,
-                    X = plan.EndX,
-                    Y = plan.EndY,
-                },
-                Cause
-            );
-        }
-
-        return false;
+        return network.Roads.Count > count;
     }
 
-    // The build task (0x469a7a): its placement sends the player's commands through the game's sink, which exists once the game does, and its road search
-    // sends a flag where the road ends at a new one, then the road.
+    /// <summary>
+    /// Whether the road rules allow the player's road from the flag at (x, y) to a flag that is not placed yet, so that flag and road come
+    /// together or not at all.
+    /// </summary>
+    internal static bool RoadAllowed(
+        RuleTables tables,
+        Map map,
+        PlayerBlocks players,
+        int player,
+        int x,
+        int y,
+        IReadOnlyList<int> directions
+    ) => new RoadPlanner(tables, map, players, player).Check(x, y, directions, flagAtEnd: true) == RoadStatus.Complete;
+
+    // The build task (0x469a7a): its placement sends the player's commands through the game's sink, which exists once
+    // the game does. Its road search sends a flag where the road ends at a new one. Then it sends the take-in of roads
+    // where the plan asks for it, and then the road.
     static ComputerBuildTask BuildTask(
         PlayerBlocks players,
         Map map,
@@ -525,6 +517,9 @@ public static class GameFactory
         // The road search is built at its first placement, as the roads-and-flags task builds its own: the rule tables of a game whose computer
         // player never places may hold no avoidance shapes.
         var roads = new Lazy<ComputerRoads>(() => new ComputerRoads(tables, map, buildings, network, flags));
+        bool Allows(int player, int x, int y, IReadOnlyList<int> directions) =>
+            RoadAllowed(tables, map, players, player, x, y, directions);
+
         var placement = new ComputerPlacement(
             players,
             map,
@@ -534,12 +529,8 @@ public static class GameFactory
             territory.OwnedNodes,
             send,
             (player, x, y, settings) =>
-                roads.Value.Run(player, x, y, settings, plan => BuildRoad(network, send, player, x, y, plan))
-        )
-        {
-            // ComputerRoads refuses the free-site mode (docs/rules/computer-build.md, "Stand-ins and departures").
-            FreeSiteRoads = false,
-        };
+                roads.Value.Run(player, x, y, settings, plan => BuildRoad(network, send, Allows, player, x, y, plan))
+        );
 
         return new ComputerBuildTask(
             players,

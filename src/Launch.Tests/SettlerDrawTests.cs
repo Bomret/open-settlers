@@ -27,6 +27,12 @@ public sealed class SettlerDrawTests
     // The recordings of knights in a fight (the emulator verb draw with the verb fight); its command names the map size one part later.
     const string FightFixture = "fight-draws.txt";
 
+    // The recordings of the boatman (the draw verb with waiting@, which also runs the tile pass's waiting records).
+    const string BoatmanFixture = "boatman-draws.txt";
+
+    public static IEnumerable<object[]> BoatmanScenarios =>
+        RecordedDraws.Load(BoatmanFixture).Select(scenario => new object[] { scenario.Name });
+
     public static IEnumerable<object[]> Scenarios =>
         RecordedDraws.Load(Fixture).Select(scenario => new object[] { scenario.Name });
 
@@ -45,8 +51,16 @@ public sealed class SettlerDrawTests
     [TestCategory(Needs.Install)]
     public void TheEnginesDrawsOfAFightAreTheOriginalsPassForPass(string name) => Replay(FightFixture, name, 5);
 
+    [TestMethod]
+    [DynamicData(nameof(BoatmanScenarios))]
+    [TestCategory(Needs.Install)]
+    public void TheEnginesDrawsOfABoatmanAreTheOriginalsPassForPass(string name) =>
+        Replay(BoatmanFixture, name, 4, onlyRecorded: true);
+
     // draw:WINDOWS:CX,CY:VERB:...: the map size stands at the part sizeAt, the seed after it.
-    static void Replay(string fixture, string name, int sizeAt)
+    // With onlyRecorded a settler outside the view that the pass holds no record of is left out: the boatman's recordings follow
+    // him and others past the view's edge, where the original draws nothing.
+    static void Replay(string fixture, string name, int sizeAt, bool onlyRecorded = false)
     {
         var referenceSha256 = RecordedDraws.ReferenceSha256(fixture);
         var scenario = RecordedDraws.Load(fixture).Single(candidate => candidate.Name == name);
@@ -132,11 +146,46 @@ public sealed class SettlerDrawTests
                             && pass.Records.All(record => record.Slot != pair.Key)
                         )
                     )
-                    .Select(pair => RecordedDraws.FromBytes(pair.Value, width))
-                    .ToList();
-                // The draw verb runs the settlers' draw path only (0x42f4f1, 0x44ffe7), not the tile pass, which draws the
-                // carriers that wait off their node (states 0x42 to 0x45): those are left out.
-                var drawing = settlers.Where(s => s.Job != new Carrier() || s.Activity is not WaitsOffRoad).ToList();
+                    .ToDictionary(pair => pair.Key, pair => RecordedDraws.FromBytes(pair.Value, width));
+                // The tile pass draws the carriers and boatmen that wait off their node (states 0x42 to 0x45): only a command
+                // with waiting@ runs it, and gives the node's flag byte. They are left out otherwise. So is a boatman on a node
+                // without the lake mark, where the engine differs (stand-in, ADR 0026), with its record.
+                var drawing = new List<Settler>();
+                var differing = new HashSet<int>();
+                foreach (var slot in state.Keys)
+                {
+                    if (
+                        !settlers.TryGetValue(slot, out var settler)
+                        || (
+                            onlyRecorded
+                            && pass.Records.All(record => record.Slot != slot)
+                            && !RecordedDraws.InView(scenario, settler, map.Size, tables.Figures.FrameRows.AsSpan())
+                        )
+                    )
+                    {
+                        continue;
+                    }
+
+                    if (settler.Job is Carrier or Boatman && settler.Activity is WaitsOffRoad)
+                    {
+                        if (!pass.Waiting.TryGetValue(slot, out var flags))
+                        {
+                            continue;
+                        }
+
+                        if (settler.Job is Boatman && (flags & WaitingNodes.LakeMark) == 0)
+                        {
+                            differing.Add(slot);
+                            continue;
+                        }
+
+                        WaitingNodes.Mark(map, settler, flags);
+                    }
+
+                    drawing.Add(settler);
+                }
+
+                var records = pass.Records.Where(record => !differing.Contains(record.Slot)).ToList();
 
                 // Each settler is three terms; the ones the source draws an image for, in the order of the terms, are one run
                 // for each settler the source draws at all.
@@ -149,13 +198,13 @@ public sealed class SettlerDrawTests
 
                 runs.Should()
                     .HaveCount(
-                        pass.Records.Count,
-                        because: $"{where}: the engine draws {runs.Count} settlers, the original {pass.Records.Count} "
+                        records.Count,
+                        because: $"{where}: the engine draws {runs.Count} settlers, the original {records.Count} "
                             + $"(settlers {string.Join(",", state.Keys)})"
                     );
                 for (var i = 0; i < runs.Count; i++)
                 {
-                    var record = pass.Records[i];
+                    var record = records[i];
                     var run = runs[i];
                     var bytes = state[record.Slot];
                     var described =
@@ -175,11 +224,18 @@ public sealed class SettlerDrawTests
                         )
                         .ToArray();
                     run.Select(term => term.Part).ToArray().Should().Equal(expected, because: described);
+                    // A waiting carrier's image carries the offsets of its node's road directions, which its term does not.
+                    var (dx, dy) = run[0].Node is { LakeMark: false } node
+                        ? (
+                            tables.Figures.IdleOffsets[2 * node.Roads.Bits],
+                            tables.Figures.IdleOffsets[2 * node.Roads.Bits + 1]
+                        )
+                        : ((sbyte)0, (sbyte)0);
                     for (var j = 0; j < run.Length; j++)
                     {
                         if (run[j].Part != SettlerPart.SecondFigure)
                         {
-                            ((run[j].X + OffsetX, run[j].Y + OffsetY))
+                            ((run[j].X + OffsetX + dx, run[j].Y + OffsetY + dy))
                                 .Should()
                                 .Be(
                                     (record.Sprites[j].X, record.Sprites[j].Y),

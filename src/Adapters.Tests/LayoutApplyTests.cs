@@ -269,7 +269,7 @@ public sealed class LayoutApplyTests
             .Should()
             .Be(
                 $"test.jsonc: buildings[0]: the building type \"{name}\" is no stable name of a building type of this content set, use "
-                    + "baker, butcher, coal-mine, farm, fisher-hut, forester-hut, gold-mine, gold-smelter, granite-mine, guard-hut, iron-mine, iron-smelter, large-castle, mill, pig-farm, sawmill, stonecutter-hut, storehouse, toolmaker, watchtower, weaponsmith, woodcutter-hut"
+                    + "baker, boat-builder, butcher, coal-mine, farm, fisher-hut, forester-hut, gold-mine, gold-smelter, granite-mine, guard-hut, iron-mine, iron-smelter, large-castle, mill, pig-farm, sawmill, stonecutter-hut, storehouse, toolmaker, watchtower, weaponsmith, woodcutter-hut"
             );
         game.Buildings.Count(building => !building.IsFree && building.Type != BuildingType.Castle).Should().Be(0);
     }
@@ -282,7 +282,7 @@ public sealed class LayoutApplyTests
         var problem = layout.Apply(NewGameWithALargeSawmill(layout));
 
         problem.Should().StartWith("test.jsonc: buildings[0]: ");
-        problem.Should().Contain("use baker, butcher");
+        problem.Should().Contain("use baker, boat-builder, butcher");
     }
 
     [TestMethod]

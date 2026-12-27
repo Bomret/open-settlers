@@ -9,8 +9,8 @@ namespace OpenSettlers.Application.Computer;
 /// and by a good's number (the stock words). The opponent keeps that layout in its own words, and every selection that fills them goes by the
 /// engine's stable types, so the rules read no original code of the catalog and the opponent plays under every content set that names a type
 /// or a good by its stable name (INV-0014, ADR 0024). A type or a good a set has beyond the original's has no number and counts nowhere.
-/// <see cref="Original"/> is the numbering of the game. A test that replays the emulator's maps, which hold types the engine lacks (the boat
-/// builder, numbers 25 and up), gives its own.
+/// <see cref="Original"/> is the numbering of the game. A test that replays the emulator's maps, which hold types the engine lacks (numbers 25
+/// and up), gives its own.
 /// </summary>
 /// <param name="building">The number of a building type; null is no number.</param>
 /// <param name="good">The number of a good given by its name; null is no number.</param>
@@ -19,8 +19,7 @@ public sealed class OpponentNumbering(Func<BuildingType, int?> building, Func<st
     /// <summary>The number of the castle among the original's building types, goal 24.</summary>
     const int CastleNumber = 0x18;
 
-    // The good numbers of the original, 1 to 26 (the stock word of the good with the number n is the word n - 1). The boat has no engine name
-    // of its own: it is a good only the catalog names.
+    // The good numbers of the original, 1 to 26 (the stock word of the good with the number n is the word n - 1).
     static readonly string[] Goods =
     [
         Good.Fish.Name,
@@ -31,7 +30,7 @@ public sealed class OpponentNumbering(Func<BuildingType, int?> building, Func<st
         Good.Bread.Name,
         Good.Log.Name,
         Good.Plank.Name,
-        "boat",
+        Good.Boat.Name,
         Good.Stone.Name,
         Good.IronOre.Name,
         Good.Iron.Name,

@@ -1,0 +1,36 @@
+# A knight whose road goes on his way to a guard hut is counted no longer (docs/rules/removal.md, "Taking a road down";
+# layouts/military-border.jsonc): the hut counts the dismissed knight no longer, so once the road is drawn again it asks for a knight and gets one.
+#   sh tools/play-run.sh basic-knight-road-gone --layout layouts/military-border.jsonc --content content/basic --fps 10
+# The castle keeps one knight and no more, so one is left for the hut.
+wait 0.3
+set-setting castle-defenders 1
+button Guard hut
+click-tile 17 10
+button Guard hut
+wait 0.3
+name hut 17 10 guard-hut
+fast-forward knight-level-0 state 2 max 20000
+wait 0.3
+shot walking 14 10 8 2
+button Remove
+click-tile 14 11
+button Remove
+wait 0.3
+shot gone 14 10 8 2
+list gone
+expect-event hut dismiss
+expect-count road = 0
+button Road
+click-tile 11 11
+click-tile 12 11
+click-tile 13 11
+click-tile 14 11
+click-tile 15 11
+click-tile 16 11
+click-tile 17 11
+click-tile 18 11
+wait 0.3
+fast-forward until ticks >= 20000 max 40000
+wait 0.3
+expect hut.knights = 1
+shot manned 14 10 8 2

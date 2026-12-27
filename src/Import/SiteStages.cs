@@ -41,7 +41,7 @@ public static class SiteStages
     /// <summary>
     /// The size of the scaffold the site of <paramref name="type"/> grows (the table at <c>0x44fcfe</c>): large for the types whose size
     /// is large (the sawmill, the farm, the butcher, the pig farm, the baker, the watchtower, the large castle, the storehouse, the two smelters, the toolmaker,
-    /// and the weaponsmith), small for the huts (the woodcutter's, stonecutter's, forester's, fisher's, mill's, and guard hut) and, as a stand-in
+    /// and the weaponsmith), small for the huts (the woodcutter's, stonecutter's, forester's, fisher's, mill's, boat builder's, and guard hut) and, as a stand-in
     /// for the original's own scaffold object of the mines, for the four mines, and null for a type the view draws none for. The open-settlers source picks the scaffold's art, and the flames of a
     /// burning finished building, by this rule; the History Edition source reads the object of each type from the table.
     /// </summary>
@@ -65,6 +65,7 @@ public static class SiteStages
         || type == BuildingType.Fisher
         || type == BuildingType.Mill
         || type == BuildingType.GuardHut
+        || type == BuildingType.BoatBuilder
         || type == BuildingType.GraniteMine
         || type == BuildingType.CoalMine
         || type == BuildingType.IronMine

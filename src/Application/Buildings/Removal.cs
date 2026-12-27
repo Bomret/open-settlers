@@ -5,15 +5,17 @@ using OpenSettlers.Domain;
 
 namespace OpenSettlers.Application.Buildings;
 
-// Taking down a flag, a road, or a building (docs/rules/removal.md): the click routines of the original, the check 0x44b6e6 that
-// says what a node is, the flag's removal 0x462153, the road's take-down 0x462e1d with 0x463204, the building's 0x4617fd with the
-// release of its goods 0x4312ed, and the states the settlers take (0x19 and 0x1c walk home, 0x44 and 0x45 for a carrier that
-// waited); and the split of a road by a flag put on one of its nodes (docs/rules/roads.md#a-flag-on-a-road): Road_SplitAtFlag
-// 0x4662e2 with the walk Road_GatherSettlers 0x463a40 (Gather) and the join of the flag to each end flag, Road_LinkHalf 0x466719.
-// The split is the inverse of the join of a flag taken down (JoinRoads). **Not ported:** what the player's own block holds (the
-// per-player request words, the counts of the buildings), the boatmen of the water roads, and the click on the castle (the check
-// gives it class 0, so the click is refused). A military building (types 0xb, 0x15, 0x16) takes its knights home and runs the territory update (0x4617fd), and the
-// update's pass 0x45ed5f takes down what stands on a node that loses its owner (TakeDownLostNode); docs/rules/removal.md.
+// Taking down a flag, a road, or a building (docs/rules/removal.md). This covers the click routines of the original and
+// the check 0x44b6e6 that says what a node is. It covers the flag's removal 0x462153, the road's take-down 0x462e1d
+// with 0x463204, and the building's 0x4617fd with the release of its goods 0x4312ed. It covers the states the settlers
+// take: 0x19 and 0x1c walk home, 0x1a for a boatman on the water, 0x44 and 0x45 for a carrier or boatman that waited.
+// It also covers the split of a road by a flag put on one of its nodes (docs/rules/roads.md#a-flag-on-a-road). The
+// split is Road_SplitAtFlag 0x4662e2 with the walk Road_GatherSettlers 0x463a40 (Gather) and the join of the flag to
+// each end flag, Road_LinkHalf 0x466719. The split is the inverse of the join of a flag
+// taken down (JoinRoads). **Not ported:** what the player's own block holds (the per-player request words, the counts
+// of the buildings), and the click on the castle (the check gives it class 0, so the click is refused). A military
+// building (types 0xb, 0x15, 0x16) takes its knights home and runs the territory update (0x4617fd), and the update's
+// pass 0x45ed5f takes down what stands on a node that loses its owner (TakeDownLostNode); docs/rules/removal.md.
 
 /// <summary>
 /// The removal: the click class of a node (the remove tool's command for it is the game's), the take-down of a flag, a building, or a road, the dismissal and the rejoining of the
@@ -422,11 +424,14 @@ public sealed class Removal(
         TouchFlag(slot, EventType.EndOfRoad);
     }
 
-    // 0x46385b (the boatman's state 0x1a is not ported): a settler on a road that goes is dismissed. One on its way to a building
+    // 0x46385b: a settler on a road that goes is dismissed. One on its way to a building
     // at a flag frees the building's wait for a worker; one on its way to a road frees the road's carrier-on-the-way bits; one
-    // that carries a good counts it lost. It then looks for the nearest flag on the way home (state 0x19).
-    // **Inferred:** the carrier dismissed while it carries a good is read from the code; no emulator or debugger run reaches
-    // this. Open lead in docs/milestones/m3-first-loop.md (a carrier carrying a good on a road that goes).
+    // that carries a good counts it lost. It then looks for the nearest flag on the way home (state 0x19, a boatman
+    // who is not walking to the road 0x1a).
+    // The lost good and the walk to the road are emulated with a boatman (boatman-removals.txt, click-carrying and
+    // castle-coming), and a knight on his way to a building (military-removals.txt, knight-road-gone). **Inferred:** a
+    // worker on its way to a building at a flag is read from the code; no emulator or debugger run reaches this
+    // (docs/milestones/m3-first-loop.md).
     void Dismiss(int slot)
     {
         var settler = settlers[slot];
@@ -436,9 +441,17 @@ public sealed class Removal(
             {
                 if (buildings.OfFlag(toBuilding.At) is { } building)
                 {
-                    var onTheWay = building.WorkerOnTheWay;
-                    building.WorkerOnTheWay = false;
-                    if (!onTheWay && building.FillLow != 0xff)
+                    // The original counts the knights on their way and the low fill counter in one byte (byte 8), which it
+                    // lowers where no worker is on the way; the engine holds them apart.
+                    if (building.WorkerOnTheWay)
+                    {
+                        building.WorkerOnTheWay = false;
+                    }
+                    else if (building.KnightsComing > 0)
+                    {
+                        building.KnightsComing--;
+                    }
+                    else if (building.FillLow != 0xff)
                     {
                         building.SetFill(FillCounter.Low, building.FillLow - 1);
                     }
@@ -463,7 +476,11 @@ public sealed class Removal(
             CountLost(load.Good, load.Destination);
         }
 
-        movement.Become(settler, new SearchesHome());
+        // A boatman who is not on a walk rows ashore from where he is (state 0x1a); one still on his way walks home.
+        movement.Become(
+            settler,
+            settler is { Job: Boatman, Activity: not Walks } ? new SeeksShore() : new SearchesHome()
+        );
         beginWalkHome(slot);
         Touch(slot, EventType.Dismiss);
     }
@@ -526,7 +543,7 @@ public sealed class Removal(
     }
 
     // State 0x44 (0x43007b): a dismissed carrier that waited takes the node it stands on where no settler stands and goes
-    // home (state 0x19); else it tries again at its next turn.
+    // home (state 0x19, a boatman 0x1a); else it tries again at its next turn.
     void Dismissed(int slot, Settler settler)
     {
         var node = Map.Index(settler.X, settler.Y);
@@ -538,7 +555,7 @@ public sealed class Removal(
         movement.Occupy(node, slot);
         settler.Stamp = movement.Clock;
         settler.Timer = 0;
-        movement.Become(settler, new SearchesHome());
+        movement.Become(settler, settler.Job is Boatman ? new SeeksShore() : new SearchesHome());
         beginWalkHome(slot);
         Touch(slot, EventType.Dismissed);
     }
@@ -929,6 +946,7 @@ public sealed class Removal(
         building.KnightsComing = 0;
         building.FillLow = 0;
         building.FillHigh = 0;
+        building.BoatProgress = 0;
         if (building.Site is { } site)
         {
             // The byte of the planks a site needs (+0x10) is cleared with the fills; the stones it needs stay, and nothing reads them.
@@ -1396,20 +1414,148 @@ public sealed class Removal(
     /// <summary>
     /// The flag in the slot has just been put on the node of a road: the road becomes two roads that meet at the flag, and the
     /// settlers on it go to the half they stand on or walk to (Gather and the carrier on its way). The half that holds no
-    /// carrier asks the castle for one at the next flag pass of its flags, with a request that takes the cause. A node that holds
-    /// no road changes nothing. A node of a road whose bits hold no two directions among 0 to 5 throws
-    /// <see cref="InvalidOperationException"/> naming the node; a caller runs <see cref="CheckSplit"/> before it puts the flag
-    /// down, so the failure leaves no flag behind.
+    /// carrier or boatman asks the storages for one at the next flag pass of its flags. The request takes the
+    /// cause. A node that holds no road changes nothing. A node of a road whose bits hold no two directions among 0 to
+    /// 5 throws <see cref="InvalidOperationException"/> naming the node; a caller runs <see cref="CheckSplit"/> before
+    /// it puts the flag down, so the failure leaves no flag behind.
     /// </summary>
     public void SplitRoad(int index, int slot, Cause cause)
     {
-        if (RoadThrough(index) is not { } road)
+        if (RoadThrough(index) is { } road)
+        {
+            Split(road, index, slot, SplitBits(index), cause);
+        }
+    }
+
+    /// <summary>
+    /// The roads that pass around the flag in the slot are led through it (<c>0x4655d4</c>, which the computer player runs after a flag it placed,
+    /// <c>docs/rules/computer-roads.md</c>, "The follow-up of a placed flag"): for each direction and the next one in which the flag has no road,
+    /// a road that runs between those two neighbors of the player goes by the flag instead (<c>0x465d55</c>) and is split there as
+    /// <see cref="SplitRoad"/> splits it. A road that leads from the flag back to it afterwards is taken down. Returns false, and changes nothing,
+    /// where no road passes around the flag.
+    /// </summary>
+    /// <param name="index">The flag's node.</param>
+    /// <param name="slot">The flag's slot.</param>
+    /// <param name="cause">The cause of the command.</param>
+    public bool TakeInPassingRoads(int index, int slot, Cause cause)
+    {
+        var taken = false;
+        for (var direction = 0; direction < Direction.Count; direction++)
+        {
+            var next = (direction + 1) % Direction.Count;
+            var around = Map.At(index).Roads;
+            if (around.Has(direction) || around.Has(next))
+            {
+                continue;
+            }
+
+            // The two neighbors lie one step apart, two directions on from the one that leads to the first.
+            var first = NodeAfter(index, direction);
+            var second = NodeAfter(index, next);
+            var along = (direction + 2) % Direction.Count;
+            if (
+                !Map.At(first).Roads.Has(along)
+                || Map.At(first).Owner != Map.At(index).Owner
+                || Bend(index, first, second, direction) is not { } bent
+            )
+            {
+                continue;
+            }
+
+            Turn(first, along, (direction + 3) % Direction.Count);
+            Turn(second, (direction + 5) % Direction.Count, (direction + 4) % Direction.Count);
+            Map.At(index).Roads = around.With(direction).With(next);
+            Split(bent, index, slot, (direction, next), cause);
+            taken = true;
+        }
+
+        if (taken)
+        {
+            _raze = cause;
+            for (var direction = Direction.Count - 1; direction >= 0; direction--)
+            {
+                if (roads.RoadAt(slot, direction) is { } loop && loop.FromSlot == loop.ToSlot)
+                {
+                    TakeRoadDownAt(NodeAfter(index, direction));
+                }
+            }
+
+            _raze = null;
+        }
+
+        return taken;
+    }
+
+    // The road with the step between the two neighbors of the flag node replaced by the two steps through the flag, in the network in place of
+    // the old one; null where no road takes that step.
+    Road? Bend(int flagNode, int first, int second, int direction)
+    {
+        foreach (var road in roads.Roads)
+        {
+            var node = Map.Index(flags[road.FromSlot].X, flags[road.FromSlot].Y);
+            for (var step = 0; step < road.Directions.Count; step++)
+            {
+                var from = node;
+                node = NodeAfter(node, road.Directions[step]);
+                int[]? through =
+                    from == first && node == second
+                        ? [(direction + 3) % Direction.Count, (direction + 1) % Direction.Count]
+                    : from == second && node == first ? [(direction + 4) % Direction.Count, direction]
+                    : null;
+                if (through is null)
+                {
+                    continue;
+                }
+
+                var bent = road with
+                {
+                    Directions =
+                    [
+                        .. road.Directions.Take(step),
+                        .. through.Select(value => new Direction { Value = value }),
+                        .. road.Directions.Skip(step + 1),
+                    ],
+                };
+                carriers.ForgetCause(road);
+                roads.Remove(road);
+                roads.Add(bent);
+
+                return bent;
+            }
+        }
+
+        return null;
+    }
+
+    // The road bit of the node moves to another direction, and a settler on the node that came from the old one now came from the new one
+    // (0x465d55, the settler states 2 and 3).
+    void Turn(int node, int from, int to)
+    {
+        Map.At(node).Roads = Map.At(node).Roads.Without(from).With(to);
+        if (movement.Occupant(node) is not { } slot)
         {
             return;
         }
 
-        var (first, second) = SplitBits(index);
+        var settler = settlers[slot];
+        if (WalkingActivity.HeadingOf(settler.Activity) is not { } heading || heading.Direction != from)
+        {
+            return;
+        }
 
+        var turned = Heading.Facing(new Direction { Value = to });
+        turned = heading.IsRetried ? turned.Retried : turned;
+        settler.Activity = settler.Activity switch
+        {
+            Walks walks => walks with { Heading = turned },
+            WalksRoad walks => walks with { Heading = turned },
+            var other => other,
+        };
+    }
+
+    void Split(Road road, int index, int slot, (int First, int Second) directions, Cause cause)
+    {
+        var (first, second) = directions;
         _raze = cause;
         var a = Gather(index, first);
         var b = Gather(index, second);
@@ -1461,7 +1607,8 @@ public sealed class Removal(
         LinkHalf(slot, first, a);
         LinkHalf(slot, second, b);
 
-        // A half that holds no carrier and none on its way is asked for at the next flag pass, with the cause of this command.
+        // A half that holds no carrier or boatman and none on its way is asked for at the next flag pass. The request
+        // takes the cause of this command.
         carriers.ForgetCause(road);
         // The cause only attributes the request (INV-0007): a request is made with or without it.
         if (cause.IsCommand)

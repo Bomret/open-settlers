@@ -239,7 +239,7 @@ public sealed class BuildingCatalogTests
         var game = Started(codeless: false, omit: "woodcutter-hut", out var problem);
 
         problem.Should().StartWith("test.jsonc: buildings[0]: the building type \"woodcutter-hut\" is no stable name");
-        problem.Should().Contain("use baker, butcher, coal-mine, farm, fisher-hut");
+        problem.Should().Contain("use baker, boat-builder, butcher, coal-mine, farm, fisher-hut");
         problem!.Contains("woodcutter-hut,").Should().BeFalse();
         game.Buildings.Any(building => building.Type == BuildingType.Woodcutter).Should().BeFalse();
     }

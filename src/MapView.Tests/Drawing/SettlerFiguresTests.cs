@@ -329,6 +329,35 @@ public sealed class SettlerFiguresTests
         Figures().Draws(map, [carrier], 40)[0].Node!.Column.Should().Be(13);
     }
 
+    // A waiting boatman leaves the mark a waiting carrier does, so the tile pass draws him too (0x44d77e): each term names his
+    // job and his player, on the road and waiting.
+    [TestMethod]
+    public void ABoatmanIsDrawnUnderHisOwnJobWalkingAndWaiting()
+    {
+        var map = MapWithRoad(RoadSet.Of(0).With(3));
+        var waiting = Carrier(mode: 7, state: 0x42);
+        var walker = Walker(7, 0);
+
+        var terms = Figures()
+            .Draws(
+                map,
+                [
+                    new Settler(new Boatman(), 1, waiting.X, waiting.Y, 0, waiting.Activity),
+                    new Settler(new Boatman(), 1, walker.X, walker.Y, 0, walker.Activity)
+                    {
+                        Frame = walker.Frame,
+                        Timer = walker.Timer,
+                        Stamp = 0,
+                    },
+                ],
+                40
+            );
+
+        terms.Should().HaveCount(6);
+        terms.Should().OnlyContain(term => term.Job == new Boatman() && term.Player == 1);
+        terms.Count(term => term.Node is not null).Should().Be(3);
+    }
+
     // A node with the lake mark draws the fixed figure word 0x203 with no offsets (0x44d77e): the term says so and the position
     // is the node's.
     [TestMethod]

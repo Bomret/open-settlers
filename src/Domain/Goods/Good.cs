@@ -48,6 +48,13 @@ public readonly record struct Good
     public static Good Stone => new() { Name = "stone" };
 
     /// <summary>
+    /// The boat: the boat builder carries it out to his flag, good 9 (the byte 11 of the step out, <c>0x432de3</c>,
+    /// <c>docs/rules/boat-builder.md</c>). A road's request makes a boatman of a settler without a job and a boat of the same storage
+    /// (<c>0x42b4bc</c>, <c>docs/rules/carriers.md</c>, "The boatman").
+    /// </summary>
+    public static Good Boat => new() { Name = "boat" };
+
+    /// <summary>
     /// The fish: the fisher's walk ends with the put of it on his flag (<c>0x43837f</c>); its class is class 0 of the request word
     /// at <c>0x42</c>, which the meat and the bread share (<c>docs/rules/food-buildings.md</c>). **Inferred** name.
     /// </summary>

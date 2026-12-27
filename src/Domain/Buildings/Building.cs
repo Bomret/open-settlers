@@ -149,6 +149,12 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     /// </summary>
     public ushort Progress { get; set; }
 
+    /// <summary>
+    /// The progress of the boat a boat builder's house holds, 0 to 7: the strokes of the work on it (byte 9 of the building,
+    /// <c>0x432d3e</c>, <c>docs/rules/boat-builder.md</c>). The work sets it to 0 where it takes a plank and where the boat leaves.
+    /// </summary>
+    public int BoatProgress { get; set; }
+
     MineHistory? _mineHistory;
 
     /// <summary>

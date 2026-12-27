@@ -123,6 +123,42 @@ public sealed class PlayerRankReaderTests
         Rank(rig, Good.Iron).Should().Be(RankOf(1));
     }
 
+    [TestMethod]
+    public void ABoatBuildersPlankRankStartsFromTheSettingOfItsOwnPlayer()
+    {
+        var rig = Build(BuildingType.BoatBuilder, 1);
+
+        Rules<BoatBuilderRules>(rig).Turn(rig.Building);
+
+        Rank(rig, Good.Plank).Should().Be(RankOf(1));
+    }
+
+    // Bit 1 of the player byte +0x163 (the emergency program's plank shortage) sets the rank to 0 (0x42e4a4). The recording holds the flag's
+    // request words of the emulator's boat builder while the bit is set (pass 428) and after it is clear again (pass 626).
+    [TestMethod]
+    public void ABoatBuilderUnderAPlankEmergencyAsksWithRankZero()
+    {
+        var recorded = EmulatorFixture
+            .Load("boat-builder-emergency.txt")
+            .Single()
+            .Lines.ToDictionary(line => line["pass"], line => Convert.ToByte(line["req"][2..4], 16));
+        var rig = Build(BuildingType.BoatBuilder, 1);
+        var players = TestPlayers.Blocks(false);
+        players.Emergency(1).PlankShortage = true;
+        var rules = JobModules.Build(rig.Parts with { Players = players }).OfType<BoatBuilderRules>().Single();
+        rig.Bench.Flags[rig.Building.Flag].RankRequest(RequestWord.First, 0x40);
+
+        rules.Turn(rig.Building);
+
+        Rank(rig, Good.Plank).Should().Be(recorded["428"]);
+
+        players.Emergency(1).PlankShortage = false;
+        rules.Turn(rig.Building);
+
+        recorded["626"].Should().NotBe(recorded["428"]);
+        Rank(rig, Good.Plank).Should().Be(RankOf(1));
+    }
+
     // A failed worker request leaves the generation counter at 0xffff (0x42c720, 0x42c75d), so bit 6 holds and the handler keeps both ranks.
     [TestMethod]
     public void AToolmakerWhoseRequestForAWorkerFailedKeepsBothRanks()

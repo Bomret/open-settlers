@@ -11,12 +11,14 @@ namespace OpenSettlers.MapView.Drawing;
 /// more, plus the step's offsets (<c>0x43f537</c>). The record joins the row of the settler plus the byte of its frame's row
 /// (<c>0x43f402</c>), and the rows are drawn from the top; the records of one row come in the order of the nodes, row by row
 /// and from the west. A settler is drawn as three terms: its figure, then its overlay, then its second figure (a source
-/// that has no second figure for a job draws nothing for the third). A carrier that waits off its node is drawn by the tile
-/// pass (<c>0x44d77e</c>), after the settlers of its row, at its node lifted by 4 times its height.
-/// <b>Confirmed</b> by the draw runs of <c>settler-draws.txt</c> (in the History Edition source's test project) for the carrier (with each good), the
-/// woodcutter, and the fisher (the settler of job 11). A carrier that waits next to a flag (state 0x42), a carrier told to go home
-/// (0x44, 0x45), a settler that claims its node (0x1c), and a settler at work (0x12, 0x1f) have no record.
-/// <b>Inferred:</b> every state the recordings hold no settler of.
+/// that has no second figure for a job draws nothing for the third). A carrier or a boatman that waits off its node is
+/// drawn by the tile pass (<c>0x44d77e</c>). It comes after the settlers of its row, at its node lifted by 4 times its
+/// height.
+/// <b>Confirmed</b> by the draw runs of <c>settler-draws.txt</c> (in the History Edition source's test project) for the
+/// carrier (with each good), the woodcutter, and the fisher (the settler of job 11). The draw runs of
+/// <c>boatman-draws.txt</c> confirm the boatman (with each good). A carrier or boatman that waits next to a flag (state
+/// 0x42) has no record, and one told to go home (0x44, 0x45) has none. A settler that claims its node (0x1c) and a
+/// settler at work (0x12, 0x1f) also have no record. <b>Inferred:</b> every state the recordings hold no settler of.
 /// </summary>
 /// <param name="steps">The dx and dy of every step of every walk frame.</param>
 /// <param name="figures">The figure tables: for each frame what the record builder adds to the row of the settler's record (<c>0x43f402</c>); none for a frame past the rows.</param>
@@ -42,8 +44,8 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
 
     /// <summary>
     /// The terms of the settlers that walk, in the order of their rows, each settler's figure, overlay, and second figure in
-    /// that order; the clock is the game's (16 bits). The waiting carriers that the tile pass draws follow the settlers of
-    /// their row.
+    /// that order; the clock is the game's (16 bits). The waiting carriers and boatmen that the tile pass draws follow the
+    /// settlers of their row.
     /// </summary>
     public List<SettlerDraw> Draws(Map map, IReadOnlyList<Settler> settlers, ushort clock)
     {
@@ -103,7 +105,7 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
         }
 
         // 0x44d3ae draws each row's settler records (0x44ffe7), then the records the tile pass made for that row's nodes
-        // (0x44fff3 on the list at 0x6749a3), which are the waiting carriers'.
+        // (0x44fff3 on the list at 0x6749a3), which are the waiting carriers' and boatmen's.
         records.AddRange(WaitingCarriers(map, settlers, clock));
 
         return
@@ -117,7 +119,7 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
         ];
     }
 
-    // The records the tile pass makes for the nodes marked by a waiting carrier (0x44d77e). The position is the node lifted by
+    // The records the tile pass makes for the nodes marked by a waiting carrier or boatman (0x44d77e). The position is the node lifted by
     // 4 times its height (no lift of 2, unlike 0x43f537); the source picks the figure by the node and the clock, and moves it
     // by the offsets of the node's road directions.
     static IEnumerable<(int Order, int Y, int X, int Row, List<SettlerDraw> Terms)> WaitingCarriers(
@@ -128,7 +130,7 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
     {
         foreach (var settler in settlers)
         {
-            if (settler.Job is not Carrier || settler.Activity is not WaitsOffRoad)
+            if (settler.Job is not (Carrier or Boatman) || settler.Activity is not WaitsOffRoad)
             {
                 continue;
             }

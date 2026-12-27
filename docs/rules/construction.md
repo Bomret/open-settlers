@@ -91,7 +91,7 @@ The handlers of the buildings that take in goods test bit 6 of that word after t
 - The pig farm at `0x42e13b`, the butcher at `0x42e1f4`, the mill at `0x42e306`, and the baker at `0x42e3bf`.
 - The boat builder at `0x42e48f`, the toolmaker at `0x42e588`, and the weaponsmith at `0x42e6f2`.
 
-**In the engine:** each of these buildings keeps its ranks after a failed request and on the turn of a request that made its worker (`FoodHutRequest.KeepsRank`, from `Building.WorkerMade`). The pig farm's rank comes from the player word, which the original's handler does not always reach ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)). The engine has no boat builder.
+**In the engine:** each of these buildings keeps its ranks after a failed request and on the turn of a request that made its worker (`FoodHutRequest.KeepsRank`, from `Building.WorkerMade`). The pig farm's rank comes from the player word, which the original's handler does not always reach ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)).
 
 **Not ported:** the ranks after a waiting settler was taken with 64 or more flags left, and the word after the limit.
 

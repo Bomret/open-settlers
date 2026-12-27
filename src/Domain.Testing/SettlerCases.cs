@@ -56,6 +56,11 @@ public static class SettlerCases
             },
             0x12 => new LooksForTree(),
             0x19 => new SearchesHome(),
+            0x1a => new SeeksShore(),
+            0x1b => new RowsToShore
+            {
+                Trip = new Trip { Remaining = new Vector(0, 0), Purpose = new Home() },
+            },
             0x1c => new ClaimsHomeNode(),
             0x42 => new WaitsAtFlag
             {
@@ -137,6 +142,7 @@ public static class SettlerCases
     public static IReadOnlyList<Job> JobsWithAFigureHandler { get; } =
     [
         new Carrier(),
+        new Boatman(),
         new Woodcutter(),
         new Stonecutter(),
         new Digger(),
@@ -160,6 +166,7 @@ public static class SettlerCases
         new Toolmaker(),
         new Weaponsmith(),
         new Geologist(),
+        new BoatBuilder(),
         Dying.Figure,
     ];
 }
