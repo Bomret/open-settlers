@@ -57,8 +57,8 @@ Goal and done condition: [roadmap, M4](../roadmap.md#m4-construction). Marks: [L
   one on the way goes home through the release of the goods at its flag, the fills and the planks needed are cleared, the word at 14 takes the clock,
   and the goods for the site lose their destination. known ([Removal](../rules/removal.md#taking-a-building-site-down))
 - `0x464539`: the direction a good takes at once when some road holds a carrier and no storage was reached. known, with emulator
-  runs for one road with a carrier, two goods on the flag, and a flag with a carrier on its east and north roads (the east road taken); the
-  register the choice among several roads starts from not recovered ([Goods at a flag](../rules/goods.md))
+  runs for one road with a carrier, two goods on the flag, and a flag with a carrier on its east and north roads (the east road taken). The
+  start of the choice among several roads: [Goods at a flag](../rules/goods.md#the-road-of-a-good-that-reaches-no-storage)
 - `0x42965c`, `0x42a313`, `0x42a35d`, `0x42a3a7`: the phase routine and its three orders of steps, by which the castle hands its
   goods out to the flags whose requests rank highest; the castle's first settler carries each good out and lays it on the castle's
   flag. known ([Materials](../rules/construction-materials.md#the-castles-hand-out), [the keeper](../rules/storehouse.md#the-keeper))

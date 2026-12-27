@@ -54,6 +54,4 @@ when it fills the player blocks of a new game:
 - Which handlers between the castle's (`0x42e7e0`) and a pig farm's in the same group of 32 slots load the player block before the pig
   farm's handler reads its rank, and which slot orders occur in a game? The engine always reads the player word, a stand-in:
   [Pig farming](../rules/pig-farming.md#the-rank-of-the-request-for-grain).
-- Is good 25 the sword and good 26 the shield, or the reverse? [Food buildings](../rules/food-buildings.md#the-goods) names them in that
-  order from the sprite of good 25; no routine read puts or asks either, and a layout cannot lay good 26 on a flag.
 - The player words at `+0x140` to `+0x156` and `-0x80` to `-0x70` are settled: [Distribution settings](../rules/distribution.md).

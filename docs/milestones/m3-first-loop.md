@@ -17,8 +17,6 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
   settled for a carrier, with and without goods: [Carriers](../rules/carriers.md#the-carriers-walk),
   [Goods at a flag](../rules/goods.md)). `0x43013b` is `Knight_ArriveAtFlag`, the handler of state 0x34 (a knight on the flag of a
   military building, [Military buildings](../rules/military-buildings.md#the-attack-arrival)), not carrier code. guess
-- The player block's transport priority table (`+good - 0x55` from the pointer at `+0x64` of the state): it reads 0 in the verb
-  `goods:`, so a second good that waits for a road never takes the road's byte again, **inferred**. Open lead.
 - A carrier carrying a log is drawn with the figure word plus the word of the table at `0x43f4b7`. The word is `0x1400` for the
   log, a row of the figure bases. It is read from the code of `0x43f8ae` and the table's bytes. A play run shows it
   ([Goods at a flag](../rules/goods.md#drawing-a-carrier-with-a-good)). The emulator's draw runs of `0x43f537` confirm it for each good.
@@ -69,14 +67,14 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
   engine creates them: [Castle](../rules/castle.md#what-the-placement-writes).
 - `0x45e375` with `0x45f402`: known. The territory update and the scan for the enemy distance; the engine runs both:
   [Territory](../rules/territory.md).
-- `0x41f2d2`: places a group of 3, 6, or 12 settlers of one job on the start node of a mission start. guess
+- `0x41f2d2`: known. Places a mission's finished military building with its knights:
+  [Military buildings](../rules/military-buildings.md#a-second-partys-buildings).
 - `0x42055e`: known. Fills the player blocks of a new game.
 - The castle's draw position (at its node, `docs/rules/map-objects.md`): open lead, inferred.
   The castle is a building drawn through `0x44db26` from a `Table70`-style record, and the emulator verbs run no view
   record, drawing surface, or building record, so no verb reaches the blit call. Lead: build the record in the
   emulator (or run the original under a debugger in Windows) and read the position `0x44db26` hands the blit.
-- `0x42abed`: watches the counts of the player's `Table120` item and posts message 10 when they run out.
-  guess
+- `0x42abed`: known. The player check of the emergency program: [The emergency program](../rules/emergency-program.md).
 
 ## Build interface
 
