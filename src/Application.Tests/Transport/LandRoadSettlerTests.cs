@@ -51,6 +51,8 @@ public sealed class LandRoadSettlerTests
         }
 
         game.Network.Roads[0].Water.Should().BeTrue(because: "the road over the lake is a water road");
+        // The castle's settlers take their first turn and enter its lists.
+        GameBench.Run(game, 600);
         game.CastleStock.JoblessCount = 5;
 
         return game;
@@ -69,5 +71,72 @@ public sealed class LandRoadSettlerTests
 
         game.Network.Route(game.Flags.Count, CastleFlag, FarFlag).Should().Be(2);
         game.Network.Route(game.Flags.Count, FarFlag, CastleFlag).Should().Be(2);
+    }
+
+    // A second storage east of the far flag, joined to it by water alone: an item of the table at a flag marked as a storage's, with a
+    // woodcutter waiting in its list. It is one water road from the far flag, the castle two land roads.
+    static StorageItem StorageOverWater(Game game)
+    {
+        GameBench.Apply(game, CommandKind.PlaceFlag, 22, 6).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.BuildRoad, 20, 6, [0, 0]).Should().BeTrue();
+        var flag = game.Flags.SlotAt(22, 6);
+        var item = game.Storages.Allocate(0);
+        item.Anchor(90, flag);
+        game.Flags[flag].IsStorage = true;
+        var woodcutter = ((SettlerTable)game.Settlers).Add(
+            new Settler(new Woodcutter(), 0, 15, 5, 0, new WaitsInCastle { Storage = item.Slot })
+        );
+        for (var tick = 0; tick < 200 && item.Waiting(new Woodcutter()) != woodcutter; tick++)
+        {
+            game.Tick();
+        }
+
+        item.Waiting(new Woodcutter()).Should().Be(woodcutter);
+
+        return item;
+    }
+
+    [TestMethod]
+    public void ARequestReachesNoStorageThatOnlyAWaterRoadLeadsTo()
+    {
+        var game = World();
+        var storage = StorageOverWater(game);
+        // The castle holds no woodcutter, so it can only make one, which a storage that holds one would beat.
+        game.CastleStock.ClearWaiting(new Woodcutter());
+        var request = new WorkerRequest { Job = new Woodcutter(), Tool = Good.None };
+
+        var sent = game.Roster.RequestGeologist(FarFlag, request);
+
+        sent.Should().BeGreaterThanOrEqualTo(0, because: "the castle is two land roads away");
+        storage.Waiting(new Woodcutter()).Should().NotBeNull();
+    }
+
+    [TestMethod]
+    public void ARequestFailsWhereWaterRoadsAloneLeadToAStorage()
+    {
+        var game = World(land: false);
+
+        game.Roster.RequestGeologist(FarFlag, new WorkerRequest { Job = new Woodcutter(), Tool = Good.None })
+            .Should()
+            .Be(-1);
+    }
+
+    [TestMethod]
+    public void TheWalkHomePicksNoStorageThatOnlyAWaterRoadLeadsTo()
+    {
+        var game = World();
+        StorageOverWater(game);
+        var search = new StorageSearch(game.Flags, game.Network, game.Storages);
+
+        search.Pick(FarFlag).Should().Be(CastleFlag);
+        search.Pick(WayFlag).Should().Be(CastleFlag);
+    }
+
+    [TestMethod]
+    public void TheWalkHomePicksNoStorageWhereWaterRoadsAloneLeadToOne()
+    {
+        var game = World(land: false);
+
+        new StorageSearch(game.Flags, game.Network, game.Storages).Pick(FarFlag).Should().Be(-1);
     }
 }
