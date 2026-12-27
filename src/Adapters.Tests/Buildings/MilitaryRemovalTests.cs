@@ -8,7 +8,7 @@ namespace OpenSettlers.Tests.Buildings;
 
 // The lines of military-removals.txt are the output of the emulator verb remove (tools/GhidraDump/emulate.py, ADR
 // 0008): the original's remove click (0x4615cf, the building's take-down 0x4617fd) on a finished guard hut,
-// watchtower, or large castle that knights occupy or are on their way to, in the passes of the original's main loop
+// watchtower, or large castle that knights occupy or are on their way to (and, in knight-road-gone, its road click on a knight's way), in the passes of the original's main loop
 // (docs/rules/removal.md, "Taking a military building down"). The routine sends the knights inside home, runs the
 // territory update (0x45e375), and the update's pass 0x45ed5f takes down what stands on each node that loses its
 // owner. A scenario starts with a "#" line that names its verb command. The lines give, for each click and each pass
@@ -42,6 +42,7 @@ public sealed class MilitaryRemovalTests
                     'b' => [CommandKind.PlaceBuilding],
                     'd' => [CommandKind.BuildRoad],
                     'h' => [],
+                    'r' => [CommandKind.RemoveRoad],
                     _ => [CommandKind.RemoveBuilding],
                 },
             line => line["sound"] == "4"

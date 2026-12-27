@@ -427,8 +427,9 @@ public sealed class Removal(
     // that carries a good counts it lost. It then looks for the nearest flag on the way home (state 0x19, a boatman
     // who is not walking to the road 0x1a).
     // The lost good and the walk to the road are emulated with a boatman (boatman-removals.txt, click-carrying and
-    // castle-coming). **Inferred:** the worker on its way to a building at a flag is read from the code; no emulator or
-    // debugger run reaches this (docs/milestones/m3-first-loop.md).
+    // castle-coming), and a knight on his way to a building (military-removals.txt, knight-road-gone). **Inferred:** a
+    // worker on its way to a building at a flag is read from the code; no emulator or debugger run reaches this
+    // (docs/milestones/m3-first-loop.md).
     void Dismiss(int slot)
     {
         var settler = settlers[slot];
@@ -438,9 +439,17 @@ public sealed class Removal(
             {
                 if (buildings.OfFlag(toBuilding.At) is { } building)
                 {
-                    var onTheWay = building.WorkerOnTheWay;
-                    building.WorkerOnTheWay = false;
-                    if (!onTheWay && building.FillLow != 0xff)
+                    // The original counts the knights on their way and the low fill counter in one byte (byte 8), which it
+                    // lowers where no worker is on the way; the engine holds them apart.
+                    if (building.WorkerOnTheWay)
+                    {
+                        building.WorkerOnTheWay = false;
+                    }
+                    else if (building.KnightsComing > 0)
+                    {
+                        building.KnightsComing--;
+                    }
+                    else if (building.FillLow != 0xff)
                     {
                         building.SetFill(FillCounter.Low, building.FillLow - 1);
                     }

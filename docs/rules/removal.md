@@ -46,7 +46,7 @@ that returns to its start flag is taken down the same way: the two walks from th
   walk).
 - A settler dismissed this way takes state `0x19`, the search for the nearest flag with a road, with the mode 0. A boatman
   (job 1) in another state than 2 takes state `0x1a` and keeps his mode ([The boatman](carriers.md#a-road-that-goes)). Before that:
-  in state 2 with the mode `0xff` (a worker on its way to a building at a flag) the building's mark of a worker on the way
+  in state 2 with the mode `0xff` (a worker or a knight on its way to a building at a flag) the building's mark of a worker on the way
   goes, and where the mark was clear its request counter (byte 8) goes down; in state 2 with a road direction as its mode (a
   carrier on its way to a road) the carrier-on-the-way bit of the road's byte at both ends goes; in any other state a good it
   carries (its mode byte) is counted lost (below).
@@ -70,8 +70,9 @@ through the states `0x44`, `0x19`, `0x10`, and 2 with the mode `0xfe`) and `road
 items, and the map bytes after the click and after every pass until the carriers reach the castle's flag
 (`src/Adapters.Tests/Buildings/removals.txt`). **Emulated** with a boatman
 (`src/Adapters.Tests/Transport/boatman-removals.txt`): a good carried at the click is counted lost (`click-carrying`, the
-sawmill's fill byte), and a settler in state 2 with a road direction is dismissed (`castle-coming`). **Not run
-(inferred):** the settler in state 2 with the mode `0xff` (a worker on its way to a building at a flag).
+sawmill's fill byte), and a settler in state 2 with a road direction is dismissed (`castle-coming`). **Emulated** with a knight
+on his way to a guard hut: he is dismissed and the hut's byte 8 goes down by one (`knight-road-gone`,
+`src/Adapters.Tests/Buildings/military-removals.txt`). **Not run (inferred):** a worker on his way in state 2 with the mode `0xff`.
 
 ## Taking a flag down
 
