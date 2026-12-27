@@ -1,0 +1,11 @@
+# Temporary staging run of slice 06: one busy water road, three boats.
+wait 0.3
+fast-forward until count boatman >= 2 max 8:00
+wait 0.3
+list busy
+expect-count boatman >= 2
+shot busy 14 11 4 3
+fast-forward until logs >= 8 max 20:00
+wait 0.3
+list drained
+expect logs = 8
