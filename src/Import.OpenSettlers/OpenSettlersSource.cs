@@ -199,6 +199,9 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <summary>The manifest key of the weaponsmith.</summary>
     public const string WeaponsmithKey = "building/weaponsmith";
 
+    /// <summary>The key of the finished boat builder.</summary>
+    public const string BoatBuilderKey = "building/boat-builder";
+
     /// <summary>The manifest key of the charcoal burner, the building type this set adds to the original's (ADR 0022).</summary>
     public const string CharcoalBurnerKey = "building/charcoal-burner";
 
@@ -237,6 +240,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
         (BuildingType.GoldSmelter, GoldSmelterKey),
         (BuildingType.Toolmaker, ToolmakerKey),
         (BuildingType.Weaponsmith, WeaponsmithKey),
+        (BuildingType.BoatBuilder, BoatBuilderKey),
         (CharcoalBurner, CharcoalBurnerKey),
     ];
 

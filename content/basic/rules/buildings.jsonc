@@ -316,6 +316,17 @@
       "tieRank": 19, // After the toolmaker, as in the History Edition's order.
       "weight": 2, // A stand-in: a large building weighs 2.
     },
+    "boat-builder": {
+      "size": "small", // A boat shed fits a small plot.
+      "needs": { "planks": 3, "stones": 0 }, // A wooden shed: timber only.
+      "door": { "standing": 12, "constructing": 12 }, // A quick door: three eighths of a step.
+      "materials": ["plank", "plank", "plank"], // Three planks, in turn.
+      "blows": { "firstHalf": 12, "secondHalf": 12 }, // Eight blows a material, three materials, split evenly.
+      "secondFigure": "one-figure", // A small building is built by one builder's figure.
+      "worker": { "job": "boat-builder", "tool": "hammer" }, // A boat builder works with a hammer.
+      "tieRank": 25, // After the charcoal burner: added to the set later.
+      "weight": 1, // A stand-in: a small building weighs 1.
+    },
     "charcoal-burner": {
       "size": "small", // A kiln fits a small plot.
       "needs": { "planks": 3, "stones": 0 }, // A wooden hut with a stack of logs: timber only.
@@ -330,7 +341,7 @@
         "stretches": [{ "time": 4096, "holdsNode": true, "atWork": true }], // One long burn, with the burner at the door.
         "workFrame": 144, // A work figure of the set's own.
       },
-      "tieRank": 24, // Last, after the castle: the one type this set adds.
+      "tieRank": 24, // After the castle: the one type this set adds.
       "weight": 1, // A stand-in: a small building weighs 1.
     },
   },
