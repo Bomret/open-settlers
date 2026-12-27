@@ -329,7 +329,8 @@ public class EmulateDraw extends EmulateMapStart {
      * the tile's record (EDI +0x30) and its position, the column in units of 8 pixels (EDI +0, 32 * x - 16 * y over 8) and the row less
      * four times the height (EDI +4). A line lists the building's 18 bytes and what the draw drew (d=): for each call, in order,
      * sh<entry> for a shadow, <entry>/-1/x,y for a sprite drawn whole, <entry>/<fraction>/x,y for a sprite grown by the fraction (EDI
-     * +0xc), and good<entry> for the sprite of a good, with the entry the call reads (EDI +8).
+     * +0xc), and good<entry> for the sprite of a good, with the entry the call reads (EDI +8). On a finished boat builder the good is the
+     * growing boat, listed as good<entry>/x,y.
      */
     private void drawSite(int pass, int clock) throws Exception {
         long layerA = getInt(STATE + 0x24);
@@ -343,6 +344,8 @@ public class EmulateDraw extends EmulateMapStart {
         putWord(REGISTERS, 4 * siteX - 2 * siteY);
         putWord(REGISTERS + 4, 20 * siteY - 4 * height);
         List<String> calls = new ArrayList<>();
+        // Byte 4 of the item: the type in bits 2 to 6, bit 7 while the building is under construction.
+        boolean finishedBoatBuilder = (emu.readMemory(toAddr(item + 4), 1)[0] & 0xfc) == 3 << 2;
         long esp = emu.readRegister("ESP").longValue() - 4;
         emu.writeRegister("ESP", esp);
         putInt(esp, RETURN);
@@ -368,7 +371,8 @@ public class EmulateDraw extends EmulateMapStart {
                 } else if (pc == GROWN) {
                     calls.add(entry + "/" + getWord(REGISTERS + 0xc) + "/" + at);
                 } else if (pc == GOOD_SPRITE) {
-                    calls.add("good" + entry);
+                    // A finished boat builder's one good sprite is its growing boat, listed with its place; a site's piles are not.
+                    calls.add("good" + entry + (finishedBoatBuilder ? "/" + at : ""));
                 } else if (pc != SOUND && pc != SOUND_REQUEST) {
                     throw new IllegalStateException("the building draw reached " + Long.toHexString(pc));
                 }

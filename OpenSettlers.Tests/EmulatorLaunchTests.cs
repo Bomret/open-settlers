@@ -17,7 +17,7 @@ public sealed class EmulatorLaunchTests
 {
     const string Seed = "1234,5678,9ABC";
 
-    static string[] Emulate(params string[] commands) => EmulateIn(null, commands);
+    internal static string[] Emulate(params string[] commands) => EmulateIn(null, commands);
 
     // With a project folder, emulate.py keeps the project there (--project): the first launch imports, later ones reuse it.
     static string[] EmulateIn(string? project, params string[] commands)
@@ -28,7 +28,7 @@ public sealed class EmulatorLaunchTests
         return run.Stdout.Replace("\r", "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
     }
 
-    static ToolRun Launch(string? project, string[] commands, TimeSpan? limit = null)
+    internal static ToolRun Launch(string? project, string[] commands, TimeSpan? limit = null)
     {
         if (
             !(Environment.GetEnvironmentVariable("PATH") ?? "")
