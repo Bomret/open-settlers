@@ -263,6 +263,7 @@ public sealed class SettlerSupplyTests
     [DataRow(1, 500)]
     [DataRow(2, 1000)]
     [DataRow(3, 2000)]
+    [DataRow(8, 64000)]
     public void EachMapSizeGivesItsSettlerTableSize(int value, int size)
     {
         MapSize.TryFromValue(value, out var mapSize, out _);
