@@ -27,11 +27,11 @@ public static class SettingControls
             : $"{setting.Name}: {value}";
     }
 
-    /// <summary>The command that sets the military setting to the value, for the tick the game is at or the later <paramref name="tick"/>.</summary>
-    public static Command To(Game game, MilitarySetting setting, int value, long? tick = null) =>
+    /// <summary>The command that sets the military setting to the value, for the tick the game is at.</summary>
+    public static Command To(Game game, MilitarySetting setting, int value) =>
         new()
         {
-            Tick = tick ?? game.TickCount,
+            Tick = game.TickCount,
             Player = 0,
             Kind = CommandKind.SetSetting,
             X = 0,
@@ -56,11 +56,11 @@ public static class SettingControls
             Mode = mode,
         };
 
-    /// <summary>The command that sets the setting to the slider step, for the tick the game is at or the later <paramref name="tick"/>.</summary>
-    public static Command To(Game game, DistributionSetting setting, int step, long? tick = null) =>
+    /// <summary>The command that sets the setting to the slider step, for the tick the game is at.</summary>
+    public static Command To(Game game, DistributionSetting setting, int step) =>
         new()
         {
-            Tick = tick ?? game.TickCount,
+            Tick = game.TickCount,
             Player = 0,
             Kind = CommandKind.SetSetting,
             X = 0,

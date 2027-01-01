@@ -280,8 +280,8 @@ occupation below the kept minimum of its line, or a kept minimum above its occup
 these names too, and `expect setting:<name> = <value>` reads the value (the attackers as 0 or 1).
 
 The command applies at the next tick, and the row shows the new word after it.
-Two presses of one setting in one tick both count, and the second applies one tick later than the first. A military press that the other
-value of its line holds back (an occupation press and a kept press of one line) counts the value the first press queued and applies one tick after it.
+Presses before the next tick all count and apply at that tick, in the order you made them. A military press that the other value of its line
+holds back (an occupation press and a kept press of one line) counts the value the last press of that other value queued.
 Pressing Settings leaves the other buttons as they are. Settings changes nothing in the game itself. The map view has no Settings button.
 
 ### The storage panel
