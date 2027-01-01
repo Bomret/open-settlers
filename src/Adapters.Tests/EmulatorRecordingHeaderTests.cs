@@ -40,6 +40,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "flag-goods.txt",
         "takein-roads.txt",
         "food-sites.txt",
+        "free-game-opponents.txt",
         "geologist-walks.txt",
         "goal-choice.txt",
         "grain-split-farm.txt",

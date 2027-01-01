@@ -85,10 +85,8 @@ the stock the emulator leaves is the interpolated row less this; the levels from
 The mission start applies more changes by mission number (`+0x354`); the free game applies none.
 
 **Where the level comes from.** The level is the free-game setting byte at state `+0x37a`. `FreeGame_RandomizeOpponents`
-(`0x4692d4`) draws it whenever the free-game screen opens (`FreeGame_OpenScreen`, `0x4692aa`): it seeds the random generator
-from the free-game seed with the masks 0x5a5a, 0xa5a5, and 0xc3c3 and draws four rounds of four values for the opponents,
-then two pairs for the two human-capable players; the 19th draw, scaled to 0 to 40 (`draw * 0x29 / 65536`), is the level of
-player 0. **Emulated:** the harness (`opponents:S0,S1,S2`) gave the level for three seeds, which the engine's
+(`0x4692d4`) draws it whenever the free-game screen opens (`FreeGame_OpenScreen`, `0x4692aa`): the 19th of its draws, scaled to 0 to 40, is the
+level of player 0 ([Map start](map-start.md#the-opponents-from-the-seed) lists the draws). **Emulated:** the harness (`opponents:S0,S1,S2`) gave the level for three seeds, which the engine's
 `StartStock.LevelOf` reproduces.
 
 The player then sets the level on the screen. **Confirmed:** start-screen action 14 (`StartScreen_SetBar`, entry `0x4690aa`,

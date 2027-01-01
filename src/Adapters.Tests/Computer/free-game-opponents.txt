@@ -1,0 +1,21 @@
+# The player settings the original draws from a free-game seed (docs/rules/map-start.md, "The opponents from the seed"), captured from the program in the
+# emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb opponents, which runs FreeGame_RandomizeOpponents (0x4692d4). Reduction: each line without
+# its leading "EMU opponents ".
+# The 20 values are the bytes at +0x36a to +0x37d: the characters of the seats 0 to 3 (0 is an empty seat), their intelligences, their start stock levels,
+# and their settler rates, then the start stock levels of the persons of the players 0 and 1 and their settler rates.
+# three-opponents-typed-1234567812345678 opponents:3905,0577,7739
+seed=3905,0577,7739 settings=3,6,7,7,36,11,1,0,16,7,30,26,34,21,20,3,2,18,16,30
+# three-opponents opponents:1234,5678,9ABC
+seed=1234,5678,9ABC settings=1,9,2,4,12,32,38,15,4,13,40,33,22,1,2,14,5,27,4,28
+# three-opponents-high-words opponents:FFFF,0001,8001
+seed=FFFF,0001,8001 settings=5,5,8,1,1,25,18,14,25,32,25,18,37,29,1,39,37,4,7,23
+# two-opponents-typed-4455544685788642 opponents:486E,F3DD,597F
+seed=486E,F3DD,597F settings=1,6,9,0,39,26,17,9,13,10,24,37,8,38,25,28,28,35,23,9
+# two-opponents-typed-1234567812345634 opponents:3905,0577,5339
+seed=3905,0577,5339 settings=7,6,10,0,37,26,25,31,30,35,37,16,4,19,18,7,3,10,28,1
+# two-opponents-typed-1111111111111112 opponents:0000,0000,0100
+seed=0000,0000,0100 settings=1,7,8,0,6,30,22,2,30,11,11,20,26,8,19,30,6,29,28,0
+# one-opponent-typed-8765432187654321 opponents:C6FA,FA88,88C6
+seed=C6FA,FA88,88C6 settings=9,2,0,0,30,34,10,40,11,31,33,40,27,20,20,37,20,32,28,20
+# one-opponent-typed-1111111111111111 opponents:0000,0000,0000
+seed=0000,0000,0000 settings=10,7,0,0,40,7,18,3,18,14,20,24,12,31,28,13,37,18,16,4

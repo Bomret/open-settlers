@@ -231,6 +231,11 @@
     <None Include="Computer/computer-roads.txt" Link="computer-roads.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Computer/seeded-castles.txt" Link="seeded-castles.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
+      Include="Computer/free-game-opponents.txt"
+      Link="free-game-opponents.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
       Include="Computer/computer-flag-roads.txt"
       Link="computer-flag-roads.txt"
       CopyToOutputDirectory="PreserveNewest"
