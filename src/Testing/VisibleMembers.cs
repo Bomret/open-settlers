@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace OpenSettlers.Testing;
 
@@ -61,7 +62,7 @@ sealed class VisibleMembers(IReadOnlySet<Assembly> libraries)
         && !typeof(Delegate).IsAssignableFrom(type)
         && (
             StateOf(type) is not null
-            || !typeof(IEnumerable).IsAssignableFrom(type)
+            || !MutableFields.IsOpenCollection(type)
                 && Of(type)
                     .Any(member =>
                         member is PropertyInfo property
@@ -70,47 +71,69 @@ sealed class VisibleMembers(IReadOnlySet<Assembly> libraries)
                     )
         );
 
-    /// <summary>A value as text: the same text for two objects that hold the same values.</summary>
-    public string Describe(object? value, int depth = 0) =>
-        value switch
+    /// <summary>Whether the value is a list of a struct type that nobody gave its entries, which refuses every read.</summary>
+    public static bool IsUnsetList(object value) =>
+        value is IEnumerable
+        && value.GetType().IsValueType
+        && value.Equals(RuntimeHelpers.GetUninitializedObject(value.GetType()));
+
+    /// <summary>
+    /// A value as text: the same text for two objects that hold the same values. <paramref name="holders"/> are the objects it stands in, from the
+    /// outermost one.
+    /// </summary>
+    public string Describe(object? value, params object[] holders)
+    {
+        switch (value)
         {
-            null => "null",
-            string or Enum or bool => $"{value}",
-            IConvertible number => number.ToString(CultureInfo.InvariantCulture),
-            Delegate or Type => "code",
-            _ when depth == Deepest => "...",
-            _ when !IsOwn(value.GetType()) && StateOf(value.GetType()) is { } state => Describe(
-                state.Invoke(value, null),
-                depth + 1
-            ),
+            case null:
+                return "null";
+            case string or Enum or bool:
+                return $"{value}";
+            case IConvertible number:
+                return number.ToString(CultureInfo.InvariantCulture);
+            case Delegate or Type:
+                return "code";
+            case var _ when IsUnsetList(value):
+                return "unset";
+            case var _ when holders.Length == Deepest || holders.Contains(value, ReferenceEqualityComparer.Instance):
+                return "...";
+        }
+
+        object[] inside = [.. holders, value];
+        var type = value.GetType();
+
+        return value switch
+        {
+            _ when !IsOwn(type) && StateOf(type) is { } state => Describe(state.Invoke(value, null), inside),
             IDictionary entries => "{"
                 + string.Join(
                     ", ",
                     entries
                         .Keys.Cast<object>()
-                        .Select(key => $"{Describe(key, depth + 1)}: {Describe(entries[key], depth + 1)}")
+                        .Select(key => $"{Describe(key, inside)}: {Describe(entries[key], inside)}")
                         .Order(StringComparer.Ordinal)
                 )
                 + "}",
             IEnumerable list => "["
-                + string.Join(", ", list.Cast<object?>().Take(4096).Select(entry => Describe(entry, depth + 1)))
+                + string.Join(", ", list.Cast<object?>().Take(4096).Select(entry => Describe(entry, inside)))
                 + "]",
-            _ => value.GetType().Name
+            _ => type.Name
                 + "("
                 + string.Join(
                     ", ",
-                    Of(value.GetType())
+                    Of(type)
                         .Select(member =>
                             Describe(
                                 member is FieldInfo field
                                     ? field.GetValue(value)
                                     : ((PropertyInfo)member).GetValue(value),
-                                depth + 1
+                                inside
                             )
                         )
                 )
                 + ")",
         };
+    }
 
     static MethodInfo? StateOf(Type type) =>
         type.GetMethod("State", Public, []) is { } state && state.ReturnType != typeof(void) ? state : null;

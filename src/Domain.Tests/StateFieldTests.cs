@@ -5,8 +5,9 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace OpenSettlers.Tests;
 
-// The state of the domain's tables, map, and settings holds every value of theirs that can change (ADR 0030): a mutable field that a state leaves out
-// fails here by its name, and so does one added to a type no sample holds yet.
+// The state of the domain's tables, map, and settings holds their mutable fields (ADR 0030): one that a state leaves out fails here by its name, and so
+// do a static one and one added to a type no sample holds yet. docs/agents/CODING_PATTERNS.md, "Fields of the game state", lists the shapes of fields
+// that the check does not see.
 [TestClass]
 public sealed class StateFieldTests
 {
@@ -141,8 +142,9 @@ public sealed class StateFieldTests
         return check.Problems([.. fields]).Select(problem => problem.Split(" (")[0]);
     }
 
-    // A type with fields its state forgot, as a later change to the engine can leave them: a number, one that the sample raised from its start, items of a
-    // type that its state holds in another place, notes that never change, and objects of another library.
+    // A type with fields its state forgot, as a later change to the engine can leave them: a static number, a number, one that the sample raised from its
+    // start, an array and a list that are null in the sample, items of a type that its state holds in another place, notes that never change, and objects
+    // of another library.
     sealed class Planted
     {
         static int _everywhere = 3;

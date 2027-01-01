@@ -8,9 +8,11 @@ using System.Runtime.CompilerServices;
 namespace OpenSettlers.Testing;
 
 /// <summary>
-/// The check that a state holds every mutable field: it gives each field another value in a sample of live objects, takes the sample's state,
-/// builds the objects from it again, and looks the field up at the same place. A field the state leaves out comes back with its old value. Each field is
-/// looked up at every place that holds an object of its type, and a field that holds objects counts as changed where something inside one of them is.
+/// The check that a state holds the mutable fields: it gives each field another value in a sample of live objects, takes the sample's state, builds
+/// the objects from it again, and looks the field up at the same place. A field the state leaves out comes back with its old value. Each field is looked
+/// up at every place that holds an object of its type, and a field that holds objects counts as changed where something inside one of them is. The check
+/// makes one change to a field at each place, in the first object there that has something to change. <c>docs/agents/CODING_PATTERNS.md</c>, "Fields of
+/// the game state", lists the shapes of fields that the check does not see.
 /// </summary>
 public sealed class FieldRoundTrip
 {
@@ -26,10 +28,10 @@ public sealed class FieldRoundTrip
     /// <summary>Builds the objects again from the state of the ones given, in the same order.</summary>
     public required Func<object[], object[]> Restored { get; init; }
 
-    /// <summary>The fields that hold no state of a game, by the name <see cref="MutableFields.NameOf"/> gives, each with the reason.</summary>
+    /// <summary>The fields that hold no state of a game, or that nothing writes, by the name <see cref="MutableFields.NameOf"/> gives, each with the reason.</summary>
     public required IReadOnlyDictionary<string, string> Exempt { get; init; }
 
-    /// <summary>Two different values of each type that the check cannot make a value of, such as an abstract record.</summary>
+    /// <summary>Two different values of each type that the check cannot make a value of, such as an abstract record, an interface, or a set.</summary>
     public IReadOnlyDictionary<Type, (object, object)> Values { get; init; } = new Dictionary<Type, (object, object)>();
 
     /// <summary>
@@ -39,20 +41,24 @@ public sealed class FieldRoundTrip
     public IReadOnlyDictionary<Type, Action<object>> Changes { get; init; } = new Dictionary<Type, Action<object>>();
 
     /// <summary>
-    /// What is wrong with the fields: each one the state does not hold, each one the sample has no object for, and each exempt name that names none of
-    /// them. A read-only field that holds an object of another library is checked too where the walk meets one. Empty where the state holds every field.
+    /// What is wrong with the fields: each one the state does not hold, each static one, each one that the check cannot try, and each exempt name that
+    /// names none of them or several. Two kinds of read-only field are checked beside them: one that holds an object of another library with state of its
+    /// own, and one that holds nothing or an object of another type in the restored sample. Empty where the check found nothing.
     /// </summary>
     public IReadOnlyList<string> Problems(IReadOnlyList<FieldInfo> fields)
     {
-        var names = fields.Select(MutableFields.NameOf).ToHashSet();
         var check = new Check(this, fields);
+        var tried = fields.Concat(check.ReadOnlyFields).ToLookup(MutableFields.NameOf);
 
         return
         [
-            .. Exempt.Keys.Where(name => !names.Contains(name)).Select(name => $"{name}: exempt, and no mutable field"),
-            .. fields
-                .Concat(check.FieldsOfForeignState)
-                .Where(field => !Exempt.ContainsKey(MutableFields.NameOf(field)))
+            .. Exempt.Keys.Where(name => !tried.Contains(name)).Select(name => $"{name}: exempt, and no mutable field"),
+            .. Exempt
+                .Keys.Where(name => tried[name].Count() > 1)
+                .Select(name => $"{name}: exempt, and the name of {tried[name].Count()} fields"),
+            .. tried
+                .Where(named => !Exempt.ContainsKey(named.Key))
+                .SelectMany(named => named)
                 .Select(check.Problem)
                 .OfType<string>(),
         ];
@@ -63,12 +69,16 @@ public sealed class FieldRoundTrip
     {
         public FieldInfo? Field => by as FieldInfo;
 
-        public object? Of(object holder) =>
-            by switch
+        // Null where the holder has no such place: a sample and its restored one can differ.
+        public object? Of(object? holder) =>
+            (by, holder) switch
             {
-                FieldInfo field => field.GetValue(holder),
-                PropertyInfo property => property.GetValue(holder),
-                _ => holder is IDictionary entries ? entries[by] : ((IList)holder)[(int)by],
+                (FieldInfo or PropertyInfo, _) when !((MemberInfo)by).DeclaringType!.IsInstanceOfType(holder) => null,
+                (FieldInfo field, _) => field.GetValue(holder),
+                (PropertyInfo property, _) => property.GetValue(holder),
+                (_, IDictionary entries) => entries.Contains(by) ? entries[by] : null,
+                (int at, IList list) => at < list.Count ? list[at] : null,
+                _ => null,
             };
 
         public void Put(object holder, object? value)
@@ -100,7 +110,8 @@ public sealed class FieldRoundTrip
     {
         public FieldInfo? Holder => holder;
 
-        public List<Step[]> Ways { get; } = [];
+        // Each way with the type that declares the fields: a generic one differs from object to object.
+        public List<(Type Type, Step[] Steps)> Ways { get; } = [];
     }
 
     // One check of a library's fields.
@@ -111,7 +122,10 @@ public sealed class FieldRoundTrip
         readonly ILookup<Type, FieldInfo> _mutable;
         readonly object[] _unchanged;
         readonly Dictionary<Type, Dictionary<string, Place>> _places = [];
-        readonly HashSet<FieldInfo> _foreign = [];
+        readonly Dictionary<(Module, int), FieldInfo> _readOnly = [];
+
+        // The objects the check looked into for its present change, so that two that hold each other end the search.
+        readonly HashSet<object> _tried = [with(ReferenceEqualityComparer.Instance)];
 
         public Check(FieldRoundTrip trip, IReadOnlyList<FieldInfo> fields)
         {
@@ -123,14 +137,32 @@ public sealed class FieldRoundTrip
                 .ToLookup(field => field.DeclaringType!);
             // The places of the restored objects: an object made at its first use stands in the sample alone.
             _unchanged = trip.Restored(sample);
-            FindPlaces();
-            _foreign.ExceptWith(fields);
+            FindPlaces(sample);
+            foreach (var field in fields)
+            {
+                _readOnly.Remove((field.Module, field.MetadataToken));
+            }
         }
 
-        // The read-only fields that hold an object of another library with state of its own, one for each object.
-        public IEnumerable<FieldInfo> FieldsOfForeignState => _foreign;
+        // The read-only fields that the check tries beside the listed ones.
+        public IEnumerable<FieldInfo> ReadOnlyFields => _readOnly.Values;
 
+        // A state can refuse the changed value, or the check a type it has no case for: the field is named, and the others are checked.
         public string? Problem(FieldInfo field)
+        {
+            try
+            {
+                return Found(field);
+            }
+            catch (Exception refused)
+            {
+                var cause = refused is TargetInvocationException { InnerException: { } inner } ? inner : refused;
+
+                return $"{MutableFields.NameOf(field)}: the check cannot try it ({cause.GetType().Name}: {cause.Message})";
+            }
+        }
+
+        string? Found(FieldInfo field)
         {
             var name = MutableFields.NameOf(field);
             if (field.IsStatic)
@@ -138,7 +170,7 @@ public sealed class FieldRoundTrip
                 return $"{name}: static, so no state of a game can hold it";
             }
 
-            if (!_places.TryGetValue(field.DeclaringType!, out var places))
+            if (!_places.TryGetValue(Definition(field.DeclaringType!), out var places))
             {
                 return $"{name}: the sample holds no {field.DeclaringType!.Name}, so nothing shows that the state holds the field";
             }
@@ -168,9 +200,9 @@ public sealed class FieldRoundTrip
         string? Loss(FieldInfo field, Place place)
         {
             var sample = _trip.Sample();
-            foreach (var at in place.Ways)
+            foreach (var (type, steps) in place.Ways)
             {
-                Step[] way = [.. at, new Step(field)];
+                Step[] way = [.. steps, new Step(In(type, field))];
                 var before = Text(sample, way);
                 var unchanged = Text(_unchanged, way);
                 if (unchanged != before)
@@ -178,7 +210,8 @@ public sealed class FieldRoundTrip
                     return Difference(before, unchanged);
                 }
 
-                if (Changed(field.FieldType, Read(sample, way)) is not { } changed)
+                _tried.Clear();
+                if (Changed(In(type, field).FieldType, Read(sample, way)) is not { } changed)
                 {
                     continue;
                 }
@@ -217,7 +250,15 @@ public sealed class FieldRoundTrip
         string Text(object[] sample, Step[] way) => _visible.Describe(Read(sample, way));
 
         static object? Read(object from, IEnumerable<Step> way) =>
-            way.Aggregate<Step, object?>(from, (holder, step) => step.Of(holder!));
+            way.Aggregate<Step, object?>(from, (holder, step) => step.Of(holder));
+
+        static Type Definition(Type type) => type.IsGenericType ? type.GetGenericTypeDefinition() : type;
+
+        // The field in the type of an object, where a generic type declares it.
+        FieldInfo In(Type type, FieldInfo field) =>
+            type.IsGenericType
+                ? _visible.Of(type).OfType<FieldInfo>().First(own => own.HasSameMetadataDefinitionAs(field))
+                : field;
 
         // A struct on the way is a copy, so each holder takes its changed value back.
         static void Write(object holder, Step[] way, int at, object? value)
@@ -239,7 +280,7 @@ public sealed class FieldRoundTrip
 
         // Every object of the restored sample once, by the shortest way to it. An object of another library is the end of its way: what it holds is
         // that library's own test.
-        void FindPlaces()
+        void FindPlaces(object[] sample)
         {
             var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
             var open = new Queue<(object Value, Step[] Way)>();
@@ -249,11 +290,11 @@ public sealed class FieldRoundTrip
                 var type = found.Value.GetType();
                 if (_visible.IsForeignState(type))
                 {
-                    var holder = found.Way.Select(step => step.Field).OfType<FieldInfo>().Last();
+                    var holder = FieldsOn(found.Way).Last();
                     // An exempt holder leaves the object to another one.
-                    if (!_trip.Exempt.ContainsKey(MutableFields.NameOf(holder)) && seen.Add(found.Value))
+                    if (_trip.Exempt.ContainsKey(MutableFields.NameOf(holder)) || seen.Add(found.Value))
                     {
-                        _foreign.Add(holder);
+                        _readOnly.TryAdd((holder.Module, holder.MetadataToken), holder);
                     }
 
                     continue;
@@ -266,11 +307,17 @@ public sealed class FieldRoundTrip
 
                 if (_visible.IsOwn(type))
                 {
-                    AddPlace(type, found.Way);
+                    AddPlaces(type, found.Way);
                 }
 
+                var original = Read(sample, found.Way);
                 foreach (var (step, value) in Inside(found.Value))
                 {
+                    if (step.Field is { } field && IsOfAnotherKind(step.Of(original), value))
+                    {
+                        _readOnly.TryAdd((field.Module, field.MetadataToken), field);
+                    }
+
                     if (value is not null)
                     {
                         open.Enqueue((value, [.. found.Way, step]));
@@ -279,12 +326,29 @@ public sealed class FieldRoundTrip
             }
         }
 
+        // The restored value is null or of another type. A collection can come back as one of another type with the same entries.
+        static bool IsOfAnotherKind(object? original, object? restored) =>
+            original is not null && restored is string or not IEnumerable && restored?.GetType() != original.GetType();
+
+        // The fields on a way that a library under test declares, which leaves out those of a tuple.
+        IEnumerable<FieldInfo> FieldsOn(Step[] way) =>
+            way.Select(step => step.Field).OfType<FieldInfo>().Where(field => _visible.IsOwn(field.DeclaringType!));
+
+        // The object is a place of the fields of its base types too.
+        void AddPlaces(Type type, Step[] way)
+        {
+            for (var at = type; _visible.IsOwn(at); at = at.BaseType!)
+            {
+                AddPlace(at, way);
+            }
+        }
+
         void AddPlace(Type type, Step[] way)
         {
-            var fields = way.Select(step => step.Field).OfType<FieldInfo>().ToList();
-            if (!_places.TryGetValue(type, out var places))
+            var fields = FieldsOn(way).ToList();
+            if (!_places.TryGetValue(Definition(type), out var places))
             {
-                _places[type] = places = [];
+                _places[Definition(type)] = places = [];
             }
 
             var key = string.Join(" ", fields.Select(field => $"{field.Module.Name}:{field.MetadataToken}"));
@@ -293,7 +357,7 @@ public sealed class FieldRoundTrip
                 places[key] = place = new Place(fields.LastOrDefault());
             }
 
-            place.Ways.Add(way);
+            place.Ways.Add((type, way));
         }
 
         IEnumerable<(Step, object?)> Inside(object value)
@@ -309,16 +373,20 @@ public sealed class FieldRoundTrip
                     .Keys.Cast<object>()
                     .ToList()
                     .Select(key => (new Step(key), entries[key])),
-                IList list when HoldsObjects(list) => Enumerable
-                    .Range(0, Math.Min(list.Count, Entries))
+                _ when VisibleMembers.IsUnsetList(value) => [],
+                // A grid takes more than one index.
+                IList list and not Array { Rank: > 1 } => Enumerable
+                    .Range(0, list.Count)
+                    .Where(index => list[index] is not null)
+                    .Take(Entries)
                     .Select(index => (new Step(index), list[index])),
-                _ => [],
+                // A tuple and its like.
+                _ => _visible
+                    .Of(value.GetType())
+                    .OfType<FieldInfo>()
+                    .Select(field => (new Step(field), new Step(field).Of(value))),
             };
         }
-
-        static bool HoldsObjects(IList list) =>
-            list.Cast<object?>().FirstOrDefault(entry => entry is not null) is { } first
-            && !(first is string || first.GetType().IsPrimitive);
 
         // Another value of the field's type than the one it holds, or the same object with something inside it changed; null where the value holds
         // nothing that the check can change.
@@ -339,11 +407,12 @@ public sealed class FieldRoundTrip
                 bool flag => !flag,
                 Enum word => Enum.GetValues(type).Cast<object>().First(other => !other.Equals(word)),
                 IConvertible number when type.IsPrimitive => Convert.ChangeType(
-                    number.ToInt64(null) == 0 ? 1 : 0,
+                    number.Equals(RuntimeHelpers.GetUninitializedObject(type)) ? 1 : 0,
                     type,
                     System.Globalization.CultureInfo.InvariantCulture
                 ),
                 string text => text + "x",
+                not null when !_tried.Add(value) => null,
                 IDictionary { IsReadOnly: true } or IList { IsReadOnly: true } => null,
                 IDictionary entries => ChangedEntry(entries, entries.Keys.Cast<object>().ToList()),
                 IList list => ChangedEntry(list, Enumerable.Range(0, list.Count).Cast<object>()),
@@ -391,12 +460,13 @@ public sealed class FieldRoundTrip
         }
 
         // The mutable fields of an own type, those of a plain value first: they are the smallest change.
-        IEnumerable<FieldInfo> MutableOf(Type type)
+        IEnumerable<FieldInfo> MutableOf(Type of)
         {
             var fields = Enumerable.Empty<FieldInfo>();
-            for (var at = type; at is not null; at = at.BaseType)
+            for (var at = of; at is not null; at = at.BaseType)
             {
-                fields = fields.Concat(_mutable[at]);
+                var type = at;
+                fields = fields.Concat(_mutable[Definition(at)].Select(field => In(type, field)));
             }
 
             return fields.OrderBy(field => field.FieldType.IsValueType ? 0 : 1);

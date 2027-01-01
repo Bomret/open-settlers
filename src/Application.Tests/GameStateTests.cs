@@ -19,6 +19,7 @@ public sealed class GameStateTests
                 "history alone: the causes of its next events, which no rule reads (INV-0007), and a restored game starts a new history",
                 [
                     "CarrierBehavior._roadCauses",
+                    "Cause.Thing",
                     "Causes.InLayout",
                     "Causes.Sender",
                     "Causes._placements",
@@ -27,6 +28,7 @@ public sealed class GameStateTests
                     "GameHistory._carried",
                     "Removal._raze",
                     "Removal._razedBuildings",
+                    "ThingEvent.Other",
                     "WalkHomeBehavior._walking",
                 ]
             ),
@@ -52,6 +54,7 @@ public sealed class GameStateTests
                     "WeaponsmithRules._settings",
                 ]
             ),
+            ("a table of constants, which no game writes", ["MinerRules.FoodSettings"]),
             (
                 "the setup, which the start parameters hold and the constructor reads again",
                 [

@@ -48,7 +48,13 @@ public sealed class GameFactoryRestoreTests
             "MapLayers.Generator",
             "MapLayers.Resource1Total",
             "MapLayers._layers",
-        }.ToDictionary(field => field, _ => "it builds a map or reads a layout, which is done before a game starts"),
+        }
+            .Select(field =>
+                (Field: field, Reason: "it builds a map or reads a layout, which is done before a game starts")
+            )
+            .Append((Field: "LayoutEntryReader.JobsByName", Reason: "a table of constants, which nothing writes"))
+            .Append((Field: "NameTable.Names", Reason: "a table of constants, which nothing writes"))
+            .ToDictionary(entry => entry.Field, entry => entry.Reason),
     };
 
     static RuleTables Tables => MadeProgram.MadeTables();
