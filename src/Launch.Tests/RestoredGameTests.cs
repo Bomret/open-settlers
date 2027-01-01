@@ -5,12 +5,13 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Application.Military;
 using OpenSettlers.Domain.Military;
+using OpenSettlers.Launch;
 
 namespace OpenSettlers.Tests;
 
-// A game restored from the state of another goes on exactly as that one does (ADR 0030, INV-0002), on both content sets: given the same commands, the
-// two have the same digest and the same state at every later checkpoint. The state holds what the digest leaves out, such as the statistics and the
-// commands that wait. Each state is taken with something under way and with three commands waiting.
+// A game restored from the state of another goes on exactly as that one does (ADR 0030, INV-0002), and so does a game loaded from a save of that state, on
+// both content sets: given the same commands, they have the same digest and the same state at every later checkpoint. The state holds what the digest
+// leaves out, such as the statistics and the commands that wait. Each state is taken with something under way and with three commands waiting.
 [TestClass]
 public sealed class RestoredGameTests
 {
@@ -87,6 +88,21 @@ public sealed class RestoredGameTests
                 },
             ]
         ),
+        // Four players on the map size 8, each with its castle and its first buildings.
+        ["largest map"] = new(
+            tables =>
+                SeededOpponentsTests.Started(tables, "3:40:40:40,7:20:30:20,10:5:0:40", "1234567812345634", size: 8),
+            game =>
+                game.TickCount >= 1000
+                && Enumerable
+                    .Range(0, 4)
+                    .All(player => game.Buildings.Count(building => building.Player == player) > 1),
+            Order(CommandKind.PlaceCastle, 10, 500, 255),
+            Order(CommandKind.PlaceBuilding, 11, 503, 255) with
+            {
+                Building = BuildingType.Woodcutter,
+            }
+        ),
     };
 
     [TestMethod]
@@ -96,8 +112,9 @@ public sealed class RestoredGameTests
     [DataRow("emergency program")]
     [DataRow("fallen castle")]
     [DataRow("declared winner")]
-    public void ARestoredGameGoesOnAsTheOriginalOnTheBasicSet(string scenario) =>
-        GoesOnAsTheOriginal(ComputerOpponentLayoutTests.Basic(), Scenarios[scenario]);
+    [DataRow("largest map")]
+    public void ARestoredAndALoadedGameGoOnAsTheOriginalOnTheBasicSet(string scenario) =>
+        GoesOnAsTheOriginal(ComputerOpponentLayoutTests.Basic, Scenarios[scenario]);
 
     [TestMethod]
     [TestCategory(Needs.Install)]
@@ -107,8 +124,9 @@ public sealed class RestoredGameTests
     [DataRow("emergency program")]
     [DataRow("fallen castle")]
     [DataRow("declared winner")]
-    public void ARestoredGameGoesOnAsTheOriginalOnTheInstall(string scenario) =>
-        GoesOnAsTheOriginal(ComputerOpponentLayoutTests.HistoryEdition(), Scenarios[scenario]);
+    [DataRow("largest map")]
+    public void ARestoredAndALoadedGameGoOnAsTheOriginalOnTheInstall(string scenario) =>
+        GoesOnAsTheOriginal(ComputerOpponentLayoutTests.HistoryEdition, Scenarios[scenario]);
 
     [TestMethod]
     public void AGameWhoseStateIsTakenAtEveryHundredthTickEndsAtThePinnedDigest()
@@ -127,8 +145,9 @@ public sealed class RestoredGameTests
         game.Digest().Should().Be(ComputerOpponentLayoutTests.BasicDigest);
     }
 
-    static void GoesOnAsTheOriginal(RuleTables tables, Scenario scenario)
+    static void GoesOnAsTheOriginal(Func<RuleTables> read, Scenario scenario)
     {
+        var tables = read();
         var game = scenario.Start(tables);
         foreach (var command in scenario.Commands)
         {
@@ -155,14 +174,39 @@ public sealed class RestoredGameTests
 
         // The original goes on first, so a state that shared something with it would have changed by the restore.
         var original = Played(game);
-        var restored = GameFactory.Restore(tables, state);
-
-        restored.Digest().Should().Be(digest);
-        GameStates.Difference(state, restored.State()).Should().BeNull();
-        foreach (var ((tick, expected, later), (_, found, now)) in original.Zip(Played(restored)))
+        foreach (
+            var (kind, restored) in new[]
+            {
+                ("restored", GameFactory.Restore(tables, state)),
+                ("loaded", Loaded(state, tables, read)),
+            }
+        )
         {
-            GameStates.Difference(later, now).Should().BeNull(because: $"both games are at the tick {tick}");
-            found.Should().Be(expected, because: $"both games are at the tick {tick}");
+            restored.Digest().Should().Be(digest, because: $"the game is {kind}");
+            GameStates.Difference(state, restored.State()).Should().BeNull(because: $"the game is {kind}");
+            foreach (var ((tick, expected, later), (_, found, now)) in original.Zip(Played(restored)))
+            {
+                GameStates.Difference(later, now).Should().BeNull(because: $"the {kind} game is at the tick {tick}");
+                found.Should().Be(expected, because: $"the {kind} game is at the tick {tick}");
+            }
+        }
+    }
+
+    // The game of a save with the state, loaded as another launch loads it: with the rules read again.
+    static Game Loaded(GameState state, RuleTables tables, Func<RuleTables> read)
+    {
+        var folder = Directory.CreateTempSubdirectory("restored-game").FullName;
+        try
+        {
+            var slots = new SaveSlots(folder);
+            slots.Write(10, Save.Of("1234567812345678", state), tables).Should().BeNull();
+            SaveLoad.Run(slots, 10, read(), out _, out var game, out var message).Should().Be(0, because: message);
+
+            return game!;
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
         }
     }
 

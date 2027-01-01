@@ -173,6 +173,15 @@ public sealed class RuleTables
                 $"The tables hold no {typeof(T).Name} for the job {job.GetType().Name}."
             );
 
+    /// <summary>Every job's data that <see cref="Get{T}"/> gives, in the order of the jobs' names and of the data's types.</summary>
+    public ImmutableArray<(Job Job, object Data)> JobData =>
+        [
+            .. _jobData
+                .OrderBy(entry => entry.Key.Item1.ToString(), StringComparer.Ordinal)
+                .ThenBy(entry => entry.Key.Item2.Name, StringComparer.Ordinal)
+                .Select(entry => (entry.Key.Item1, entry.Value)),
+        ];
+
     /// <summary>The class of each object code.</summary>
     public ImmutableArray<ObjectClass> Classes => _classes;
 

@@ -8,8 +8,8 @@ using System.Text.Json;
 namespace OpenSettlers.Saves;
 
 /// <summary>
-/// The content of a save's file: its name and world number, and the compressed state (<see cref="StateFormat"/>). The name stands in front, so the list
-/// of the slots reads no state.
+/// The content of a save's file: its name, its world number, the identity of its rules, and the compressed state (<see cref="StateFormat"/>). The name
+/// stands in front, so the list of the slots reads no state.
 /// </summary>
 sealed class SaveFile
 {
@@ -18,6 +18,9 @@ sealed class SaveFile
 
     /// <summary>The world number of the game's map.</summary>
     public required string WorldNumber { get; init; }
+
+    /// <summary>The identity of the rules the game ran on (<see cref="RulesIdentity"/>).</summary>
+    public required string Rules { get; init; }
 
     /// <summary>The compressed state.</summary>
     public required byte[] State { get; init; }
@@ -29,6 +32,7 @@ sealed class SaveFile
         using var writer = new BinaryWriter(content, Encoding.UTF8);
         writer.Write(save.Name);
         writer.Write(save.WorldNumber);
+        writer.Write(RulesIdentity.Of(tables));
         writer.Flush();
         using (var packed = new GZipStream(content, CompressionLevel.Fastest, leaveOpen: true))
         {
@@ -58,6 +62,7 @@ sealed class SaveFile
             {
                 Name = reader.ReadString(),
                 WorldNumber = reader.ReadString(),
+                Rules = reader.ReadString(),
                 State = reader.ReadBytes(content.Length),
             };
 
@@ -75,6 +80,14 @@ sealed class SaveFile
     public bool TryRead(RuleTables tables, [NotNullWhen(true)] out Save? save, [NotNullWhen(false)] out string? problem)
     {
         save = null;
+        // Other rules can know other goods, buildings, and jobs, so they are checked before the state is read.
+        if (Rules != RulesIdentity.Of(tables))
+        {
+            problem = "was made with a content set that has other rules";
+
+            return false;
+        }
+
         problem = null;
         try
         {
