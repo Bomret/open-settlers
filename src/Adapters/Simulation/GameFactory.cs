@@ -12,9 +12,9 @@ public static class GameFactory
 {
     /// <summary>
     /// A game on <paramref name="map"/> with the rule tables of <paramref name="tables"/> (read from the install's program), at
-    /// tick 0 with no command queued and no castle. The castle will hold the stock of <paramref name="stockLevel"/>
-    /// (<see cref="StartStock.At"/>), and a computer player whose setup names no level takes the same level
-    /// (<see cref="OpponentFields.StartStock"/>). The game changes the map it is given: placing the castle writes the castle, its flag,
+    /// tick 0 with no command queued and no castle. Each player's castle will hold the stock (<see cref="StartStock.At"/>) of
+    /// the level its setup names (<see cref="PlayerSetup.StockLevel"/>), else of <paramref name="stockLevel"/>, and a computer player
+    /// reads the same level (<see cref="OpponentFields.StartStock"/>). The game changes the map it is given: placing the castle writes the castle, its flag,
     /// the heights, and the territory into the map. With <paramref name="everyPassTurns"/> each pass gives the settlers in
     /// motion one more turn (<see cref="MainPass.EveryPassTurns"/>). <paramref name="digest"/> is the game's digest port,
     /// <see cref="GameDigest"/> by default. With <paramref name="handsOutGoods"/> the pass of the last phase of each cycle runs the
@@ -360,7 +360,10 @@ public static class GameFactory
         [
             .. Enumerable.Range(0, Territory.Players).Select(player => new RoadPlanner(tables, map, players, player)),
         ];
-        var startStock = StartStock.At(tables, stockLevel);
+        IReadOnlyDictionary<Good, int>[] startStocks =
+        [
+            .. OfEachPlayer(setup, entry => entry.StockLevel, stockLevel).Select(level => StartStock.At(tables, level)),
+        ];
         game = new Game(
             new GameParts
             {
@@ -398,7 +401,7 @@ public static class GameFactory
                         tables,
                         map,
                         storages,
-                        startStock,
+                        startStocks,
                         flags,
                         buildings,
                         roster,
@@ -498,6 +501,16 @@ public static class GameFactory
         int y,
         IReadOnlyList<int> directions
     ) => new RoadPlanner(tables, map, players, player).Check(x, y, directions, flagAtEnd: true) == RoadStatus.Complete;
+
+    // A start parameter of each player by its number: the value its setup names, else the game's.
+    static int[] OfEachPlayer(GameStart? setup, Func<PlayerSetup, byte?> named, int ofTheGame) =>
+        [
+            .. Enumerable
+                .Range(0, Territory.Players)
+                .Select(player =>
+                    setup?.Players.Where(entry => entry.Player == player).Select(named).FirstOrDefault() ?? ofTheGame
+                ),
+        ];
 
     // The build task (0x469a7a): its placement sends the player's commands through the game's sink, which exists once
     // the game does. Its road search sends a flag where the road ends at a new one. Then it sends the take-in of roads

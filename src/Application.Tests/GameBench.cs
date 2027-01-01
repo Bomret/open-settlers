@@ -339,7 +339,7 @@ static class GameBench
                         tables,
                         map,
                         storages,
-                        startStock,
+                        [.. Enumerable.Repeat(startStock, Territory.Players)],
                         flags,
                         buildings,
                         roster,

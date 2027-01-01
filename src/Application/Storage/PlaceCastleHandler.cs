@@ -9,7 +9,10 @@ namespace OpenSettlers.Application.Storage;
 /// <param name="tables">The rule tables.</param>
 /// <param name="map">The map the castle is written into: the castle, its flag, the heights, and the territory.</param>
 /// <param name="storages">The storage table: the castle takes its first free item.</param>
-/// <param name="startStock">The stock the castle holds when it is placed, unless the command names its own (<see cref="Command.Stock"/>).</param>
+/// <param name="startStocks">
+/// The stock each player's castle holds when it is placed, by the player's number, unless the command names its own
+/// (<see cref="Command.Stock"/>).
+/// </param>
 /// <param name="flags">The flag table.</param>
 /// <param name="buildings">The building table: the castle takes its next free slot.</param>
 /// <param name="roster">The castle's settlers.</param>
@@ -25,7 +28,7 @@ public sealed class PlaceCastleHandler(
     RuleTables tables,
     Map map,
     StorageTable storages,
-    System.Collections.Generic.IReadOnlyDictionary<Good, int> startStock,
+    System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<Good, int>> startStocks,
     FlagTable flags,
     BuildingTable buildings,
     CastleRoster roster,
@@ -61,7 +64,7 @@ public sealed class PlaceCastleHandler(
 
         // The castle is one item of the storage table (0x45dd1c); the player's castle bit and the castle's node are the player's.
         var castle = storages.Allocate(command.Player);
-        castle.Place(command.Stock ?? startStock);
+        castle.Place(command.Stock ?? startStocks[command.Player]);
         players.PlaceCastle(
             command.Player,
             new Castle
