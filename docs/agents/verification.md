@@ -241,7 +241,7 @@ situation and takes named screenshots and dumps, then run it under Movie Maker t
 wrapper, from the repository root:
 
 ```sh
-sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <seed>] [--size <n>] [--opponents <list|seed>] --fps <fps> [--fresh] [--repro] [--timeout <s>]
+sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <seed>] [--size <n>] [--opponents <list|seed>] [--load <slot>] [--saves <folder>] --fps <fps> [--fresh] [--repro] [--timeout <s>]
 ```
 
 Without `--game-view` the wrapper runs the map view. `--game-view` runs the game view on `--seed` and `--size`.
@@ -249,6 +249,12 @@ Without `--game-view` the wrapper runs the map view. `--game-view` runs the game
 The wrapper exits 2 on `--layout` with `--seed` or `--size`, on an empty value, and on a missing file.
 `--opponents <list|seed>` names the computer players of a seeded game, or takes them from the seed (`README.md`). The wrapper passes the
 value on unchecked. A bad value, or a value without `--game-view` or with a layout, ends the run with exit 4.
+`--load <slot>` runs the game view on the save in a slot of the folder `--saves <folder>` names, and implies `--game-view`. A save comes
+from an earlier run: `play/basic-save.play` saves into `play-out/basic-save/saves/`, and `play/basic-load.play` loads from there.
+The wrapper exits 2 on `--load` without `--saves`, on `--load` with `--seed`, `--size`, `--layout`, or `--opponents`, and on a folder inside
+the run's own `play-out/<stem>/`, which it clears. An empty slot and a refused save end the run with exit 7, and nothing is stored.
+A run without `--saves` keeps its slots in `play-out/<stem>/saves/`. They are part of the stored result. Saves written to a `--saves` folder
+are not, so pass `--fresh` where the run has to write them again.
 `--content <folder>` names the content folder of the run: `content/basic` for the basic set, `"$SIEDLER_DIR"` for the
 install. The wrapper reads no `SIEDLER_DIR` itself. It resolves the folder to its physical absolute path and passes that
 path to Godot, so `content/basic`, `./content/basic`, `content/basic/`, the absolute path, and a symlink to the folder
@@ -272,7 +278,7 @@ size, such as on a display that clamps or scales the window, exits 4 and stores 
   stored result.
 - The hash covers every tracked or untracked, not ignored file under `src/`, `scenes/`, and `content/` (content and
   path). It also covers `project.godot`, `OpenSettlers.csproj`, `global.json`, `Directory.Build.props`, the play script, the mode, the
-  layout's path and content, the seed, the size, the opponents, the content folder's resolved path, the frame rate, and the Godot
+  layout's path and content, the seed, the size, the opponents, the loaded slot, its folder and its save's content, the content folder's resolved path, the frame rate, and the Godot
   version.
   It leaves out `.godot/` and the files of a content folder outside `src/`, `scenes/`, and `content/`, such as the
   install. After a change to such a folder, run with `--fresh`.
@@ -484,6 +490,12 @@ script alone. Add a layout only where none of them holds the situation.
 - `layouts/computer-opponent.jsonc` with `play/basic-reload.play` (`--content content/basic`, no install) and `play/reload.play` (the install): the `reload`
   step takes the state of the running game during an attack and goes on in a game restored from it. Each script ends on the digest that the run without a
   `reload` ends on. The basic script also reloads a paused game with an open storage panel.
+- `layouts/computer-opponent.jsonc` with `play/basic-save.play` (`--content content/basic`, no install) and `play/save.play` (the install): the
+  game is saved during an attack, with the `save` step and with `F5`, and ends on the digest of a run without a save. `play/basic-load.play` and
+  `play/load.play` then go on with `--load` in a new process and end on the same digest. The basic scripts also save in a pause, fill all ten slots, and
+  refuse a new seed.
+- `play/save-size-8.play` and then `play/load-size-8.play` on the game view, with the install or `--content content/basic`: a game of three computer players on
+  the largest map is saved and goes on in a new process. Both write the same `end.things.txt` and the same digest. The run lines are in each script's header.
 - `play/basic-goods-empty-out.play` on the game view with `--content content/basic`, seed `1234567812345634`, size 1: a castle with no road empties its
   goods out. The flag fills up, the keeper waits at the door, and the stock stays once both outstanding slots are taken.
 - `layouts/castle-falls.jsonc` with `play/castle-falls.play` (the install): a castle falls and its owner plays on with a storehouse.

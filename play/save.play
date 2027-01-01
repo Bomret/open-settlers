@@ -1,0 +1,12 @@
+# A person saves a running game, on layouts/computer-opponent.jsonc with the History Edition's art and rules, while player 1's knights attack player 0's guard
+# hut at 12,14. The run ends at the tick and the digest play/computer-opponent.play ends at without a save. play/load.play goes on with the saves. Run it
+# with the install in SIEDLER_DIR:
+#   sh tools/play-run.sh save --layout layouts/computer-opponent.jsonc --content "$SIEDLER_DIR" --fps 10
+wait 0.3
+fast-forward until ticks >= 15300 max 16000
+save 1 the attack
+press F5
+wait 0.3
+shot saved
+fast-forward until ticks >= 16000 max 17000
+expect digest = 582acc0717dbf758

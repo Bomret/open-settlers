@@ -112,6 +112,5 @@ INV-0017, INV-0020, INV-0022.
 | `src/MapView/Panels/CastleReadout.cs` | the map view does not depend on play runs | the readout takes its food names from `PlayFields` | the free-play release, which moves the readout to the Ui |
 | `src/Viewer/AssetBrowserView.cs` | the launch builds every source | `RunMap` picks and builds the map view's sources, and `LaunchInstall` picks and builds those of the other modes | the free-play release |
 | `src/Viewer/MapViewControl.cs`, `src/MapView/Panels/` | the Ui is a module of its own, and the host draws it | one Godot control creates the game view's controls, runs the game, and draws the map; the panel texts lie in the map view | the free-play release |
-| `src/Saves/` | a file holds the full state of a game, and a game is loaded from it | the game rules give the state and restore a game from it, and no file holds it | the free-play release |
 | `src/Import/` | Ui art, texts, and sounds enter through ports | the ports give none of them, and only the asset browser plays a sound | the free-play release |
 | `src/Adapters/Simulation/SeedInfo.cs` | the adapters do not depend on the import ports | `SeedInfo.Run` reads the rule tables port and sets the exit codes of a launch mode | |

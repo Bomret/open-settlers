@@ -1,7 +1,8 @@
 # Milestone roadmap
 
 This roadmap orders the work of Open Settlers toward the [free-play release](../CONTEXT.md#roadmap). The
-milestones M0 to M13 lead to that release. Missions (M14), music (M15), and the extensions follow it.
+milestones M0 to M13 lead to that release. Loading the original's saves, missions (M14), music (M15), and
+the extensions follow it.
 
 ## How the roadmap works
 
@@ -243,6 +244,9 @@ M13 completes the [free-play release](../CONTEXT.md#roadmap).
 
 The roadmap plans this work after the free-play release:
 
+- **The original's saves:** loading the saves of both releases of the original game
+  ([ADR 0031](adr/0031-loading-the-original-s-saves-is-planned.md)). This is the next work after the release.
+  Depends on M13.
 - **M14 Missions:** the original missions. Depends on M13.
 - **M15 Music:** the original music. Depends on M13.
 - **Extensions:** features and rule changes that the original lacks. Depends on M14 and M15. Two parts are
@@ -257,8 +261,6 @@ milestone.
 
 The roadmap excludes these goals:
 
-- Loading save games of either release of the original game
-  ([ADR 0003](adr/0003-rule-fidelity-not-state-identity.md), [ADR 0004](adr/0004-history-edition-is-the-reference-install.md))
 - Reading a DOS CD install ([ADR 0006](adr/0006-the-engine-reads-what-siedler1-reads.md))
 - Any rule change before M14 completes the missions
 - Game data or transcribed program content in the repository ([INV-0001](invariants.md#inv-0001))

@@ -26,7 +26,7 @@
   - Integration tests — `mise run test:integration` (runs only the `Install` and `Ghidra` test categories; needs `SIEDLER_DIR` and Ghidra)
   - Asset check, asset browser, Godot editor — `mise run assets`, `mise run browser`, `mise run editor`
   - Map view, game view — `mise run map -- --content <folder>`, `mise run game -- --content <folder> [--seed <seed>]
-    [--size <n>] [--opponents <list|seed>] [--layout <file>]`
+    [--size <n>] [--opponents <list|seed>] [--layout <file>] [--load <1..10>] [--saves <folder>]`
   - Run the project with program arguments — `mise run godot -- <args>`
   - Seed digests and counts — `mise run seed-info -- --content <folder> --seed <seed> [--size <n>]`; on an install it
     imports the tables of `Siedler1.exe`, and on `content/basic` it reads only the rule files.
