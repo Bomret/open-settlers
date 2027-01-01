@@ -551,8 +551,9 @@ public partial class MapViewControl(
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
         };
         bar.AddChild(_message);
-        _result = new Label { Visible = _gameView };
-        bar.AddChild(_result);
+        // The result has a line of its own under the bar, so it takes no width from a problem and the readouts.
+        _result = new Label { Visible = false };
+        column.AddChild(_result);
         _ticks = new Label { Visible = _gameView };
         bar.AddChild(_ticks);
         _logs = new Label { Visible = _gameView };
@@ -1296,11 +1297,11 @@ public partial class MapViewControl(
         _message.Modulate = new Color(1, 0.4f, 0.4f);
     }
 
-    // The result stands beside the problem in the bar, in a label of its own, so neither hides the other.
     void RefreshResult(double seconds)
     {
         _resultMessage.Update(_game!.Winner, seconds);
         _result.Text = _resultMessage.Text;
+        _result.Visible = _resultMessage.Text.Length > 0;
     }
 
     void Redraw()
