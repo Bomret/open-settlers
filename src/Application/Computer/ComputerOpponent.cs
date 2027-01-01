@@ -13,7 +13,6 @@ namespace OpenSettlers.Application.Computer;
 /// <param name="players">The player blocks: which players are computer players, and their opponent state.</param>
 /// <param name="map">The map.</param>
 /// <param name="buildings">The building table.</param>
-/// <param name="flags">The flag table; its count is the original's <c>Table70_Count</c> (<c>+0x25e</c>).</param>
 /// <param name="tables">The rule tables.</param>
 /// <param name="draws">The game's random draws.</param>
 /// <param name="hasCastle">Whether the player's castle bit (byte 2 bit 0 of its block) is set: the player has placed its castle.</param>
@@ -22,7 +21,6 @@ public sealed class ComputerOpponent(
     PlayerBlocks players,
     Map map,
     BuildingTable buildings,
-    FlagTable flags,
     RuleTables tables,
     IRandomDraws draws,
     Func<int, bool> hasCastle,
@@ -30,9 +28,6 @@ public sealed class ComputerOpponent(
 )
 {
     readonly OpponentNumbering _numbering = numbering ?? OpponentNumbering.Original;
-
-    // The per-player update is skipped while the flag table's count is this or more (0x42920e to 0x429221).
-    const int FlagLimit = 50;
 
     // The goals a site class takes (the table at 0x475230).
     static uint MaskOf(SiteClass site) =>
@@ -72,16 +67,10 @@ public sealed class ComputerOpponent(
     );
 
     /// <summary>
-    /// Runs the survey for a computer player and returns the node it scored round, or null where the survey did nothing: the flag table is too full,
-    /// or none of its random nodes passed.
+    /// Runs the survey for a computer player and returns the node it scored round, or null where none of its random nodes passed.
     /// </summary>
     public (int X, int Y)? Survey(int player)
     {
-        if (flags.Count >= FlagLimit)
-        {
-            return null;
-        }
-
         var fields = players.FieldsOf(player)!;
         var goals = players.GoalsOf(player)!;
         var width = map.Size.Width;

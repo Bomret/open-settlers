@@ -281,7 +281,11 @@
 //   decay:ELAPSED:BLOCKS     the threshold decay 0x42a74a and 0x42a7ac; see the method decay (a block's optional fifth part is the word +0x1b8; b0= to b3= print it)
 //   needs:ADDRS:SETS         the build task's need routines (0x470b74 to 0x473504) run alone on words of player 1's block; see the method needs
 //   prune:CLASSES:NODES:LISTS   the pruning task 0x46bab8 on the site lists; see the method prune
-//   cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS   PASSES passes of the phase step on an empty world with computer players; see cycle
+//   cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS[:FLAGS]   PASSES passes of the phase step on an empty world with computer players, FLAGS the count of the
+//                            flag table; see the method cycle
+//   seeded:N:S0,S1,S2:PLAYERS:PASSES:EVERY
+//                            a free game on the map of gen:N:S0,S1,S2 with the start parameters PLAYERS, started by the original's own player setup, for PASSES
+//                            whole passes: the castles the computer players' executor places and, every EVERY passes, the generator; see the method seeded
 //   character:C
 //                            the routine 0x420ba0 for the character C (decimal, 1 to 11) on a zeroed player block: it prints the six words
 //                            it stores at +0x18e, +0x190, +0x192, +0x194, +0x196, and +0x198 (hexadecimal, words=).
@@ -596,6 +600,7 @@ public class EmulateMapStart extends GhidraScript {
                         reserveBuildingZero = true;
                         cycle(rest);
                     }
+                    case "seeded" -> seeded(rest);
                     case "warn" -> warn(rest);
                     case "sitepass" -> sitepass(rest);
                     case "toolmaker" -> toolmaker(rest);
@@ -3848,11 +3853,12 @@ public class EmulateMapStart extends GhidraScript {
     }
 
     /**
-     * cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS runs PASSES passes of the phase step 0x4291c2 on the empty world of the verb update (the map of
+     * cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS[:FLAGS] runs PASSES passes of the phase step 0x4291c2 on the empty world of the verb update (the map of
      * gen:N:S0,S1,S2 with every node zero) from the phase PHASE (decimal) in a game of 49 phases. The pass whose phase would be 32 is skipped (the
      * routine of phase 32 is not run). COMPUTERS are PLAYER/INTELLIGENCE/STATE/COUNT separated by ; (decimal, decimal, hexadecimal, hexadecimal):
      * the computer players, whose castle bit is clear. The survey, the census, the pruning, and the settings task run (its call of the
-     * recruiting routine 0x447770 is skipped); the other tasks are recorded and skipped. It prints
+     * recruiting routine 0x447770 is skipped); the other tasks are recorded and skipped. FLAGS (decimal, 0 without it) is the count of the flag
+     * table (+0x25e), which the phase step compares with 50; no flag stands on the map. It prints
      * after each pass the phase, the generator's words, and each computer player's executor state and count.
      */
     private void cycle(String rest) throws Exception {
@@ -3890,7 +3896,7 @@ public class EmulateMapStart extends GhidraScript {
         putWord(STATE + 0x260, 0);
         putWord(STATE + 0x262, 0);
         putWord(STATE + 0x266, 0);
-        putWord(STATE + 0x25e, 0);
+        putWord(STATE + 0x25e, f.length > 6 ? Integer.parseInt(f[6]) : 0);
         putInt(STATE + 0xbc, MINI_SCRATCH);
         long table = MINI_SCRATCH + 0x1000;
         putInt(STATE + 0xc8, table);
@@ -3916,6 +3922,120 @@ public class EmulateMapStart extends GhidraScript {
             }
             println(out.toString());
         }
+    }
+
+    // The stride of the player blocks that the player setup 0x42055e steps by, and the clock step while the clock runs (2.0).
+    private static final long BLOCK_STRIDE = 0x21b4;
+    private static final long RUNNING_CLOCK_STEP = 0x20000L;
+
+    /**
+     * seeded:N:S0,S1,S2:PLAYERS:PASSES:EVERY starts a free game on the map of gen:N:S0,S1,S2 and runs PASSES whole passes of it. PLAYERS are the
+     * start parameters of the seats 0 to 3 as BYTE/LEVEL/INTELLIGENCE/RATE (decimal, separated by ;): the start byte (12 for a person, 1 to 11 for a
+     * computer player's character), the start stock level, the intelligence, and the settler rate. The start runs the original's own
+     * Map_SetGeometry (0x42195c, again, for the numbers it derives from the players), MapGen_InitParams (0x421530, which clears the item tables
+     * and takes their dummies), and player setup (0x42055e). A pass is the clock 8 units on, the routines of 0x4286d8 without the ambient sounds
+     * (0x428985, which draw for each view), the phase step 0x4291c2 with everything it calls, and the three item table passes. It prints the
+     * generator at the start, a line for each castle a computer player's executor places (the call at 0x474d9d: the pass, the clock, the phase,
+     * the node), and after every EVERY passes and the last one the phase, the generator, the count of the flag table, and the executor state and
+     * count of each computer player.
+     */
+    private void seeded(String rest) throws Exception {
+        String[] f = rest.split(":");
+        String label = "seeded in=" + rest.toUpperCase();
+        generate(f[0] + ":" + f[1], false);
+        int[] rng = {getWord(STATE + RNG_0), getWord(STATE + RNG_1), getWord(STATE + RNG_2)};
+        putInt(STATE + OFFSETS_POINTER, OFFSETS);
+        call(0x41f6a5);
+        zero(PLAYERS, 0xb000);
+        zero(TABLES, 0x80000);
+        zero(0x26000000L, 0x30000);
+        putInt(STATE + 0x352, 2);
+        putInt(STATE + 0x78, PLAYERS + 0xa000);
+        putInt(STATE + 0x7c, PLAYERS + 0xa400);
+        putInt(STATE + 0x98, TABLES);
+        putInt(STATE + 0xa4, TABLES + 0x10000);
+        putInt(STATE + 0x9c, TABLES + 0x20000);
+        putInt(STATE + 0xa8, TABLES + 0x30000);
+        putInt(STATE + 0xa0, TABLES + 0x40000);
+        putInt(STATE + 0xac, TABLES + 0x50000);
+        putInt(STATE + 0xf0, TABLES + 0x60000);
+        putInt(STATE + 0xf4, TABLES + 0x70000);
+        putInt(STATE + 0xb4, 0x26000000L);
+        putInt(STATE + 0xb8, 0x26010000L);
+        putInt(STATE + 0xbc, 0x26020000L);
+        putInt(STATE + 0xdc, 0x41e615L);
+        putWord(STATE + 0x258, 512);
+        putWord(STATE + 0x25a, 512);
+        putWord(STATE + 0x25c, 2048);
+        putWord(STATE + 0x264, 256);
+        putInt(STATE + 0x1fe, RUNNING_CLOCK_STEP);
+        String[] seats = f[2].split(";");
+        boolean[] computer = new boolean[4];
+        for (int p = 0; p < 4; p++) {
+            putInt(STATE + 0x64 + 4L * p, seatBlock(p));
+            byte[] start = new byte[4];
+            if (p < seats.length) {
+                String[] v = seats[p].split("/");
+                for (int i = 0; i < 4; i++) {
+                    start[i] = (byte) Integer.parseInt(v[i]);
+                }
+            }
+            computer[p] = start[0] > 0 && start[0] < 12;
+            emu.writeMemory(toAddr(STATE + 0x1d6 + 4L * p), start);
+        }
+        call(0x42195c);
+        // The map generation stopped the routine after its first two stores; here it runs to its end.
+        emu.clearBreakpoint(toAddr(0x421546));
+        call(0x421530);
+        call(0x42055e);
+        for (int view = 0; view < 2; view++) {
+            putInt(getInt(STATE + 0x78 + 4L * view) + 0x82, seatBlock(0));
+        }
+        putWord(STATE + RNG_0, rng[0]);
+        putWord(STATE + RNG_1, rng[1]);
+        putWord(STATE + RNG_2, rng[2]);
+        int passes = Integer.parseInt(f[3]);
+        int every = Integer.parseInt(f[4]);
+        println("EMU " + label + " start rng=" + hex4(rng[0]) + "," + hex4(rng[1]) + "," + hex4(rng[2]) + " flags=" + getWord(STATE + 0x25e));
+        int[] pass = {0};
+        watches.put(0x474d9dL, () -> {
+            long block = getInt(REGISTERS + 0x30);
+            println("EMU " + label + " castle=" + getWord(block) + " pass=" + pass[0] + " clock=" + getWord(STATE + 0x204) + " phase="
+                    + getWord(STATE + PHASE) + " node=" + getWord(block + 0xfc) + "," + getWord(block + 0xfe));
+        });
+        for (pass[0] = 1; pass[0] <= passes; pass[0]++) {
+            int clock = (8 * pass[0]) & 0xffff;
+            putWord(STATE + 0x204, clock);
+            putWord(STATE + CLOCK, clock);
+            putWord(STATE + ELAPSED, 8);
+            putWord(STATE + 0x288, getWord(STATE + 0x288) + 8);
+            call(0x428728);
+            call(0x428d10);
+            for (int p = 0; p < 4; p++) {
+                putInt(REGISTERS + 0x30, seatBlock(p));
+                call(0x428a75);
+            }
+            call(0x4291c2);
+            call(0x46414d);
+            call(0x42cb2d);
+            call(0x42f3d9);
+            if (pass[0] % every == 0 || pass[0] == passes) {
+                StringBuilder out = new StringBuilder("EMU " + label + " pass=" + pass[0] + " phase=" + getWord(STATE + PHASE) + " rng="
+                        + hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2))
+                        + " flags=" + getWord(STATE + 0x25e));
+                for (int p = 0; p < 4; p++) {
+                    if (computer[p]) {
+                        out.append(" p").append(p).append("=").append(Integer.toHexString(getWord(seatBlock(p) + 0x1b4))).append("/")
+                                .append(Integer.toHexString(getWord(seatBlock(p) + 0x1b6)));
+                    }
+                }
+                println(out.toString());
+            }
+        }
+    }
+
+    private static long seatBlock(int player) {
+        return PLAYERS + 0x1000 + BLOCK_STRIDE * player;
     }
 
     private static final int[] SEARCH_TERRAIN = {

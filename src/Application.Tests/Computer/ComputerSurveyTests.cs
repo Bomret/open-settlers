@@ -127,7 +127,6 @@ public sealed class ComputerSurveyTests
             }
         );
         var castle = (bytes[0] & 1) != 0;
-        var flags = new FlagTable();
 
         return new Setup
         {
@@ -139,7 +138,6 @@ public sealed class ComputerSurveyTests
                 players,
                 map,
                 buildings,
-                flags,
                 tables,
                 draws,
                 _ => castle,
@@ -193,46 +191,6 @@ public sealed class ComputerSurveyTests
         {
             Bytes(goals, goal).Should().Be(final[$"g{goal}"], because: $"goal {goal}");
         }
-    }
-
-    // 0x42920e to 0x429221: Sim_StepPhase skips the per-player update while the flag table's count is 50 or more, so the survey draws nothing.
-    [TestMethod]
-    public void TheSurveyDrawsNothingWhileTheFlagTableHoldsFiftyFlags()
-    {
-        var scenario = Load().Single(candidate => candidate.Name == "survey-size1-own-char3");
-        var setup = Build(scenario, RingSearchesTests.Catalog());
-        var flags = new FlagTable();
-        var draws = new StepDraws(
-            new RandomGenerator
-            {
-                W0 = 1,
-                W1 = 2,
-                W2 = 3,
-            }
-        );
-        var survey = new ComputerOpponent(
-            setup.Players,
-            setup.Map,
-            setup.Buildings,
-            flags,
-            setup.Tables,
-            draws,
-            _ => true
-        );
-        for (var flag = 0; flag < 49; flag++)
-        {
-            flags.Add(flag % 32, flag / 32, setup.Player);
-        }
-
-        var start = draws.Generator;
-        survey.Survey(setup.Player);
-        draws.Generator.Should().NotBe(start, because: "49 flags let the survey run");
-        var before = draws.Generator;
-        flags.Add(31, 31, setup.Player);
-
-        survey.Survey(setup.Player).Should().BeNull();
-
-        draws.Generator.Should().Be(before, because: "50 flags skip the survey before its first draw");
     }
 
     // The same survey on a catalog whose building types are no types of the original (a set's own, with no number): the building tests of the evaluator, the ring searches, and the

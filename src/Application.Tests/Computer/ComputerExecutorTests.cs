@@ -234,7 +234,6 @@ public sealed class ComputerExecutorTests
                         game!.Players,
                         game.Map,
                         [],
-                        game.Flags,
                         tables,
                         stepped,
                         p => game.Players.HasCastle(p),
@@ -248,6 +247,12 @@ public sealed class ComputerExecutorTests
             var player = int.Parse(spec[0], CultureInfo.InvariantCulture);
             game.Players.SetExecutorState(player, Hex(spec[2]));
             game.Players.FieldsOf(player)!.ExecutorCount = (ushort)Hex(spec[3]);
+        }
+
+        // The count of the flag table alone, as the verb writes it: the map holds none of these flags.
+        for (var flag = 0; arguments.Length > 7 && flag < int.Parse(arguments[7], CultureInfo.InvariantCulture); flag++)
+        {
+            game.Flags.Add(flag % 32, flag / 32);
         }
 
         return game;

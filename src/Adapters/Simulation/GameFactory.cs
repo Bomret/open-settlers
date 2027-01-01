@@ -247,7 +247,7 @@ public static class GameFactory
         hut.Register(behaviours);
         walkHome.Register(behaviours);
         var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
-        var opponent = new ComputerOpponent(players, map, buildings, flags, tables, draws, players.HasCastle);
+        var opponent = new ComputerOpponent(players, map, buildings, tables, draws, players.HasCastle);
         var executor = ComputerExecutor.Of(
             players,
             computer => opponent.Survey(computer),
@@ -316,6 +316,7 @@ public static class GameFactory
             clock,
             tables,
             map,
+            flags,
             settlers,
             buildings,
             history,
