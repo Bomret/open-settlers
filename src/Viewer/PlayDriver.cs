@@ -223,6 +223,8 @@ public partial class PlayDriver : Node
                 return _view.FastForward(fastForward);
             case ReloadStep reload:
                 return _view.Reload(reload);
+            case SaveStep save:
+                return _view.Save(save);
             case ShotStep shot:
                 return Shot(shot);
             default:

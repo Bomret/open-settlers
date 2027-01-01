@@ -6,6 +6,7 @@ using OpenSettlers.Domain;
 using OpenSettlers.Domain.World;
 using OpenSettlers.Launch;
 using OpenSettlers.MapView;
+using OpenSettlers.Saves;
 
 namespace OpenSettlers.Viewer;
 
@@ -128,6 +129,8 @@ public partial class MapViewControl(
     Label _message = null!;
     Label _result = null!;
     ResultMessage _resultMessage = new(winnerAtStart: null);
+    Label _notice = null!;
+    readonly Notice _saved = new();
     Control _canvas = null!;
     Node2D _world = null!;
 
@@ -180,6 +183,12 @@ public partial class MapViewControl(
     {
         _layout = layout;
     }
+
+    /// <summary>The save slots the view saves to and loads from.</summary>
+    public required SaveSlots Slots { get; init; }
+
+    /// <summary>The save slot whose game the view goes on with; null for a new game.</summary>
+    public int? Load { get; init; }
 
     /// <summary>The area the map is drawn in and the mouse acts on; a play run aims its input at it.</summary>
     public Control Canvas => _canvas;
@@ -519,6 +528,41 @@ public partial class MapViewControl(
         return null;
     }
 
+    /// <summary>
+    /// A play run's <c>save</c> step: saves the game to the step's slot under its name and replaces the save there. Null when it is saved; else the
+    /// problem.
+    /// </summary>
+    public string? Save(SaveStep step)
+    {
+        if (_game is null || !_gameView)
+        {
+            return "save: no game runs, use --game-view";
+        }
+
+        var save = Saves.Save.Of(_state.SeedText, _game.State()) with { Name = step.Name };
+
+        return Slots.Write(step.Slot, save, _game.Tables);
+    }
+
+    // The F5 key: the game goes to the first empty slot, and the line under the seed bar says which, or why it went to none.
+    void SaveGame()
+    {
+        if (_game is null || !_gameView)
+        {
+            return;
+        }
+
+        _saved.Show(Slots.WriteToEmpty(Saves.Save.Of(_state.SeedText, _game.State()), _game.Tables));
+        RefreshNotice(seconds: 0);
+    }
+
+    void RefreshNotice(double seconds)
+    {
+        _saved.Update(seconds);
+        _notice.Text = _saved.Text;
+        _notice.Visible = _saved.Text.Length > 0;
+    }
+
     // Shows what the game holds now, after a step that ran or replaced it between two frames.
     void ShowGame(Game game)
     {
@@ -580,6 +624,8 @@ public partial class MapViewControl(
         // The result has a line of its own under the bar, so it takes no width from a problem and the readouts.
         _result = new Label { Visible = false };
         column.AddChild(_result);
+        _notice = new Label { Visible = false };
+        column.AddChild(_notice);
         _ticks = new Label { Visible = _gameView };
         bar.AddChild(_ticks);
         _logs = new Label { Visible = _gameView };
@@ -854,13 +900,45 @@ public partial class MapViewControl(
             }
         }
 
-        _state = _layout is null
-            ? MapViewState.Open(_tables, _seed.Text, _openSize, _tablesProblem)
-            : MapViewState.OpenLayout(_layout, _tablesProblem);
-        _camera = new Camera(_state.Map?.Size ?? MapSize.Offered[0]);
-        StartGame();
+        if (Load is { } slot)
+        {
+            LoadGame(slot);
+        }
+        else
+        {
+            _state = _layout is null
+                ? MapViewState.Open(_tables, _seed.Text, _openSize, _tablesProblem)
+                : MapViewState.OpenLayout(_layout, _tablesProblem);
+            _camera = new Camera(_state.Map?.Size ?? MapSize.Offered[0]);
+            StartGame();
+        }
+
         Redraw();
         ShowMessage();
+    }
+
+    // Goes on with the game of a save slot. An empty slot and a refused save show nothing and the run exits 7.
+    void LoadGame(int slot)
+    {
+        Save? save = null;
+        if (_tables is not null)
+        {
+            var exit = SaveLoad.Run(Slots, slot, _tables, out save, out _game, out var refusal);
+            if (exit != 0)
+            {
+                GD.Print(refusal);
+                GetTree().Quit(exit);
+            }
+        }
+
+        _state = MapViewState.OpenLoaded(save?.WorldNumber ?? "", _game?.Map, _tablesProblem);
+        _seed.Text = _state.SeedText;
+        _size.Select(_size.GetItemIndex(_state.SizeValue));
+        _camera = _game is null ? new Camera(MapSize.Offered[0]) : Camera.On(_game);
+        if (_game is not null)
+        {
+            TakeGame(_game);
+        }
     }
 
     string SpeedText() => $"Speed {_pacer.Speed}x";
@@ -953,6 +1031,7 @@ public partial class MapViewControl(
             _ticks.Text = SeedBarTime.Of(_game.TickCount, _pacer.Paused);
             _logs.Text = CastleReadout.Bar(_game);
             RefreshResult(delta);
+            RefreshNotice(delta);
             RefreshSettings();
             RefreshStoragePanel();
             // Evaluated each frame, so the watch sees every change.
@@ -1032,6 +1111,7 @@ public partial class MapViewControl(
             Key.Minus => MapKey.Minus,
             Key.KpSubtract => MapKey.KeypadSubtract,
             Key.P => MapKey.P,
+            Key.F5 => MapKey.F5,
             _ => MapKey.Other,
         };
         switch (MapKeys.Action(bare, key.Pressed, key.Echo, _seed.HasFocus()))
@@ -1049,6 +1129,9 @@ public partial class MapViewControl(
             // The map view has no game and ticks nothing by this pacer, so the key does nothing there.
             case MapKeyAction.TogglePause:
                 _pacer.TogglePause();
+                break;
+            case MapKeyAction.Save:
+                SaveGame();
                 break;
         }
     }
