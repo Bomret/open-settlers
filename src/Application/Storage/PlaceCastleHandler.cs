@@ -4,7 +4,8 @@ namespace OpenSettlers.Application.Storage;
 /// Puts the command's player's first castle on the node where the original allows it, and once for each player
 /// (<see cref="CommandKind.PlaceCastle"/>): the castle with its stock, its flag, its territory, and its 20 first settlers, or the stock and
 /// settlers the command names. The castle takes the first free slot of the building table and of the flag table (<c>0x442704</c>); a node
-/// another player owns is no castle site, because the site is judged for a player who owns nothing yet.
+/// another player owns is no castle site, because the site is judged for a player who owns nothing yet. A castle is refused where the
+/// flag table is full.
 /// </summary>
 /// <param name="tables">The rule tables.</param>
 /// <param name="map">The map the castle is written into: the castle, its flag, the heights, and the territory.</param>
@@ -51,7 +52,8 @@ public sealed class PlaceCastleHandler(
     public bool Handle(Command command)
     {
         var (x, y) = (command.X, command.Y);
-        if (players.HasCastle(command.Player))
+        // A full flag table ends the placement before it writes anything (0x442704).
+        if (players.HasCastle(command.Player) || flags.IsFull)
         {
             return false;
         }

@@ -28,9 +28,9 @@ request clears the job bits (`0x42bbea`, `& 0x83`) and no tool is taken from the
 **Status:** confirmed for the road loop; the goods part of `0x46414d` is in [Goods at a flag](goods.md).
 
 `0x46414d` runs once for each pass in the phases 0 to 31, after the phase step and before the building pass. It handles the
-flags in use whose slot divided by 32 is the phase, in the order of their slots. A flag is therefore handled once for each phase
+flags in use whose slot divided by 32, modulo 32, is the phase, in the order of their slots. A flag is therefore handled once for each phase
 cycle: 33 passes in a game with 33 phases, 33 to 49 passes in a game with 49
-([Timing](timing.md#rules-that-count-passes)). The first flags, slots 0 to 31, belong to phase 0. In a game with 33 phases,
+([Timing](timing.md#rules-that-count-passes)). The first flags, slots 0 to 31, belong to phase 0, and so do the slots 1024 to 1055. In a game with 33 phases,
 they are handled in the pass with the number 32 of a game. After the flag's goods it
 reaches `Flag_VisitRoads` at `0x464c36`, which looks at each direction from north (5) to east (0) that holds a road. The
 rules below are for a road that is not busy (fewer than three of the flag's goods head along it); a busy road is

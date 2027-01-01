@@ -4,7 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace OpenSettlers.Tests.Transport;
 
 // The flag table and the road network are typed Domain state (ADR 0013): a flag's slot is its position in the table, a
-// freed slot is reused before the table grows, and the table holds 256 flags.
+// freed slot is reused before the table grows, and the table holds as many flags as the original's.
 [TestClass]
 public sealed class FlagTableTests
 {
@@ -70,18 +70,20 @@ public sealed class FlagTableTests
         table.Count.Should().Be(1);
     }
 
+    // The original's table has 16391 slots at the memory class 8 of a normal start and gives the first to a dummy; the emulator's
+    // allocator takes the slot 16390 and refuses the next (the verb flaglimit:4194304:1, docs/rules/item-tables.md).
     [TestMethod]
-    public void ATableOf256FlagsIsFullAndOneWithAFreeSlotIsNot()
+    public void ATableOf16390FlagsIsFullAndOneWithAFreeSlotIsNot()
     {
         var table = new FlagTable();
-        for (var i = 0; i < FlagTable.Capacity - 1; i++)
+        for (var i = 0; i < 16389; i++)
         {
             table.Add(i, 0);
         }
 
-        table.IsFull.Should().BeFalse();
+        table.IsFull.Should().BeFalse(because: "the last slot is free");
 
-        table.Add(255, 0);
+        table.Add(16389, 0).Should().Be(16389);
 
         table.IsFull.Should().BeTrue();
 

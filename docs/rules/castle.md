@@ -39,7 +39,9 @@ the second equals the judged counts of the `pairs=` of its block in the first (`
 
 - It takes the first free slot of the storage table (`Table120`), the building table (`Table18`), and the flag
   table (`Table70`) and links them: the building holds the storage, the storage holds the building and the flag,
-  and the flag holds the building. The player keeps the three slot numbers.
+  and the flag holds the building. The player keeps the three slot numbers. Where one of the three tables is full, the placement gives back
+  the slots it took and writes nothing, so no castle stands (`0x442704`, and the same in `0x442630`). **Emulated** for a full flag table
+  ([Flags](flags.md#the-limit)).
 - It sets bit 0 of the player block's byte 2, the castle bit, and bit 3 of its byte 3, and
   adds 20 to the player's weight counter (`+0x116`, [The weight counter](computer-executor.md#the-weight-counter)) that the first settlers (below) also draw on.
 - The castle's node takes the object code 4 and the flag bits 0x42 (ORed in), and its resource byte takes the
@@ -105,7 +107,7 @@ the start stock level its setup names (`PlayerSetup.StockLevel`), which a layout
 (`LaunchArgs.Stock`), which stands in for the bar of the free-game screen, or else the level the seed draws
 (`MapViewState.StockLevel`). Each computer player of `--opponents` names its own level. `CommandKind.PlaceCastle`
 with the node in `Command.X` and `Command.Y` places the castle through `BuildSite.Evaluate` and
-`CastlePlacement.Apply`. The castle takes the first free item of the storage table (`Game.Storages`), and `PlayerBlocks` holds the castle bit and the castle's node. A layout's castle can name its goods (`Command.Stock`,
+`CastlePlacement.Apply`, and refuses the castle where the flag table is full. The castle takes the first free item of the storage table (`Game.Storages`), and `PlayerBlocks` holds the castle bit and the castle's node. A layout's castle can name its goods (`Command.Stock`,
 [Layouts](layouts.md#the-castles-goods)). It then holds those in place of the start stock, an engine **stand-in**. The game changes the map's layers it was
 given. The placement also adds the castle in the next free building slot (slot 0 when it comes first, later when a second party's building is listed before it) and the 20 settlers (`Game.Buildings`, `Game.Settlers`). A layout's castle
 can name its settlers (`Command.Settlers`, [Layouts](layouts.md#the-castles-settlers)). It then holds its castle settler and those

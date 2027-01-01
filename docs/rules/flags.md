@@ -53,7 +53,8 @@ For a node the evaluator allowed:
    **Inferred:** a byte with type bits and amount 0 still moves to the first empty neighbour (the first call of
    `0x44a0aa` runs with a carry of 0), and the move crosses the column wrap; both are read from the decompile, no
    emulator run backs them.
-4. The slot number is stored as the node's link, in the byte the resource layer shares (the same byte as step 3).
+4. The slot number is stored as the node's link, a 16-bit word (`0x4422c5`). Its low byte is the byte the resource layer shares (the same
+   byte as step 3), so the resource layer of a map holds the low byte of the slot number.
 5. **A road under the node.** Where the evaluator's node state is 4, the placement ends with `Road_SplitAtFlag`
    (`0x4662e2`): the node's road becomes two roads that end at the new flag, the new flag's item takes the two roads'
    bits, lengths, links, and carriers, and the two old end flags link to the new flag. The flag button, a click in road
@@ -61,10 +62,7 @@ For a node the evaluator allowed:
    emulated;** every field and the carrier of each half are in [Roads](roads.md#a-flag-on-a-road).
 
 The flag table's item is cleared to zero and the placement fills no field of it itself; the road commit ([Roads](roads.md))
-fills the road bits and the links to the other flags. Where the node holds road bits (node state 4), step 5 above does. **Inferred (not read from the allocator's limit):** the table has a slot limit (state
-`+0x258`) that `Game_Init` (`0x41dbea`) computes from a division of a value it reads at start-up. It is not
-recovered, and the harness sets 100. The engine holds 256 flags, the most a one-byte link names. A flag past that
-is refused (`simplicity:` ceiling).
+fills the road bits and the links to the other flags. Where the node holds road bits (node state 4), step 5 above does.
 
 The placement sets **no border bits.** `0x45f402` (the two low status bits of a military building from the owners around it)
 runs from the castle placement (`0x442630`, `0x442704`) and from the end of a military building's construction (`0x43ef20`); the flag button's path never reaches it, and the emulated map
@@ -79,6 +77,26 @@ flag's, sends the worker home, releases what waits for it, and takes the flag do
 places a flag, without the button's check, on a node of a road or on an empty node when the second pointer button is held
 ([Roads](roads.md#the-pointer-button-that-places-a-flag-on-a-road)). Those calls judge the node with the evaluator first
 and place a flag where the site is not 0; unlike the button they ask for no node state in particular.
+
+## The limit
+
+**Status:** confirmed, emulated.
+
+The flag table has 16391 slots, the word at state `+0x258` that `0x41dbea` computes at the program's start. A dummy holds the first slot, so the
+players together can place 16390 flags on a map of any size. [Item tables](item-tables.md#the-slot-limits) holds the computation. No
+player has a limit of its own. A flag that is taken down frees its slot for the next flag of any player.
+
+On a full table each placement that needs a new flag changes nothing:
+
+- The flag button and the road click: `Flag_Place` (`0x4422c5`) returns after the allocator's report.
+- A castle: `Castle_Place` (`0x442704`) and `Castle_PlaceFromClick` (`0x442630`) take a storage item and a building slot first, and
+  give both back ([Castle](castle.md#what-the-placement-writes)).
+- A building: `Building_Place` (`0x449a63`) takes a building slot first and gives it back. A building that takes the flag south-east of it
+  (node state 5) needs no new slot, so a full table does not stop it.
+
+**Emulated:** the verb `flaglimit:` runs the allocator at the limit. `flagput:` takes a slot limit as its last part. With the limit 0 the castle
+leaves the three tables empty and the map unchanged. With the limit 2 the castle's flag and one more flag stand, and the next tile changes
+nothing.
 
 ## How a flag is drawn
 
@@ -105,6 +123,8 @@ who owns its node (`ObjectSprites.Entry`), and the basic set colors its flag's c
 (`src/Application/Transport/FlagPlacement.cs`) writes it. `Game.Flags` lists the flags by table slot (`Flag(X, Y)`). The
 castle's flag is the first. The digest holds the flags (each one's two request words, the class and the rank, included) and the total of resource 1. A refused command changes no
 state. The map view's stand-in flag button (`src/Viewer/MapViewControl.cs`) turns a click into `PlaceFlag`;
-`ObjectDraws` draws the flags with the objects (a `MapObjectDraw` of the flag; the History Edition source picks the sprite `ObjectSprites.FlagEntry`). Departures: the table limit, the
+`ObjectDraws` draws the flags with the objects (a `MapObjectDraw` of the flag; the History Edition source picks the sprite `ObjectSprites.FlagEntry`). `FlagTable.Capacity` is the limit, and the three handlers that place a flag test
+`FlagTable.IsFull`: `PlaceFlagHandler`, `BuildingPlacement`, and `PlaceCastleHandler`. Departures: the table has no dummy
+([Item tables](item-tables.md#in-the-engine)), the
 border bits that are not set anyway, the colour bits, the refusal before the castle, and the goods that wait.
 (The engine splits a road under the new flag, as `Game.PlaceFlag` and a building's flag do through `SplitRoad`: [Roads](roads.md#a-flag-on-a-road).)

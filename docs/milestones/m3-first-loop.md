@@ -39,8 +39,7 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
 
 - `0x4422c5`: known. Places a flag on the node the evaluator judged; with `0x45d7ad`, `0x449f58`, and `0x44a0aa`:
   [Flags](../rules/flags.md). Its second caller `0x440c24` (the click handler) is not recovered: open lead.
-- The flag table's slot limit (state `+0x258`, set by `0x41dbea` from a start-up value): open lead, inferred. The
-  engine holds 256 flags.
+- The flag table's slot limit (state `+0x258`, set by `0x41dbea`): known. [The limit](../rules/flags.md#the-limit).
 - The flag's colour bits in the object byte (`0x44db26`): open lead, inferred. The engine draws entry 1378 always.
 - `0x442002`, `0x44b6ce`, the click step `0x443f62` to `0x44477f` of `0x440c24`, the commit `0x444e68`, and the road
   strips `0x428008`, `0x428105`, and `0x4281cc`: known. Drawing a road, what it writes, and how it is drawn:

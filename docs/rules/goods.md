@@ -43,7 +43,8 @@ of three flags logs and goods of different ranks laid by hand.
 **Status:** confirmed for a log at a flag with one storage (the castle), for a good that waits with no carrier on the roads,
 and for the push-out of a waiting good by one of a higher transport priority.
 
-`Table70_Pass` at `0x46414d` takes, for each pass in the phases 0 to 31, the flags whose slot divided by 32 is the phase. For a
+`Table70_Pass` at `0x46414d` takes, for each pass in the phases 0 to 31, the flags whose slot divided by 32, modulo 32, is the phase
+([Item tables](item-tables.md#how-a-pass-walks-a-table)). For a
 flag in use (the bitmap at `+0xa4` of the state) it first builds the load of its directions: for each place with a direction,
 bit `d` of byte `k` of a 4-byte word is set when more than `k` goods head in direction `d` (`0x46427c`, kept at `+0x218` to
 `+0x21b`). It builds this load at every turn, and sets the count of the flag's goods at `+0x24e` to 0. With bit 7 of byte 4 set,

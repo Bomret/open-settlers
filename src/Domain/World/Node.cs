@@ -69,14 +69,14 @@ public struct Node
 
     /// <summary>
     /// The slot, in the flag table or the building table, of the flag or building whose node this is; null when the node
-    /// links to nothing. The link takes the byte that holds the deposit, so a node with a link holds no deposit.
+    /// links to nothing. The link takes the place of the deposit, so a node with a link holds none.
     /// </summary>
     public int? Link { get; private set; }
 
     /// <summary>The slot the node links to, 0 where it links to nothing (the original reads the byte whatever it holds).</summary>
     public readonly int LinkedSlot => Link ?? 0;
 
-    /// <summary>Links the node to a table slot, 0 to 255; the deposit the link displaces is dropped.</summary>
+    /// <summary>Links the node to a table slot, 0 or above (the original writes a word, <c>0x4422c5</c>); the deposit the link displaces is dropped.</summary>
     public void LinkTo(int slot)
     {
         Link = slot;

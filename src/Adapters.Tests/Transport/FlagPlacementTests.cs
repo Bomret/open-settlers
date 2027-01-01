@@ -254,44 +254,50 @@ public sealed class FlagPlacementTests
         game.Map.At(x, y).Object.Kind.Should().Be(MapObjectKind.Flag);
     }
 
+    // The flag limit of the original (docs/rules/flags.md, "The limit"). The other flags stand for those of a long game, off the map.
     [TestMethod]
-    public void The257thFlagIsRefusedWhereTheNodeAllowsIt()
+    public void TheLastSlotTakesAFlagAndAFlagPastTheLimitChangesNothing()
     {
         var game = GameWithCastle();
-        var width = game.Map.Size.Width;
-        for (var pass = 0; pass < 3; pass++)
+        var same = GameWithCastle();
+        var (lastX, lastY) = FirstFlagSite(game);
+        foreach (var each in new[] { game, same })
         {
-            for (var node = 0; node < width * game.Map.Size.Height; node++)
+            while (each.Flags.Count < 16389)
             {
-                game.Enqueue(
-                    new Command
-                    {
-                        Tick = game.TickCount,
-                        Player = 0,
-                        Kind = CommandKind.PlaceFlag,
-                        X = node % width,
-                        Y = node / width,
-                    }
-                );
+                each.Flags.Add(each.Map.Size.Width + each.Flags.Count, 0);
             }
 
-            game.Tick();
+            Place(each, lastX, lastY);
         }
 
-        var (x, y) = FirstFlagSite(game);
-        game.Enqueue(
-            new Command
-            {
-                Tick = game.TickCount,
-                Player = 0,
-                Kind = CommandKind.PlaceFlag,
-                X = x,
-                Y = y,
-            }
-        );
-        game.Tick();
+        game.Flags.SlotAt(lastX, lastY).Should().Be(16389);
+        game.Map.At(lastX, lastY).Link.Should().Be(16389);
+        Layers
+            .Of(game.Map, MapLayer.Resource)[game.Map.Size.Width * lastY + lastX]
+            .Should()
+            .Be(0x05, because: "the layer keeps the low byte of the slot 0x4005");
 
-        game.Flags.Count.Should().Be(256);
+        var (x, y) = FirstFlagSite(game);
+        Place(game, x, y);
+
+        game.Flags.Count.Should().Be(16390);
+        game.Digest().Should().Be(same.Digest(), because: "the refused flag changes no state");
+
+        static void Place(Game game, int x, int y)
+        {
+            game.Enqueue(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.PlaceFlag,
+                    X = x,
+                    Y = y,
+                }
+            );
+            game.ApplyCommands();
+        }
     }
 
     static Game GameWithCastle(int x = 15, int y = 5, string seed = "1234,5678,9ABC")

@@ -40,6 +40,10 @@ public sealed class CarrierBehavior(
     Func<bool> inLayout
 ) : IRoadCarriers
 {
+    // The flags of one group of the flag pass, and the phases that serve the groups in turn.
+    const int FlagSlice = 32;
+    const int TablePhases = 32;
+
     // The command cause of each road a command built: the carrier sent to it carries it on until it waits on its road. A road no
     // command built (a layout's) has none. The request of a carrier takes the entry.
     readonly Dictionary<Road, Cause> _roadCauses = [];
@@ -144,19 +148,22 @@ public sealed class CarrierBehavior(
     }
 
     /// <summary>
-    /// 0x46414d, the flag table's pass: the flags whose slot divided by 32 is the phase each get their turn, once for each
-    /// cycle of 33 passes: the turn of the flag's goods (docs/rules/goods.md), then the road loop that asks for carriers.
+    /// 0x46414d, the flag table's pass: the 32 flags from the slot 32 times the phase on, and the 32 flags every 1024 slots after
+    /// them, each get their turn, once for each cycle of 33 or 49 passes: the turn of the flag's goods (docs/rules/goods.md), then the road loop that asks for carriers.
     /// </summary>
     public void FlagPass(int phase)
     {
-        for (var slot = phase * 32; slot < Math.Min(flags.Count, phase * 32 + 32); slot++)
+        for (var first = phase * FlagSlice; first < flags.Count; first += FlagSlice * TablePhases)
         {
-            if (flags[slot].IsFree)
+            for (var slot = first; slot < Math.Min(flags.Count, first + FlagSlice); slot++)
             {
-                continue;
-            }
+                if (flags[slot].IsFree)
+                {
+                    continue;
+                }
 
-            VisitFlag(slot, goods.Turn(slot));
+                VisitFlag(slot, goods.Turn(slot));
+            }
         }
     }
 
