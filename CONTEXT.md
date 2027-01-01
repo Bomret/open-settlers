@@ -566,6 +566,48 @@ A player's rank for each kind of good. Where several goods at one flag wait for 
 with the highest rank goes next. A new game starts every player with the same default order.
 _Avoid_: goods priority, transport order
 
+## Ui
+
+**Start menu**
+The screen a person sets up or loads a game on, before any game runs: world number, map size, and computer opponents.
+_Avoid_: start screen, main menu, launcher
+
+**World number**
+The 16 digits from 1 to 8 that a person types on the start menu and that fix the map.
+_Avoid_: map code, seed number
+
+**Frame**
+The wooden border and the button bar around the map.
+_Avoid_: window chrome, HUD
+
+**Panel**
+One page of the original's interface that opens over the map, such as the statistics or a building's window.
+_Avoid_: dialog, popup, window
+
+**Developer bar**
+The hidden row of tools that only the engine has, such as the tick display and the work-area overlay.
+_Avoid_: debug menu, toolbar
+
+**Minimap**
+The panel that shows the whole map at once, with layers a person switches.
+_Avoid_: overview, radar
+
+**Message**
+A notice to one player that something happened in the game, with its kind, place, and time.
+_Avoid_: notification, alert, event (an event is a record of the game history)
+
+**Reminder**
+A call back to a place, a panel, or a building that a person sets for a chosen time.
+_Avoid_: timer, alarm, watch
+
+**Save**
+A file that holds the full state of one game, in the engine's own format (ADR 0030).
+_Avoid_: savegame, snapshot (a snapshot shows one thing for inspection)
+
+**Save slot**
+One of the ten named places a person saves a game to.
+_Avoid_: archive, file
+
 ## Code layout
 
 **Library**
