@@ -1,6 +1,8 @@
 using System;
+using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Domain.Military;
 
 namespace OpenSettlers.Tests;
 
@@ -124,6 +126,21 @@ public sealed class TakenDownSaveTests
         game.TakeCastleDown(1).Should().BeTrue();
 
         game.CarrierFlagCursor.Should().BeGreaterThan(game.Flags.Count);
+        GoesOnFromASave(game);
+    }
+
+    // Until its first blow a knight holds what the byte of the blow held before, which is no value of a blow.
+    [TestMethod]
+    public void AFightBeforeItsFirstBlow()
+    {
+        var game = ComputerOpponentLayoutTests.Started(
+            Tables,
+            Layout.ReadFile(Path.Combine(LayoutFiles.Folder(), "computer-opponent.jsonc"))
+        );
+        PlayUntil(game, () => game.Settlers.Any(settler => settler.Activity is Fights));
+        var knight = game.Settlers.First(settler => settler.Activity is Fights);
+        knight.Activity = (Fights)knight.Activity with { Blow = 5 };
+
         GoesOnFromASave(game);
     }
 

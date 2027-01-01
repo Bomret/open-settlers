@@ -226,7 +226,8 @@ sealed class StateRanges(GameState state)
         ["AttackerWon.Defender"] = FormerSettler,
         ["Fights.Opponent"] = Settler,
         ["Fights.Position"] = UpTo((FightBlows.Sequences * FightBlows.RowSize) - 1),
-        ["Fights.Blow"] = UpTo(FightBlows.Values - 1),
+        // Until the first blow the knight holds what the byte held before, and no rule reads it.
+        ["Fights.Blow"] = Any,
         ["WalkerInFight.StateCode"] = (_, _) => (0x36, 0x3f),
         ["WalkerInFight.Word"] = Word,
         ["MetInFight.StateCode"] = (_, _) => (0x37, 0x39),
