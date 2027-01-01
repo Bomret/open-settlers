@@ -111,10 +111,11 @@ public sealed class CastleSitingTests
     public void ASiteAnotherPlayerTookGivesWayToTheNextBestEntry()
     {
         var world = new World();
-        world.Goals.Put(CastleGoal, 2, 300, 40, 40);
-        world.Goals.Put(CastleGoal, 3, 100, 8, 8);
+        world.Goals.Put(CastleGoal, 2, 300, 8, 8);
+        world.Goals.Put(CastleGoal, 3, 100, 24, 8);
         world.Goals.Put(CastleGoal, 5, 200, 20, 20);
-        GameBench.Do(world.Game, CommandKind.PlaceCastle, 40, 42);
+        GameBench.Do(world.Game, CommandKind.PlaceCastle, 8, 10);
+        world.Game.Players.HasCastle(0).Should().BeTrue();
 
         world.Turn(10000, new FixedDraws(0));
 
