@@ -133,6 +133,11 @@ public sealed class FieldRoundTrip
         public string? Problem(FieldInfo field)
         {
             var name = MutableFields.NameOf(field);
+            if (field.IsStatic)
+            {
+                return $"{name}: static, so no state of a game can hold it";
+            }
+
             if (!_places.TryGetValue(field.DeclaringType!, out var places))
             {
                 return $"{name}: the sample holds no {field.DeclaringType!.Name}, so nothing shows that the state holds the field";

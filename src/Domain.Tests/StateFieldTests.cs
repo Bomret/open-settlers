@@ -63,6 +63,7 @@ public sealed class StateFieldTests
             .Should()
             .BeEquivalentTo(
                 "Planted._gone: exempt, and no mutable field",
+                "Planted._everywhere: static, so no state of a game can hold it",
                 "Planted._forgotten: the state does not hold it",
                 "Planted._raised: the state does not hold it",
                 "Planted._items: the state does not hold it",
@@ -142,6 +143,8 @@ public sealed class StateFieldTests
     // type that its state holds in another place, notes that never change, and objects of another library.
     sealed class Planted
     {
+        static int _everywhere = 3;
+
         int _forgotten = 3;
         int _raised;
         readonly PlantedItem[] _items = [new(), new()];
@@ -173,6 +176,7 @@ public sealed class StateFieldTests
 
         public int Forgotten() =>
             _forgotten++
+            + _everywhere++
             + _raised
             + _items.Length
             + _planned.Length
