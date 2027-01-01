@@ -37,8 +37,8 @@ With no install, no `SIEDLER_DIR`, and no `mise.local.toml`, run these from the 
 mise install                                   # the pinned tools
 mise run test                                  # the unit tests, which need neither the install nor Ghidra
 mise run check                                 # format check, the unit tests, and build
-mise run map -- --content content/basic       # the map view; add --seed <seed> --size <1|2|3>
-mise run game -- --content content/basic      # the game view; add --seed <16 digits> --size <1|2|3>
+mise run map -- --content content/basic       # the map view; add --seed <seed> --size <1..8>
+mise run game -- --content content/basic      # the game view; add --seed <16 digits> --size <1..8>
 mise run seed-info -- --content content/basic --seed 1234567812345678
 sh tools/play-run.sh zoom-pan --content content/basic --fps 10   # a play script on the map view
 ```
@@ -117,7 +117,7 @@ The map view opens a window with a seed field and a size picker above the terrai
 mise run map -- --content <folder>
 ```
 
-`--seed <seed>` and `--size <1|2|3>` open the view on that map (`-- --map --content content/basic --seed 1234567812345678 --size 2`): the seed field shows the seed, the size picker selects the size, and the next Apply keeps both. The seed takes the 16-digit form or four groups in one quoted argument (`--seed "1234 5678 1234 5678"`); unquoted groups are a bad seed. Without `--seed` the view opens on its default seed, without `--size` on size 1.
+`--seed <seed>` and `--size <1..8>` open the view on that map (`-- --map --content content/basic --seed 1234567812345678 --size 2`): the seed field shows the seed, the size picker selects the size, and the next Apply keeps both. The seed takes the 16-digit form or four groups in one quoted argument (`--seed "1234 5678 1234 5678"`); unquoted groups are a bad seed. Without `--seed` the view opens on its default seed, without `--size` on size 1. The sizes run from 1 (32 x 32 tiles) to 8 (512 x 256), and each size doubles the one before.
 
 `--content <folder>` chooses the content set for the map view, the game view, and seed info, including with `--play` (`-- --map --content content/basic`). The folder says what it is: a folder that holds `Siedler1.exe` is an install and draws the install's art, and a folder that holds `content.json` is a content set in the content format ([The content format](docs/content-format.md)). `content/basic/` is the repository's own set of that format. It is a `manifest.json` that maps draw terms to PNG files and anchors, plus the PNGs, which hold nothing derived from an install (`tools/basic-art.py` writes the set). The basic set draws these things:
 
@@ -149,7 +149,7 @@ mise run map -- --content <folder>
 The game view is the map view with a game on the shown map that starts at the original's normal speed. Its Speed button runs the game 2, 4, or 8 times as fast:
 
 ```sh
-mise run game -- --content <folder> [--seed <seed>] [--size <1|2|3>]
+mise run game -- --content <folder> [--seed <seed>] [--size <1..8>]
 ```
 
 The task builds the C# project first, so the game runs the current code.
@@ -162,7 +162,7 @@ Seed info prints the digests and counts of the map of one seed and size. It is h
 mise run seed-info -- --content <folder> --seed 1234567812345678 --size 3
 ```
 
-`--seed` is required (the same forms as the map view takes); `--size <1|2|3>` defaults to 1. The report is the same bytes on every run, in this order:
+`--seed` is required (the same forms as the map view takes); `--size <1..8>` defaults to 1. The report is the same bytes on every run, in this order:
 
 - `Seed:` and `Size:`, as given.
 - `Layer digests`: the FNV-1a 64-bit digest of each map layer in `MapLayer` order (Flags, Height, Terrain, Lake, Object, Resource), 16 hex digits. The Resource line says it shares the Lake layer's bytes, so the two digests match.

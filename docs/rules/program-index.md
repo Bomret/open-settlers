@@ -74,6 +74,8 @@ the quit request returns.
 | `0x4684b6` | `StartScreen_ResumeLoaded` | Action 40: resets the countdowns and requests the resume of a loaded game. Entry inferred. | confirmed | game | Slot `0x468288`. |
 | `0x468577` | `StartScreen_OpenLoad` | Action 39: opens the archive window in load mode. Entry inferred. | inferred | game | Slot `0x468280`. |
 | `0x4694e0` | `Game_RequestQuit` | Action 11: requests the end of the main loop. Entry inferred. | confirmed | game | Slot `0x4681a0`. |
+| `0x4696a1` | `StartScreen_SmallerMap` | Action 7: takes 1 off the free-game map size value (`+0x362`) and leaves 1 as it is. Entry inferred; not a function in the dump. | confirmed | game | Slot `0x468180` of the table at `0x468148`. [Map form](map-form.md#map-sizes). |
+| `0x4696cb` | `StartScreen_LargerMap` | Action 8: adds 1 to the free-game map size value (`+0x362`) and leaves the memory class (`+0x30c`) as it is. Entry inferred; not a function in the dump. | confirmed | game | Slot `0x468188` of the table at `0x468148`. [Map form](map-form.md#map-sizes). |
 | `0x448418` | `Game_ConfirmEnd` | Panel action 169: asks for confirmation while the countdown runs; otherwise ends the game. Entry inferred. | inferred | game | Slot `0x446bd4` of the table at `0x44668c`. |
 | `0x448436` | `Game_EndToStartScreen` | Panel action 171: advances the mission number in mission mode and requests the start screens. Entry inferred. | confirmed | game | Slot `0x446be4`. |
 | `0x41e958` | `StartScreen_PlayLogo` | Runs the start-up logo sequence: ten draw steps, each followed by a frame present and `StartScreen_WaitOrSkip`, and returns early when that reports input. | inferred | game | Called by `Game_InitSettings`; draws entries 40 and 41 in palette 3998. |
@@ -101,7 +103,7 @@ Sites:
 - `0x467841`, `0x46786b`, `0x467899`, `0x4678c1`: the four calls that hand one 12-bit seed group each in EDI `+8` to `StartScreen_FormatSeedGroup` (in `StartScreen_ShowSeed`).
 - `0x467941`: the end of the four character stores (in `StartScreen_FormatSeedGroup`).
 - `0x467e12` to `0x467f39`: the parse of the 16 typed seed characters into the three seed words; `0x467f49`: the error exit for a character below `1` or above `8` (in `StartScreen_HandleClick`).
-- `0x4685cf`: the start of the map size loop; `0x4685da` to `0x468603`: doubles the columns, then the rows, then the columns for each step of the size value above 1; `0x468620`: the end of the doubling (in `StartScreen_StartGame`).
+- `0x4685cf`: the start of the map size loop; `0x4685da` to `0x468603`: doubles the columns and the rows in turn, the columns first, once for each step of the size value above 1; `0x468620`: the end of the doubling (in `StartScreen_StartGame`).
 - `0x468ba8`: the return after the seed mask code at `0x468b3d` stores `Map_Seed` (in `Game_SetStartParams`).
 
 ### Main loop
@@ -852,7 +854,7 @@ nothing. The call order of `MapGen_Generate`:
 | `0x424c57` | `MapGen_ResolveObjectOverlap` | Keeps large objects only where their neighbors are free. | inferred | game | Called by `MapGen_PlaceTerrainAndObjects`. |
 | `0x4232ef` | `MapGen_MarkWaterAdjacent` | Marks tiles next to water. | confirmed | game | Pass. |
 | `0x421841` | `MapGen_CountResource1` | Sums the amounts of resource type 1. | confirmed | game | Pass. |
-| `0x421d28` | `Map_ScanWindowTable` | Data: 16-bit words, by map size value, the window of the retry scan (16, 30, 55 buildings for the sizes 1, 2, 3). | confirmed | game | `Map_SetGeometry` copies the entry into `+0x52`; read by `Sim_ClearRetryBits`; read from the executable by `ProgramTablesImporter` (`RuleTables.ScanWindow`). |
+| `0x421d28` | `Map_ScanWindowTable` | Data: 16-bit words, by map size value, the window of the retry scan (16, 30, 55, 90, 150, 220, 350, 500 buildings for the sizes 1 to 8; no size reads the word 0). | confirmed | game | `Map_SetGeometry` copies the entry into `+0x52`; read by `Sim_ClearRetryBits`; read from the executable by `ProgramTablesImporter` (`RuleTables.ScanWindow`). |
 
 The 15 object scatter passes `0x424175`, `0x4241e3`, `0x424247`, `0x4242ab`, `0x42430f`, `0x424373`,
 `0x4243d7`, `0x42443b`, `0x42449f`, `0x424503`, `0x424567`, `0x4245cb`, `0x42462f`, `0x424693`, and
@@ -1109,11 +1111,11 @@ from `+0x21e` to `+0x237`) are in the dump, not here.
 | `+0x284` | `Clock_Elapsed` | 2 | Elapsed whole units of this pass. | confirmed |
 | `+0x288` | `Clock_ElapsedTotal` | 2 | Running total of the elapsed units. | confirmed |
 | `+0x28a` | — | 2 | The copy of `Clock_ElapsedTotal`: `0x42a74a` copies the total into it (`0x42a757`) before it resets the total; `Game_ResetCounters` zeroes it (`0x425a08`). `0x42a7ac`, which `0x42a74a` then calls for each player block, reads it at `0x42a7d8` and `0x42a872`. | confirmed |
-| `+0x30c` | `Memory_SizeClass` | 1 | Low 4 bits: the size class of the game buffer; it caps the free-game map size. | confirmed |
+| `+0x30c` | `Memory_SizeClass` | 1 | Low 4 bits: the size class of the game buffer; it caps the free-game map size. 8 in the History Edition ([Map form](map-form.md#map-sizes)). | confirmed |
 | `+0x320` to `+0x32c` | `Stats_RingIndex` | 2 each | Ring indices and counters of `Stats_RecordHistory`. | confirmed |
 | `+0x352` | `Game_Mode` | 2 | 0 and 1 take a start record, 2 is the free game (default). The meanings of 0, 1, 3, and 4 are inferred. | confirmed for the values |
 | `+0x356`, `+0x358` | `Mission_Number`, `Mission_Highest` | 2 each | The current and the highest reached mission. | inferred |
-| `+0x362` | `FreeGame_SizeClass` | 2 | Free-game map size class, 0 to 3. | inferred |
+| `+0x362` | `FreeGame_SizeClass` | 2 | Free-game map size value, 1 to 8: at most 3 at start-up, then changed by the size buttons `0x4696a1` and `0x4696cb` ([Map form](map-form.md#map-sizes)). | confirmed |
 | `+0x364`, `+0x366`, `+0x368` | `FreeGame_Seed` | 2 each | The free-game seed. | confirmed |
 | `+0x36a` to `+0x37d` | `FreeGame_PlayerSettings` | 20 | The free-game player settings. | confirmed |
 | `+0x37e` | `Game_ModeFlags` | 1 | Bit 2: second view active (inferred). Bit 5: the panel shows player icons. Bit 6: the second view works on player 1. | confirmed for bits 5 and 6 |
@@ -1854,6 +1856,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4692d4` | `FreeGame_RandomizeOpponents` | confirmed | Random generator and map start |
 | `0x4694e0` | `Game_RequestQuit` | confirmed | Program start and game flow |
 | `0x4694f8` | — | inferred | Program start and game flow |
+| `0x4696a1` | `StartScreen_SmallerMap` | confirmed | Program start and game flow |
+| `0x4696cb` | `StartScreen_LargerMap` | confirmed | Program start and game flow |
 | `0x46986d` | `Ai_ExecutorEntry` | confirmed | Simulation |
 | `0x46997a` | `Ai_TaskRotation` | confirmed | Simulation |
 | `0x469a7a` | — | confirmed | Simulation |
@@ -1971,7 +1975,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 611 routines of the 513 functions in the dump's game code band and lists 57 more without a name: 587 confirmed, 69 inferred, 12 unknown.
+Coverage: the index names 613 routines of the 513 functions in the dump's game code band and lists 57 more without a name: 589 confirmed, 69 inferred, 12 unknown.
 <!-- coverage:end -->
 
 Open anchors:

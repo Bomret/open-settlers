@@ -593,7 +593,7 @@ applies it to a game. A layout that does not load therefore fails the unit tests
 
 **The format.** A layout is JSONC, so it allows comments. Its keys draw the map:
 
-- `size`: 1, 2, or 3.
+- `size`: 1 to 8.
 - `seed`.
 - `height` and `terrain`, and optionally `terrainLower`.
 - Optionally `lakes`, a grid of `.` and `L` that sets Flags bit 6 and replaces the derived lake rule.
