@@ -772,7 +772,7 @@ Note: [Map start](map-start.md).
 | --- | --- | --- | --- | --- | --- |
 | `0x466ade` | `Rng_Step` | Advances the random generator by one step. | confirmed | game | Reads `Rng_State`. |
 | `0x41ee3b` | `FreeGame_NewSeed` | Draws three values as the free-game seed, then falls through into `Game_Start`. Its only entry is the jump at `0x41e701` at program start. | confirmed | game | Calls `Rng_Step`. |
-| `0x4692d4` | `FreeGame_RandomizeOpponents` | Seeds the generator from the masked free-game seed and draws the settings of the computer players. | confirmed | game | Called by `FreeGame_NewSeed` and `FreeGame_OpenScreen`. |
+| `0x4692d4` | `FreeGame_RandomizeOpponents` | Seeds the generator from the masked free-game seed, draws the settings of the computer players and the persons, and empties seat 3 or the seats 2 and 3 by one or two more draws ([Map start](map-start.md#the-opponents-from-the-seed)). | confirmed | game | Called by `FreeGame_NewSeed` and `FreeGame_OpenScreen`. |
 | `0x4692aa` | `FreeGame_OpenScreen` | Action 12: opens the free-game page and calls `FreeGame_RandomizeOpponents`; draws no new seed. Entry inferred. | inferred | game | Slot `0x4681a8`. |
 | `0x4690aa` | `StartScreen_SetBar` | Action 14: points at the human player's start stock level (`+0x37a`) and sets it from the height of the click on the bar, 40 at the top to 0 at the bottom, through the bar code at `0x46919a` that the other bar actions share ([Castle](castle.md#the-start-stock)). Entry inferred; not a function in the dump. | confirmed | game | Slot `0x4681b8` of the table at `0x468148`. |
 
@@ -1117,8 +1117,8 @@ from `+0x21e` to `+0x237`) are in the dump, not here.
 | `+0x356`, `+0x358` | `Mission_Number`, `Mission_Highest` | 2 each | The current and the highest reached mission. | inferred |
 | `+0x362` | `FreeGame_SizeClass` | 2 | Free-game map size value, 1 to 8: at most 3 at start-up, then changed by the size buttons `0x4696a1` and `0x4696cb` ([Map form](map-form.md#map-sizes)). | confirmed |
 | `+0x364`, `+0x366`, `+0x368` | `FreeGame_Seed` | 2 each | The free-game seed. | confirmed |
-| `+0x36a` to `+0x37d` | `FreeGame_PlayerSettings` | 20 | The free-game player settings. | confirmed |
-| `+0x37e` | `Game_ModeFlags` | 1 | Bit 2: second view active (inferred). Bit 5: the panel shows player icons. Bit 6: the second view works on player 1. | confirmed for bits 5 and 6 |
+| `+0x36a` to `+0x37d` | `FreeGame_PlayerSettings` | 20 | The free-game player settings: a byte for each of the seats 0 to 3 of the characters (`+0x36a`, 0 is an empty seat), the intelligences (`+0x36e`), the start stock levels (`+0x372`), and the settler rates (`+0x376`), then the persons' stock levels of the players 0 and 1 (`+0x37a`) and their rates (`+0x37c`) ([Map start](map-start.md#the-opponents-from-the-seed)). | confirmed |
+| `+0x37e` | `Game_ModeFlags` | 1 | Bit 1: the opponents come from the world number (set by `FreeGame_RandomizeOpponents`; the meaning is inferred). Bit 2: second view active (inferred). Bit 5: the panel shows player icons. Bit 6: the second view works on player 1. | confirmed for bits 5 and 6 |
 
 ### Player blocks
 

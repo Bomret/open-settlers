@@ -91,9 +91,17 @@ public static class StartStock
     /// </summary>
     public static int SettlerRateOf(Seed seed) => Setting(seed, 20);
 
-    // The setting the draw of that number from the free-game seed gives, scaled to 0 to 40. The draws, in order: 4 rounds of 4
-    // for the four opponents' settings, then the pair for player 1 and the pair for player 0, the human's level and rate.
-    static int Setting(Seed seed, int draws)
+    /// <summary>
+    /// The setting from 0 to 40 that the draw of the number <paramref name="draws"/>, counted from 1, gives (<see cref="Draw"/>).
+    /// </summary>
+    internal static int Setting(Seed seed, int draws) => Draw(seed, draws) * 0x29 >> 16;
+
+    /// <summary>
+    /// The word that the draw of the number <paramref name="draws"/>, counted from 1, of <c>FreeGame_RandomizeOpponents</c> gives from the
+    /// free-game seed. The draws, in order: 4 rounds of 4 for the four seats' settings (<see cref="DerivedOpponents"/>), then the pair
+    /// for player 1 and the pair for player 0, the human's level and rate, then the one or two that empty seats.
+    /// </summary>
+    internal static ushort Draw(Seed seed, int draws)
     {
         var generator = new RandomGenerator
         {
@@ -107,6 +115,6 @@ public static class StartStock
             generator = generator.Step();
         }
 
-        return generator.W0 * 0x29 >> 16;
+        return generator.W0;
     }
 }

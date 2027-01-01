@@ -859,7 +859,7 @@ public sealed class LaunchArgsTests
         var args = LaunchArgs.Parse(["--game-view", "--opponents", "1:0:40:20,10:40:0:40,3:15:20:0", .. Content]);
 
         args.Problems.Should().BeEmpty();
-        args.Opponents.Select(seat =>
+        args.Opponents!.Select(seat =>
                 (
                     seat.Player,
                     seat.Computer!.Value.Character.Value,
@@ -872,8 +872,19 @@ public sealed class LaunchArgsTests
             .Equal((1, 1, 0, (byte?)40, (byte?)20), (2, 10, 40, (byte?)0, (byte?)40), (3, 3, 15, (byte?)20, (byte?)0));
     }
 
+    // Null opponents are those of each game's world number, as a null stock level and rate are.
+    [TestMethod]
+    public void TheOpponentsComeFromTheWorldNumberOnlyWhereTheFlagSaysSeed()
+    {
+        var derived = LaunchArgs.Parse(["--game-view", "--opponents", "seed", .. Content]);
+
+        derived.Problems.Should().BeEmpty();
+        derived.Opponents.Should().BeNull();
+        LaunchArgs.Parse(["--game-view", .. Content]).Opponents.Should().BeEmpty();
+    }
+
     const string OpponentForm =
-        "use <character>:<intelligence>:<stock>:<rate>, a character from 1 to 10 and the others from 0 to 40";
+        "use seed alone, or for each opponent <character>:<intelligence>:<stock>:<rate>, a character from 1 to 10 and the others from 0 to 40";
 
     [TestMethod]
     [DataRow("--game-view --opponents 0:0:0:0", "bad --opponents '0:0:0:0': " + OpponentForm)]
@@ -886,6 +897,8 @@ public sealed class LaunchArgsTests
     [DataRow("--game-view --opponents 1:x:0:0", "bad --opponents '1:x:0:0': " + OpponentForm)]
     [DataRow("--game-view --opponents 1:-1:0:0", "bad --opponents '1:-1:0:0': " + OpponentForm)]
     [DataRow("--game-view --opponents 1:0:0:0,2:0:0", "bad --opponents '2:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents seed,1:0:0:0", "bad --opponents 'seed': " + OpponentForm)]
+    [DataRow("--map --opponents seed", "--opponents applies to --game-view without --layout only")]
     [DataRow("--game-view --opponents 1:0:0:0,", "bad --opponents '': " + OpponentForm)]
     [DataRow(
         "--game-view --opponents 1:0:0:0,2:0:0:0,3:0:0:0,4:0:0:0",

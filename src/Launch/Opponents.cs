@@ -8,10 +8,14 @@ namespace OpenSettlers.Launch;
 /// <summary>
 /// The computer players of a game without a layout, as the value of <see cref="LaunchArgs.OpponentsFlag"/> names them:
 /// <c>&lt;character&gt;:&lt;intelligence&gt;:&lt;stock&gt;:&lt;rate&gt;</c> for each, separated by commas. The character goes from 1 to 10, as the
-/// free-game screen of the original offers it, and the other three from 0 to 40, as its bars do.
+/// free-game screen of the original offers it, and the other three from 0 to 40, as its bars do. The value <c>seed</c> names none of them: each
+/// game's world number then gives its computer players (<see cref="DerivedOpponents"/>).
 /// </summary>
 public static class Opponents
 {
+    /// <summary>The value that takes the computer players from each game's world number.</summary>
+    const string FromSeed = "seed";
+
     /// <summary>The most computer players a game holds: every seat but player 0's.</summary>
     const int Most = Territory.Players - 1;
 
@@ -23,10 +27,18 @@ public static class Opponents
 
     /// <summary>
     /// Reads the value into the setups of the players 1, 2, and 3 in turn. Each setup names its own start stock level and settler rate, because the
-    /// game's own are those of player 0. A bad value gives no setup and the <paramref name="problem"/>; a good one gives null there.
+    /// game's own are those of player 0. The value <c>seed</c> gives null. A bad value gives an empty list and the <paramref name="problem"/>; a good
+    /// one gives no problem.
     /// </summary>
-    public static IReadOnlyList<PlayerSetup> Parse(string value, out string? problem)
+    public static IReadOnlyList<PlayerSetup>? Parse(string value, out string? problem)
     {
+        if (value == FromSeed)
+        {
+            problem = null;
+
+            return null;
+        }
+
         var entries = value.Split(',');
         if (entries.Length > Most)
         {
@@ -47,7 +59,7 @@ public static class Opponents
             )
             {
                 problem =
-                    $"bad {LaunchArgs.OpponentsFlag} '{entry}': use <character>:<intelligence>:<stock>:<rate>, a character from {Character.First} to {LastCharacter} and the others from 0 to {Highest}";
+                    $"bad {LaunchArgs.OpponentsFlag} '{entry}': use {FromSeed} alone, or for each opponent <character>:<intelligence>:<stock>:<rate>, a character from {Character.First} to {LastCharacter} and the others from 0 to {Highest}";
 
                 return [];
             }

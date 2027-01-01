@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Application.Settlers;
 using OpenSettlers.Domain;
 using OpenSettlers.Launch;
+using OpenSettlers.MapView;
 
 namespace OpenSettlers.Tests;
 
@@ -21,15 +22,16 @@ public sealed class SeededOpponentsTests
         int rate = 20
     )
     {
-        Seed.TryParse(seedText, out var seed, out _);
+        var state = MapViewState.Open(tables, seedText, MapSize.Offered[0].Value);
         LayoutLoad
             .Start(
                 null,
                 tables,
-                MapGenerator.Generate(tables, seed.ToMapSeed(), MapSize.Offered[0]),
+                state.Map!,
                 stock,
                 rate,
-                LaunchArgs.Parse(["--game-view", "--opponents", opponents, "--content", "/sets/any"]).Opponents,
+                LaunchArgs.Parse(["--game-view", "--opponents", opponents, "--content", "/sets/any"]).Opponents
+                    ?? state.Opponents,
                 out var game,
                 out var message
             )
@@ -54,6 +56,33 @@ public sealed class SeededOpponentsTests
             .Select(player => (int)game.SupplyStateOf(player)!.Period)
             .Should()
             .Equal(2000, 1000, 3000);
+    }
+
+    // The seed 1234567812345678 gives the characters 6, 7, and 7, the intelligences 11, 1, and 0, the levels 7, 30, and 26, and the rates 21, 20, and 3
+    // (src/Adapters.Tests/Computer/free-game-opponents.txt).
+    [TestMethod]
+    public void TheOpponentsOfTheWorldNumberPlayOnTheBasicSet()
+    {
+        var game = Started(Basic(), "seed");
+        while (game.TickCount < 3000)
+        {
+            game.Tick();
+        }
+
+        Enumerable.Range(0, 4).Select(game.Players.IsComputer).Should().Equal(false, true, true, true);
+        new[] { 1, 2, 3 }.Select(player => (int)game.Players.FieldsOf(player)!.StartStock).Should().Equal(7, 30, 26);
+        new[] { 1, 2, 3 }
+            .Where(player =>
+                game.Players.HasCastle(player)
+                && game.Buildings.Any(building =>
+                    building.Player == player
+                    && !building.IsFree
+                    && !building.Constructing
+                    && building.Type != BuildingType.Castle
+                )
+            )
+            .Should()
+            .NotBeEmpty(because: "a derived opponent places its castle and finishes a building");
     }
 
     // The seed 8765432187654321 on size 1 with nobody's castle of the person: the players 3 and 1 place castles at the ticks 311 and 573, and their land

@@ -231,7 +231,7 @@ _Avoid_: dummy player, enemy (an enemy is any other player)
 
 **Computer player**
 A player in the game, 1 to 3, whose commands the computer opponent sends. A layout marks it on its castle entry, and
-in a seeded game the launch flag `--opponents` names it, each with its character and its intelligence. A game with a computer player runs 49 phases instead of 33.
+in a seeded game the launch flag `--opponents` names it or takes it from the seed, each with its character and its intelligence. A game with a computer player runs 49 phases instead of 33.
 _Avoid_: AI player, bot, CPU
 
 **Computer opponent**

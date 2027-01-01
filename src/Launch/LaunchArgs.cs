@@ -46,7 +46,7 @@ public enum LaunchMode
 /// <c>--game-view</c> without a layout only; a value that is no integer from 0 to 40, a repeat, or another mode is a bad argument.
 /// Two different mode flags with <c>--stock</c> give only the mode problem. <c>--rate &lt;0..40&gt;</c> sets the settler rate of the
 /// human player (<see cref="Rate"/>) under the same rules as <c>--stock</c>, and so does <c>--opponents &lt;value&gt;</c>, which names one to three
-/// computer players (<see cref="Opponents"/>).
+/// computer players or takes them from the world number (<see cref="Opponents"/>).
 /// <c>--minimized</c> takes no value and minimizes the window of a play run (<see cref="Minimized"/>); without
 /// <c>--play</c>, or repeated, it is a bad argument. <c>--play</c> under Movie Maker whose window started at any size
 /// other than <see cref="PlayWindowWidth"/> x <see cref="PlayWindowHeight"/> is a bad argument; without Movie Maker only
@@ -144,10 +144,11 @@ public sealed class LaunchArgs
     public int? Rate { get; init; }
 
     /// <summary>
-    /// The setups of the computer players the opponents flag named, on the seats 1, 2, and 3 in turn (<see cref="Launch.Opponents"/>); empty when no
+    /// The setups of the computer players the opponents flag named, on the seats 1, 2, and 3 in turn (<see cref="Launch.Opponents"/>); null where its
+    /// value is <c>seed</c>, and each game then takes the ones its world number gives (<see cref="MapView.MapViewState.Opponents"/>); empty when no
     /// valid opponents flag was given, and the game then holds player 0 alone.
     /// </summary>
-    public IReadOnlyList<PlayerSetup> Opponents { get; init; } = [];
+    public IReadOnlyList<PlayerSetup>? Opponents { get; init; } = [];
 
     /// <summary>The play script path as given; null when no valid play flag was given.</summary>
     public string? Play { get; init; }
@@ -185,7 +186,7 @@ public sealed class LaunchArgs
         var stockGiven = false;
         int? rate = null;
         var rateGiven = false;
-        IReadOnlyList<PlayerSetup> opponents = [];
+        IReadOnlyList<PlayerSetup>? opponents = [];
         var opponentsGiven = false;
         var minimized = false;
         for (var i = 0; i < args.Length; i++)
