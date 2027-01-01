@@ -949,8 +949,11 @@ public sealed class LaunchArgsTests
     [DataRow("--load 1 --load 2", "repeated --load")]
     [DataRow("--map --load 1", "--load starts the game view, it does not go with --map")]
     [DataRow("--check --load 1", "--load starts the game view, it does not go with --check")]
-    [DataRow("--load 1 --seed 5", "--seed does not apply to --load, the save holds a whole game")]
-    [DataRow("--game-view --load 1 --seed 5", "--seed does not apply to --load, the save holds a whole game")]
+    [DataRow("--load 1 --seed 1234567812345678", "--seed does not apply to --load, the save holds a whole game")]
+    [DataRow(
+        "--game-view --load 1 --seed 1234567812345678",
+        "--seed does not apply to --load, the save holds a whole game"
+    )]
     [DataRow("--load 1 --size 3", "--size does not apply to --load, the save holds a whole game")]
     [DataRow("--load 1 --layout x", "--layout does not apply to --load, the save holds a whole game")]
     [DataRow("--game-view --load 1 --stock 3", "--stock does not apply to --load, the save holds a whole game")]
