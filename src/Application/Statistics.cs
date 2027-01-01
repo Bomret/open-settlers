@@ -30,8 +30,17 @@ public sealed class Statistics(
     // The clock units between two share checks (0x425cd3).
     const ushort CheckUnits = 1500;
 
+    // The clock units between two goods turns (the mark +0x210).
+    const ushort GoodsUnits = 6000;
+
     const int Categories = 4;
     const int Spacings = 4;
+
+    // The lowest share that is above three quarters, which the whole percent of exactly three quarters, 74, stays below (0x426809, 0x42687e).
+    const int WinningShare = 75;
+
+    // The weights the buildings of all players must reach before a player can win (0x4263ec).
+    const uint WinningWeight = 50;
 
     // The entries of the ring before it that a ring of the spacings 1 to 3 skips between two of its own (0x425d6e, 0x425dc5, 0x425e18).
     static readonly int[] Skipped = [3, 4, 4];
@@ -41,8 +50,21 @@ public sealed class Statistics(
     readonly int[] _shareCountdowns = new int[Spacings - 1];
     ushort _sharesStamp;
 
-    /// <summary>The number of the player who won, or null while none has.</summary>
-    public int? Winner { get; private set; }
+    // For each good, the count each player made since the last goods turn (the bytes -0x6e to -0x55), and the players' rings (+0x11c4).
+    readonly Dictionary<Good, byte[]> _made = goods.ToDictionary(good => good, _ => new byte[Territory.Players]);
+    readonly Dictionary<Good, byte[]> _production = goods.ToDictionary(
+        good => good,
+        _ => new byte[Territory.Players * ProductionEntries]
+    );
+    int _productionPosition;
+    ushort _goodsStamp;
+
+    /// <summary>
+    /// The number of the player who won, or null while none has (the word <c>+0x5e</c>). Once set it stays. A game whose setup names no player beside
+    /// the first one starts with that player as its winner (<c>0x42055e</c>), and nothing is declared in it.
+    /// </summary>
+    public int? Winner { get; private set; } =
+        Enumerable.Range(1, Territory.Players - 1).Any(players.HasGameBit) ? null : 0;
 
     /// <summary>The player's share in percent, as the last share check took it: 0 to 99.</summary>
     public int Share(int player, StatisticsCategory category) =>
@@ -55,13 +77,27 @@ public sealed class Statistics(
         OldestFirst(Ring(player, (int)category, (int)spacing), _sharePositions[(int)spacing]);
 
     /// <summary>The count of the good the player made in each minute, the oldest first. An entry from before the game's start is 0.</summary>
-    public IReadOnlyList<byte> Production(int player, Good good) => new byte[ProductionEntries];
+    public IReadOnlyList<byte> Production(int player, Good good) =>
+        OldestFirst(
+            _production[good].AsSpan(Territory.CheckPlayer(player) * ProductionEntries, ProductionEntries),
+            _productionPosition
+        );
 
     /// <summary>The fingerprint of the whole state: two games with the same statistics and the same winner give the same number.</summary>
     public ulong Digest() => 0;
 
     /// <summary>Takes back the state <paramref name="state"/> holds.</summary>
     internal void Restore(StatisticsState state) { }
+
+    /// <summary>A settler of the player made the good (<c>0x43e20d</c>, <c>0x436c22</c>). The count stays at 255 until the next goods turn.</summary>
+    internal void CountMade(int player, Good good)
+    {
+        ref var made = ref _made[good][player];
+        if (made < byte.MaxValue)
+        {
+            made++;
+        }
+    }
 
     /// <summary>Runs at the end of a pass: takes the shares and moves the goods made into their rings where they fall due.</summary>
     internal void Record()
@@ -70,9 +106,28 @@ public sealed class Statistics(
         {
             _sharesStamp += CheckUnits;
             TakeShares();
+            DeclareWinner();
         }
 
-        _ = goods;
+        if (ClockUnits.Since(clock.Now, _goodsStamp) >= GoodsUnits)
+        {
+            _goodsStamp += GoodsUnits;
+            MoveGoodsMade();
+        }
+    }
+
+    // The goods turn: what each player made since the last one goes into the rings, and the counts start again at 0.
+    void MoveGoodsMade()
+    {
+        _productionPosition = (_productionPosition + 1) % ProductionEntries;
+        foreach (var (good, made) in _made)
+        {
+            for (var player = 0; player < Territory.Players; player++)
+            {
+                _production[good][player * ProductionEntries + _productionPosition] = made[player];
+                made[player] = 0;
+            }
+        }
     }
 
     // The share check (0x425cde to 0x4260b6): the rings whose turn it is move on, then the shares of each category go into them.
@@ -87,6 +142,28 @@ public sealed class Statistics(
         Write(StatisticsCategory.Land, land, rings);
         Write(StatisticsCategory.Buildings, buildings, rings);
         Write(StatisticsCategory.Strength, strength, rings);
+    }
+
+    // The end of the share check (0x42639a): the first player above three quarters of both the land and the strength.
+    void DeclareWinner()
+    {
+        if (Winner is not null || players.Weight.Aggregate((total, weight) => total + weight) < WinningWeight)
+        {
+            return;
+        }
+
+        for (var player = 0; player < Territory.Players; player++)
+        {
+            if (
+                Share(player, StatisticsCategory.Land) >= WinningShare
+                && Share(player, StatisticsCategory.Strength) >= WinningShare
+            )
+            {
+                Winner = player;
+
+                return;
+            }
+        }
     }
 
     static uint[] OfEachPlayer(Func<int, uint> value) => [.. Enumerable.Range(0, Territory.Players).Select(value)];

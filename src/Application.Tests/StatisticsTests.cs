@@ -93,6 +93,23 @@ public sealed class StatisticsTests
                 );
             }
 
+            if (line.ContainsKey("produced"))
+            {
+                // The counters before a goods turn hold what was made since the turn before it.
+                foreach (
+                    var made in line["made"]
+                        .Split(';')
+                        .Where(text => text != "-")
+                        .Select(text => text.Split('.').Select(int.Parse).ToArray())
+                )
+                {
+                    for (var count = 0; count < made[2]; count++)
+                    {
+                        world.Statistics.CountMade(made[0], TestCatalog.GoodOf(made[1]));
+                    }
+                }
+            }
+
             world.RunTo(pass);
             afterPass(world, line);
         }
@@ -171,5 +188,84 @@ public sealed class StatisticsTests
                 }
             }
         }
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Cases))]
+    public void TheWinnerIsDeclaredAtTheOriginalsCheckAndStays(string name)
+    {
+        var scenario = Scenario(name);
+        var declaredAt = new List<string>();
+        int? before = null;
+
+        Play(
+            scenario,
+            (world, line) =>
+            {
+                (world.Statistics.Winner ?? -1)
+                    .ToString(CultureInfo.InvariantCulture)
+                    .Should()
+                    .Be(line["winner"], because: $"{name}: the winner after pass {line["pass"]}");
+                if (world.Statistics.Winner != before)
+                {
+                    declaredAt.Add(line["pass"]);
+                    before = world.Statistics.Winner;
+                }
+            }
+        );
+
+        declaredAt
+            .Should()
+            .Equal(
+                PassLines(scenario)
+                    .Where(entry => entry.Line["winner"] != "-1")
+                    .Take(1)
+                    .Select(entry => entry.Line["pass"])
+            );
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Cases))]
+    public void TheGoodsMadeMoveIntoTheRingsEveryMinuteAsTheOriginalsDo(string name)
+    {
+        var scenario = Scenario(name);
+
+        var world = Play(scenario, (_, _) => { });
+
+        var (rings, at) = Rings(scenario, "goods");
+        foreach (var player in Enumerable.Range(0, Territory.Players))
+        {
+            for (var code = 1; code <= TestCatalog.Names.Length; code++)
+            {
+                world
+                    .Statistics.Production(player, TestCatalog.GoodOf(code))
+                    .Should()
+                    .Equal(
+                        OldestFirst(
+                            rings.GetValueOrDefault($"{player},{code}", ""),
+                            at[^1],
+                            Statistics.ProductionEntries
+                        ),
+                        because: $"{name}: player {player}'s ring of the good {code}"
+                    );
+            }
+        }
+    }
+
+    [TestMethod]
+    public void TheCountOfAGoodMadeStaysAt255UntilTheNextGoodsTurnAndStartsAgainAt0()
+    {
+        var world = new World();
+        for (var made = 0; made < 300; made++)
+        {
+            world.Statistics.CountMade(1, Good.Plank);
+        }
+
+        world.RunTo(750);
+        world.Statistics.CountMade(1, Good.Plank);
+        world.RunTo(1500);
+
+        world.Statistics.Production(1, Good.Plank).TakeLast(2).Should().Equal(255, 1);
+        world.Statistics.Production(0, Good.Plank).Should().OnlyContain(count => count == 0);
     }
 }
