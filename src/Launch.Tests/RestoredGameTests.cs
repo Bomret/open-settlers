@@ -193,7 +193,7 @@ public sealed class RestoredGameTests
     }
 
     // The game of a save with the state, loaded as another launch loads it: with the rules read again.
-    static Game Loaded(GameState state, RuleTables tables, Func<RuleTables> read)
+    internal static Game Loaded(GameState state, RuleTables tables, Func<RuleTables> read)
     {
         var folder = Directory.CreateTempSubdirectory("restored-game").FullName;
         try

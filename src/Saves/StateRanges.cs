@@ -10,9 +10,10 @@ using OpenSettlers.Domain.Transport;
 namespace OpenSettlers.Saves;
 
 /// <summary>
-/// The range of every whole number a state holds, by the record and the member that hold it. A slot lies in its table, a coordinate on the map, and a
-/// cursor in what it runs over, because a rule that meets another value stops the game with an error at some later tick. A number that no rule uses to find
-/// something has no bound: a doubtful bound would refuse a good save.
+/// The range of every whole number a state holds, by the record and the member that hold it. A slot lies in its table and a coordinate on the map, because
+/// a rule that meets another value stops the game with an error at some later tick. The game also keeps slots of things that are gone, which can lie past
+/// the end of a table, and the rules check those before they use them. A number that no rule uses to find something has no bound: a doubtful bound would
+/// refuse a good save.
 /// </summary>
 /// <param name="state">The state whose tables and map bound its slots and coordinates.</param>
 sealed class StateRanges(GameState state)
@@ -35,8 +36,16 @@ sealed class StateRanges(GameState state)
     static readonly Range Flag = (of, _) => (0, of.Flags - 1);
     static readonly Range Settler = (of, _) => (0, of.Settlers - 1);
 
-    // A settler that left its table, which can have become shorter since: no rule reads the slot without a check.
+    // A thing that left its table, which can have become shorter since: any slot the table can ever hold. No rule reads such a slot without a check. A
+    // building stands on a node of its own, and a storage in a building of its own.
     static readonly Range FormerSettler = (of, _) => (0, SettlerTable.SizeOf(of._size) - 1);
+    static readonly Range FormerFlag = (_, _) => (0, FlagTable.Capacity - 1);
+    static readonly Range FormerBuilding = NodeIndex;
+    static readonly Range FormerStorage = NodeIndex;
+
+    // The flag a good is bound for. An empty place keeps the destination of the good that left it, and a good that is handed over keeps its own, where the
+    // flag goes. Every rule compares a destination or searches the roads for it, and the search gives up a destination that is no flag.
+    static readonly Range Destination = FormerFlag;
 
     // The ranges by "record.member". An entry of a tuple has the name of the member with the tuple, and its place in it.
     static readonly Dictionary<string, Range> ByMember = new()
@@ -49,8 +58,9 @@ sealed class StateRanges(GameState state)
         ["GameState.ObjectPass.4"] = Row,
         ["GameState.PassPhase"] = (_, holder) =>
             (0, ((GameState)holder).Start.Setup.Players.Any(player => player.Computer is not null) ? 48 : 32),
-        ["GameState.PassScanCursor"] = (of, _) => (0, of.Buildings),
-        ["GameState.CarrierFlagCursor"] = (of, _) => (0, of.Flags),
+        // A scan stops behind the last thing of its table, which can go in the same tick. The next scan starts anew where its cursor lies past the end.
+        ["GameState.PassScanCursor"] = (of, _) => (0, of.Nodes),
+        ["GameState.CarrierFlagCursor"] = UpTo(FlagTable.Capacity),
         ["StartParameters.StockLevel"] = Byte,
         ["StartParameters.SettlerRate"] = Byte,
         ["GameStart.MoraleShare"] = Word,
@@ -60,7 +70,15 @@ sealed class StateRanges(GameState state)
         ["MapState.Resource1Total"] = Any,
         ["BuildingState.X"] = OrNone(Column),
         ["BuildingState.Y"] = OrNone(Row),
-        ["BuildingState.Flag"] = OrNone(Flag),
+        ["BuildingState.Flag"] = (of, holder) =>
+            ((BuildingState)holder) switch
+            {
+                // A free slot has no flag.
+                { Type.IsNone: true } => (-1, -1),
+                // The flag of a building that burns can have gone with it, and no rule takes a building that burns to its flag.
+                { IsDemolishing: true } => FormerFlag(of, holder),
+                _ => Flag(of, holder),
+            },
         ["BuildingState.Player"] = Player,
         ["BuildingState.Asked"] = FormerSettler,
         ["BuildingState.EnemyDistance"] = UpTo(MilitarySetting.Lines - 1),
@@ -79,7 +97,7 @@ sealed class StateRanges(GameState state)
         ["LengthClass.Value"] = UpTo(RuleTables.RoadCapacityCount - 1),
         ["FlagSideState.Carriers"] = Count,
         ["FlagSideState.WaitingPlace"] = UpTo(7),
-        ["FlagPlaceState.Destination"] = Flag,
+        ["FlagPlaceState.Destination"] = Destination,
         ["GoodClass.Class"] = UpTo(7),
         ["Road.FromSlot"] = Flag,
         ["Road.ToSlot"] = Flag,
@@ -89,13 +107,13 @@ sealed class StateRanges(GameState state)
         ["SettlerState.Y"] = Row,
         ["StorageTableState.Limit"] = Count,
         ["StorageItemState.Player"] = Player,
-        ["StorageItemState.Slot"] = InTable((of, _) => (0, of.Storages - 1)),
-        ["StorageItemState.BuildingSlot"] = InTable(Building),
-        ["StorageItemState.FlagSlot"] = InTable(Flag),
+        ["StorageItemState.Slot"] = OfStorage((of, _) => (0, of.Storages - 1), FormerStorage),
+        ["StorageItemState.BuildingSlot"] = OfStorage(Building, FormerBuilding),
+        ["StorageItemState.FlagSlot"] = OfStorage(Flag, FormerFlag),
         ["StorageItemState.LeavingCount"] = Count,
         ["StorageItemState.Waiting"] = Count,
         ["StorageItemState.Stock"] = Count,
-        ["OutstandingSlot.Destination"] = Flag,
+        ["OutstandingSlot.Destination"] = Destination,
         ["PlayerState.Strength"] = Any,
         ["PlayerState.KnightsAt"] = Any,
         ["PlayerState.GoldInBuildings"] = Any,
@@ -166,7 +184,7 @@ sealed class StateRanges(GameState state)
         ["ToFlag.At"] = Flag,
         ["ToRoad.At"] = Flag,
         ["ToStorage.Target"] = Flag,
-        ["Load.Destination"] = Flag,
+        ["Load.Destination"] = Destination,
         ["Trip.Memory"] = Any,
         ["WaitsInCastle.Storage"] = (of, _) => (0, Math.Max(0, of.Storages - 1)),
         ["Walks.Tries"] = Any,
@@ -190,8 +208,8 @@ sealed class StateRanges(GameState state)
         ["Mines.Phase"] = UpTo(10),
         ["Bakes.Phase"] = UpTo(2),
         ["TendsPigs.Phase"] = UpTo(6),
-        ["StepsOutWithGood.Destination"] = Flag,
-        ["PutsDownGood.Destination"] = Flag,
+        ["StepsOutWithGood.Destination"] = Destination,
+        ["PutsDownGood.Destination"] = Destination,
         ["Cuts.Count"] = UpTo(5),
         ["Cuts.Memory"] = Any,
         ["Plants.Memory"] = Any,
@@ -219,6 +237,7 @@ sealed class StateRanges(GameState state)
 
     readonly MapSize _size = state.Map.Size;
     readonly ImmutableArray<StorageItemState> _outside = state.Storages.Outside;
+    readonly ImmutableArray<StorageItemState?> _storages = state.Storages.Items;
 
     /// <summary>The names of the members with a range, each as the record and the member.</summary>
     public static IReadOnlyCollection<string> Members => ByMember.Keys;
@@ -231,7 +250,7 @@ sealed class StateRanges(GameState state)
 
     int Settlers => state.Settlers.Length;
 
-    int Storages => state.Storages.Items.Length;
+    int Storages => _storages.Length;
 
     /// <summary>Whether the number lies in the range of its member; true for a member without a range, whose type is its bound.</summary>
     /// <param name="member">The record and the member that hold the number.</param>
@@ -254,7 +273,11 @@ sealed class StateRanges(GameState state)
     // -1 stands for nothing, as in a free slot of a table.
     static Range OrNone(Range range) => (of, holder) => range(of, holder) with { Low = -1 };
 
-    // The store of a player outside every storage has no slot and no building, and a storage of the table has both.
-    static Range InTable(Range range) =>
-        (of, holder) => of._outside.Any(store => ReferenceEquals(store, holder)) ? (-1, -1) : range(of, holder);
+    // The store of a player outside every storage has no slot, no building, and no flag. A storage of the table has all three, and the item a fallen castle
+    // left keeps the ones it had.
+    static Range OfStorage(Range standing, Range fallen) =>
+        (of, holder) =>
+            of._outside.Any(store => ReferenceEquals(store, holder)) ? (-1, -1)
+            : of._storages.Any(store => ReferenceEquals(store, holder)) ? standing(of, holder)
+            : fallen(of, holder);
 }

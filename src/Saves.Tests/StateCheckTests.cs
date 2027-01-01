@@ -20,7 +20,7 @@ public sealed class StateCheckTests : IDisposable
     // A state with one value out of its range, by the member the refusal names.
     static readonly Dictionary<string, Func<GameState, GameState>> Broken = new()
     {
-        ["GameState.PassScanCursor"] = state => state with { PassScanCursor = 1 },
+        ["GameState.PassScanCursor"] = state => state with { PassScanCursor = -1 },
         ["GameState.CarrierFlagCursor"] = state => state with { CarrierFlagCursor = -1 },
         ["GameState.ObjectPass.3"] = state => state with { ObjectPass = (0, 0, state.Map.Size.Width, 0, 0) },
         ["GameState.OwnedNodes"] = state => state with { OwnedNodes = [0, 0, 0, -1] },

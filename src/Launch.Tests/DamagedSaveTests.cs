@@ -82,6 +82,46 @@ public sealed partial class DamagedSaveTests : IDisposable
         stopped.Should().BeEmpty();
     }
 
+    // The slots the game keeps of things that can be gone, and the destination of every good. No rule finds a thing by one of them unchecked, so any slot the
+    // table can ever hold stops no game.
+    [TestMethod]
+    [DataRow(200, false)]
+    [DataRow(200, true)]
+    [DataRow(int.MaxValue, false)]
+    [DataRow(int.MaxValue, true)]
+    public void AGameWhoseKeptSlotsLieFarPastTheirTablesGoesOn(int slot, bool fallen)
+    {
+        var state = Opened(SaveOf("computer-opponent", 3000, fallen), out var front);
+        var flag = Math.Min(slot, FlagTable.Capacity - 1);
+        var place = Math.Min(slot, (32 * 32) - 1);
+
+        state["PassScanCursor"] = place;
+        state["CarrierFlagCursor"] = flag;
+        var bound = Records(state).Where(record => record["Destination"] is not null).ToList();
+        bound.ForEach(record => record["Destination"] = flag);
+        var burning = state["Buildings"]!.AsArray().Where(building => (bool)building!["IsDemolishing"]!).ToList();
+        burning.ForEach(building => building!["Flag"] = flag);
+        var freed = state["Players"]!["Blocks"]!
+            .AsArray()
+            .Select(block => block!["FreedCastleItem"])
+            .OfType<JsonNode>();
+        foreach (var item in freed)
+        {
+            item["Slot"] = place;
+            item["BuildingSlot"] = place;
+            item["FlagSlot"] = flag;
+        }
+
+        bound.Should().Contain(record => record["Good"] != null, because: "goods are on their way");
+        burning.Any().Should().Be(fallen);
+        freed.Any().Should().Be(fallen);
+        Load(Closed(front, state), out var game).Should().Be(0);
+        for (var tick = 0; tick < 3000; tick++)
+        {
+            game!.Tick();
+        }
+    }
+
     string? Failure(byte[] file)
     {
         try
@@ -109,7 +149,7 @@ public sealed partial class DamagedSaveTests : IDisposable
         return SaveLoad.Run(Slots, 1, Tables, out _, out game, out _);
     }
 
-    byte[] SaveOf(string layout, int ticks)
+    byte[] SaveOf(string layout, int ticks, bool fallen = false)
     {
         var game = ComputerOpponentLayoutTests.Started(
             Tables,
@@ -118,6 +158,11 @@ public sealed partial class DamagedSaveTests : IDisposable
         while (game.TickCount < ticks)
         {
             game.Tick();
+        }
+
+        if (fallen)
+        {
+            game.TakeCastleDown(1).Should().BeTrue();
         }
 
         Slots.Write(1, Save.Of("1234567812345678", game.State()), Tables).Should().BeNull();
@@ -160,6 +205,14 @@ public sealed partial class DamagedSaveTests : IDisposable
 
         return [.. head, .. content.ToArray()];
     }
+
+    static IEnumerable<JsonObject> Records(JsonNode? node) =>
+        node switch
+        {
+            JsonObject record => record.SelectMany(member => Records(member.Value)).Prepend(record),
+            JsonArray entries => entries.SelectMany(Records),
+            _ => [],
+        };
 
     // The first number of each member, by the path with the names of the kinds and without the places in the lists.
     static void CollectNumbers(JsonNode? node, string path, Dictionary<string, JsonNode> members)
