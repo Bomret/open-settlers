@@ -13,15 +13,20 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class SeededOpponentsTests
 {
-    static Game Started(RuleTables tables, string opponents, int size = 1, int stock = 20, int rate = 20)
+    static Game Started(
+        RuleTables tables,
+        string opponents,
+        string seedText = "1234567812345678",
+        int stock = 20,
+        int rate = 20
+    )
     {
-        MapSize.TryFromValue(size, out var mapSize, out _);
-        Seed.TryParse("1234567812345678", out var seed, out _);
+        Seed.TryParse(seedText, out var seed, out _);
         LayoutLoad
             .Start(
                 null,
                 tables,
-                MapGenerator.Generate(tables, seed.ToMapSeed(), mapSize!),
+                MapGenerator.Generate(tables, seed.ToMapSeed(), MapSize.Offered[0]),
                 stock,
                 rate,
                 LaunchArgs.Parse(["--game-view", "--opponents", opponents, "--content", "/sets/any"]).Opponents,
@@ -49,5 +54,55 @@ public sealed class SeededOpponentsTests
             .Select(player => (int)game.SupplyStateOf(player)!.Period)
             .Should()
             .Equal(2000, 1000, 3000);
+    }
+
+    // The seed 8765432187654321 on size 1 with nobody's castle of the person: the players 3 and 1 place castles at the ticks 311 and 573, and their land
+    // leaves the player 2 no site. The first attack of one computer player on another is launched at 5525 on the basic set and at 11023 on the install.
+    [TestMethod]
+    public void TheOpponentsPlaceCastlesBuildExpandAndAttackOnTheBasicSetBeforeThePersonHasACastle() =>
+        PlaysToItsFirstAttack(Basic(), bound: 6000);
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheOpponentsPlaceCastlesBuildExpandAndAttackOnTheInstallBeforeThePersonHasACastle() =>
+        PlaysToItsFirstAttack(ComputerOpponentLayoutTests.HistoryEdition(), bound: 11100);
+
+    static void PlaysToItsFirstAttack(RuleTables tables, int bound)
+    {
+        var digests = new List<ulong>();
+        for (var run = 0; run < 2; run++)
+        {
+            var game = Started(tables, "3:40:40:40,8:40:40:40,10:40:40:40", seedText: "8765432187654321");
+            var castleLand = new Dictionary<int, int>();
+            while (game.TickCount < bound)
+            {
+                game.Tick();
+                foreach (var player in new[] { 1, 2, 3 }.Where(game.Players.HasCastle))
+                {
+                    castleLand.TryAdd(player, game.OwnedNodes(player));
+                }
+            }
+
+            castleLand.Keys.Should().BeEquivalentTo([1, 3], because: "the player 2 finds no site");
+            game.Players.ExecutorState[2].Should().Be(ComputerExecutor.Siting, because: "it goes on looking");
+            foreach (var (player, land) in castleLand)
+            {
+                game.OwnedNodes(player).Should().BeGreaterThan(land, because: $"player {player}'s land grew");
+                game.Buildings.Count(building =>
+                        building.Player == player
+                        && !building.IsFree
+                        && !building.Constructing
+                        && building.Type != BuildingType.Castle
+                    )
+                    .Should()
+                    .BeGreaterThan(3, because: $"player {player} finished buildings");
+            }
+
+            game.History.Events.All.Should()
+                .Contain(entry => entry.Type == EventType.AttackLaunched, because: "a computer player attacked");
+            digests.Add(game.Digest());
+        }
+
+        digests[1].Should().Be(digests[0], because: "two runs of one seed and setup give one digest (INV-0002)");
     }
 }
