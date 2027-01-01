@@ -7,9 +7,9 @@ namespace OpenSettlers.Application.Jobs;
 /// the start routine of job 15 at the door (<c>0x43d33d</c>) makes that request, and state 0x23 (<c>0x43386b</c>) takes a grain out of the
 /// building's fill, grinds it in four stretches (two grindings of 0x17f clock units with the node held, each followed by a pause of
 /// 0x5dc units with the node free), and sends the miller out with flour (state 0xb, <c>0x43e1d0</c>), who lays it on the flag (state 0xd,
-/// <c>0x43c6aa</c>) and goes back in. **Not ported:** the player statistic the step out counts (the goods made). It is the rules module of the
+/// <c>0x43c6aa</c>) and goes back in. The step out counts the good for the player's statistics. It is the rules module of the
 /// miller job (<see cref="JobRules{TJob}"/>) and takes the movement, the flag table (the mill's flag holds its request and takes the flour),
-/// the history, and the step out with the flour and the put of it (<see cref="HutWork.StepOutWithGood"/>) from the <see cref="JobParts"/>.
+/// the history, and the step out with the flour and the put of it (<see cref="HutWork.StepOutWithNewGood"/>) from the <see cref="JobParts"/>.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class MillerRules(JobParts parts) : JobRules<Miller>(parts)
@@ -118,7 +118,7 @@ public sealed class MillerRules(JobParts parts) : JobRules<Miller>(parts)
         _history.RecordSettler(slot, EventType.Grinds, Cause.Settlers);
         if (done)
         {
-            _hut.StepOutWithGood(slot, settler);
+            _hut.StepOutWithNewGood(slot, settler);
         }
     }
 

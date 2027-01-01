@@ -7,9 +7,9 @@ namespace OpenSettlers.Application.Jobs;
 /// flour, the start routine of job 16 at the door (<c>0x43d3d9</c>) makes that request, and state 0x24 (<c>0x433694</c>) takes a flour out of
 /// the building's fill, bakes it (0x2ff clock units with the node held, then a pause of 0x5dc units with the node free), and sends the baker
 /// out with bread (state 0xb, <c>0x43e1d0</c>), who lays it on the flag (state 0xd, <c>0x43c6aa</c>) and goes back in. One flour makes one
-/// bread. **Not ported:** the player statistic the step out counts (the goods made). It is the rules module of the baker job
+/// bread. The step out counts the good for the player's statistics. It is the rules module of the baker job
 /// (<see cref="JobRules{TJob}"/>) and takes the movement, the flag table, the history, and the step out with the bread and the put of it
-/// (<see cref="HutWork.StepOutWithGood"/>) from the <see cref="JobParts"/>.
+/// (<see cref="HutWork.StepOutWithNewGood"/>) from the <see cref="JobParts"/>.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class BakerRules(JobParts parts) : JobRules<Baker>(parts)
@@ -113,7 +113,7 @@ public sealed class BakerRules(JobParts parts) : JobRules<Baker>(parts)
         _history.RecordSettler(slot, EventType.Bakes, Cause.Settlers);
         if (done)
         {
-            _hut.StepOutWithGood(slot, settler);
+            _hut.StepOutWithNewGood(slot, settler);
         }
     }
 

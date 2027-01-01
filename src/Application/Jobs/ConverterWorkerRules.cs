@@ -11,8 +11,8 @@ namespace OpenSettlers.Application.Jobs;
 /// request for each input, the start routine at the door makes those requests (each input in its own word, both at once for a recipe of two
 /// inputs, <see cref="TwoInputRequest"/>, as the smelters do, <see cref="SmelterWorkerRules"/>), and the work waits until every input is on
 /// site, takes one of each out of the building's fill, works the recipe's stretches, and sends the worker out with the output (state 0xb,
-/// <see cref="HutWork.StepOutWithGood"/>), who lays it on the flag and goes back in. **Not ported:** the player statistic the step out
-/// counts (the goods made).
+/// <see cref="HutWork.StepOutWithNewGood"/>), who lays it on the flag and goes back in. The step out counts the
+/// good for the player's statistics.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWorker>(parts)
@@ -130,7 +130,7 @@ public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWor
         _history.RecordSettler(slot, EventType.Converts, Cause.Settlers);
         if (done)
         {
-            _hut.StepOutWithGood(slot, settler);
+            _hut.StepOutWithNewGood(slot, settler);
         }
     }
 

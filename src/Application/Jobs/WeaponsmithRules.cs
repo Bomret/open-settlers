@@ -8,7 +8,7 @@ namespace OpenSettlers.Application.Jobs;
 /// (<c>0x4330be</c>) makes the weapons in seven strokes of 0x240 clock units and sends the worker out with each on his hands (state 0xb,
 /// <c>0x43e1d0</c>), who lays it on the flag (state 0xd, <c>0x43c6aa</c>) and goes back in. One coal and one iron make a pair: the status bit 3 of
 /// the building (<see cref="Building.SecondOfPair"/>) is clear at the first weapon, which takes a coal and an iron and is the sword, and set at the
-/// second, which takes nothing and is the shield. **Not ported:** the player statistic the step out counts (the goods made). It is the rules
+/// second, which takes nothing and is the shield. The step out counts the good for the player's statistics. It is the rules
 /// module of the Weaponsmith job (<see cref="JobRules{TJob}"/>) and takes the two-input request (<see cref="TwoInputRequest"/>) from its parts.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
@@ -100,7 +100,7 @@ public sealed class WeaponsmithRules(JobParts parts) : JobRules<Weaponsmith>(par
         _history.RecordSettler(slot, EventType.MakesWeapons, Cause.Settlers);
         if (done)
         {
-            _hut.StepOutWithGood(slot, settler);
+            _hut.StepOutWithNewGood(slot, settler);
         }
     }
 

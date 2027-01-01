@@ -13,7 +13,7 @@ namespace OpenSettlers.Application.Jobs;
 /// brought a good: where it is <c>0x8000</c> the mine has gone 15 cycles without one, and the original posts its "mine empty" message
 /// (<c>0x431c31</c>), here the event <see cref="EventType.MineEmpty"/>. The granite mine's start sets the stonecutter bit of the player's emergency program
 /// (<see cref="EmergencyState.StonecutterReady"/>, <c>0x43db97</c>), and a computer player's empty mine is taken down at the same cycle
-/// (<c>0x4346ef</c>). **Not ported:** the player statistic the step out counts (the goods made). It is the rules module of the Miner job (<see cref="JobRules{TJob}"/>).
+/// (<c>0x4346ef</c>). The step out counts the good for the player's statistics. It is the rules module of the Miner job (<see cref="JobRules{TJob}"/>).
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
@@ -347,7 +347,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
         }
 
         _movement.Become(settler, new StepsOutWithGood { Good = mines.Dug });
-        _hut.StepOutWithGood(slot, settler);
+        _hut.StepOutWithNewGood(slot, settler);
 
         return false;
     }

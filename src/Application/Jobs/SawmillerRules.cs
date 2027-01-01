@@ -7,10 +7,10 @@ namespace OpenSettlers.Application.Jobs;
 /// The sawmill and its sawmiller (<c>docs/rules/sawmilling.md</c>): the building's handler keeps the rank of its flag's request for logs
 /// (<c>0x42da0b</c>), the start routine of job 6 at the door makes that request (<c>0x43cf41</c>), and state 0x18 (<c>0x4359fe</c>) takes a log out
 /// of the building's fill, saws it for 0x93f clock units, and sends the sawmiller out with a plank (state 0xb, <c>0x43e1d0</c>), who lays it on
-/// the flag (state 0xd, <c>0x43c6aa</c>) and goes back in. **Not ported:** the player statistic the step out counts (the goods made, byte
-/// <c>-0x6f</c> plus the good of the player's block) and the sound of the saw's frames (<c>0x43fc85</c>). It is the rules module of the
+/// the flag (state 0xd, <c>0x43c6aa</c>) and goes back in. The step out counts the good for the player's statistics.
+/// **Not ported:** the sound of the saw's frames (<c>0x43fc85</c>). It is the rules module of the
 /// sawmiller job (<see cref="JobRules{TJob}"/>) and takes the movement, the flag table (the sawmill's flag holds its request and takes the
-/// planks), the history, and the step out with the plank and the put of it (<see cref="HutWork.StepOutWithGood"/>, shared with the other
+/// planks), the history, and the step out with the plank and the put of it (<see cref="HutWork.StepOutWithNewGood"/>, shared with the other
 /// workers of a building) from the <see cref="JobParts"/>.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
@@ -97,7 +97,7 @@ public sealed class SawmillerRules(JobParts parts) : JobRules<Sawmiller>(parts)
         _history.RecordSettler(slot, EventType.Saws, Cause.Settlers);
         if (done)
         {
-            _hut.StepOutWithGood(slot, settler);
+            _hut.StepOutWithNewGood(slot, settler);
         }
     }
 }

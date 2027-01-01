@@ -103,7 +103,7 @@ public sealed class BoatBuilderRules(JobParts parts) : JobRules<BoatBuilder>(par
         _history.RecordSettler(slot, EventType.MakesBoats, Cause.Settlers);
         if (done)
         {
-            _hut.StepOutWithGood(slot, settler);
+            _hut.StepOutWithNewGood(slot, settler);
         }
     }
 

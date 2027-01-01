@@ -144,7 +144,8 @@ public static class GameFactory
             draws,
             walkHome,
             (flag, place, good) => goods.LayGood(flag, place, good),
-            () => causes.InLayout
+            () => causes.InLayout,
+            statistics
         );
         var roster = new CastleRoster(
             movement,

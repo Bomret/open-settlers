@@ -113,4 +113,39 @@ public sealed class StatisticsInGameTests
                     );
             }
         );
+
+    [TestMethod]
+    [DynamicData(nameof(Cases))]
+    public void EachWorkerCountsTheGoodHeMakesWhenTheOriginalCountsIt(string name) =>
+        Play(
+            name,
+            (game, line) =>
+            {
+                // A pass that ran the goods turn lists the counts from before it as made and the entries it wrote as produced.
+                var counted = line.TryGetValue("produced", out var produced)
+                    ? Counts((player, good) => game.Statistics.Production(player, good)[^1])
+                    : Counts((player, good) => game.Statistics.State().Made[good][player]);
+
+                counted
+                    .Should()
+                    .Be(produced ?? line["made"], because: $"{name}: the goods made up to pass {line["pass"]}");
+            }
+        );
+
+    // The counts above 0 as the recording lists them, player.good.count, or - for none.
+    static string Counts(Func<int, Good, byte> count)
+    {
+        var counts = Enumerable
+            .Range(0, Territory.Players)
+            .SelectMany(player =>
+                Enumerable
+                    .Range(1, TestCatalog.Names.Length)
+                    .Select(code => (player, code, count: count(player, TestCatalog.GoodOf(code))))
+            )
+            .Where(entry => entry.count > 0)
+            .Select(entry => $"{entry.player}.{entry.code}.{entry.count}")
+            .ToList();
+
+        return counts.Count == 0 ? "-" : string.Join(';', counts);
+    }
 }
