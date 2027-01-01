@@ -48,8 +48,7 @@ byte first. The buildings and the overall value set no mark.
 **Status:** confirmed, **emulated**.
 
 Each category keeps four rings of 112 entries for each player, one byte an entry, from `+0xac4` of the player block. A ring's index moves to the next entry
-at the checks of the table. Every check then writes its share at the index of all four rings. So an entry of the rings 2 to 4 ends as the share of the last check before the index moves
-again. It is no average:
+at the checks of the table, and the check then writes its share there. No entry is an average:
 
 | Ring | Index | The index moves | Span |
 | --- | --- | --- | --- |
@@ -59,6 +58,12 @@ again. It is no average:
 | 4 | `+0x326` | at every 100th check, 25 minutes (`0x425e18`) | 46 hours 40 minutes |
 
 The first check moves all four indices, so the first entry of each ring lies at 1. Every ring starts as zeros.
+
+**An oddity of the strength and the overall value.** The routine holds in one word how many rings a check writes. The land and the buildings go by it, so each of their entries is the share of the check
+that moved the index. `Stats_Scale` keeps a part of its own product in the same word (`0x4266ac` to `0x4266c0`): the high word of the strength's low 16 bits, after the multiplication by 64, times the morale factor.
+The strength and the overall value are written after it. So they go into the ring 1 for the value 0, the rings 1 and 2 for 1, the rings 1 to 3 for 2, and all four rings for 3 or more, which is the
+usual case. A ring whose index did not move then has its newest entry written again, and the entry ends as the share of the last check before the index moves. The last player with a strength above 0
+decides. Without one the word stands, and the categories go by the moved indices. Whether the original's authors meant this is unknown. The engine does the same.
 
 ## The goods made
 
