@@ -539,6 +539,8 @@ script alone. Add a layout only where none of them holds the situation.
   button. A boatman carries grain over the lake, and a carrier takes it into the mill. A water road with no road on land
   stays without a boatman. A flag splits the first water road. A half is taken down under its boatman, who walks into
   the castle.
+- `play/map-size-8.play` on the game view with seed `1234567812345634` and size 8, on the basic set or with the install: a castle in the last
+  row of the 512 x 256 map, a woodcutter's hut, and the road between them over the map's edge. It pins no digest.
 - `play/mining-site-history.play` on the game view with the install, seed `4455544685788642`: a coal mine site on the mountain, drawn with the original's scaffold object 185.
 - `play/mining-chain-basic.play` on the game view with `--content content/basic`, seed `4455544685788647`, size 1, and no install.
   `play/mining-chain.play` runs the same seed with the install. Both play the milestone's chain from a fresh game.
