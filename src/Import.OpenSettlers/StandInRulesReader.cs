@@ -398,13 +398,15 @@ static class StandInRulesReader
         ];
     }
 
+    // A file names the sizes 1 to 3 and may name any larger one. A size it leaves out takes the window of the largest size it names.
     static IReadOnlyDictionary<int, ushort> ScanWindows(RuleNode node)
     {
-        var fields = node.Fields(MapSize.Offered.Select(Name));
+        var fields = node.Fields(MapSize.Offered.Take(3).Select(Name), MapSize.Offered.Skip(3).Select(Name));
+        var largest = MapSize.Offered.Last(size => fields.ContainsKey(Name(size)));
 
         return MapSize.Offered.ToDictionary(
             size => size.Value,
-            size => (ushort)fields[Name(size)].Int(1, ushort.MaxValue)
+            size => (ushort)fields.GetValueOrDefault(Name(size), fields[Name(largest)]).Int(1, ushort.MaxValue)
         );
 
         static string Name(MapSize size) => $"{size.Width}x{size.Height}";

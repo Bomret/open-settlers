@@ -44,6 +44,14 @@ public sealed partial class OpenSettlersRuleTablesTests
             File.WriteAllText(path, text.Replace(find, replacement));
         }
 
+        public void ReplacePattern(string file, string pattern, string replacement)
+        {
+            var path = Path.Combine(Root, file);
+            var text = File.ReadAllText(path);
+            Regex.IsMatch(text, pattern).Should().BeTrue(because: $"the fixture edit {pattern} is not in {file}");
+            File.WriteAllText(path, Regex.Replace(text, pattern, replacement));
+        }
+
         public string Refusal()
         {
             var thrown = FluentActions
@@ -654,6 +662,36 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         refusal.Message.Should().Contain("woodcutter-hut");
     }
+
+    // The windows are the basic set's stand-ins: they double with every second size, as each map side does.
+    [TestMethod]
+    public void TheBasicSetNamesTheScanWindowOfEveryMapSize()
+    {
+        ScanWindows(Checked()).Should().Equal([8, 12, 16, 24, 32, 48, 64, 96]);
+    }
+
+    [TestMethod]
+    [DataRow(new int[0], new[] { 8, 12, 16, 16, 16, 16, 16, 16 })]
+    [DataRow(new[] { 5 }, new[] { 8, 12, 16, 32, 32, 32, 32, 32 })]
+    public void ALargeMapSizeTheFileLeavesOutTakesTheScanWindowOfTheLargestSizeItNames(int[] named, int[] windows)
+    {
+        using var folder = new RuleFolder();
+        foreach (var size in MapSize.Offered.Where(size => size.Value > 3 && !named.Contains(size.Value)))
+        {
+            folder.ReplacePattern(World, $"\"{size.Width}x{size.Height}\": [0-9]+,", "");
+        }
+
+        ScanWindows(new OpenSettlersRuleTables(folder.Root).Read()).Should().Equal(windows);
+    }
+
+    [TestMethod]
+    public void ARuleFileWithoutTheScanWindowOfSize3IsRefused()
+    {
+        Refuses(World, "\"64x64\": 16,", "", "scanWindows.64x64", "missing");
+    }
+
+    static int[] ScanWindows(RuleTables tables) =>
+        [.. MapSize.Offered.Select(size => (int)tables.ScanWindow(size.Value))];
 
     [TestMethod]
     public void TheValuesOfTheFilesAreEncodedAsTheTablesHoldThem()

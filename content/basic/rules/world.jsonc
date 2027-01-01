@@ -46,7 +46,8 @@
   },
 
   // How many buildings the retry scan clears in one pass, by map size. The scan walks every building in turn, so a
-  // larger map needs a larger window to come round in the same number of passes.
+  // larger map needs a larger window to come round in the same number of passes. A file may leave out the sizes above
+  // 64x64: each of them then takes the window of the largest size the file names.
   "scanWindows": {
     // The smallest map has the fewest buildings.
     "32x32": 8,
@@ -54,6 +55,12 @@
     "64x32": 12,
     // Four times the nodes of the smallest map.
     "64x64": 16,
+    // From here on the window doubles with every second size.
+    "128x64": 24,
+    "128x128": 32,
+    "256x128": 48,
+    "256x256": 64,
+    "512x256": 96,
   },
 
   // A row offset added to the settler's own node row when the map view orders figures for drawing, by the settler's
