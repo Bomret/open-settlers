@@ -6,6 +6,30 @@ namespace OpenSettlers.Domain.Transport;
 /// </summary>
 public sealed class FlagSide
 {
+    /// <summary>A side with no road.</summary>
+    public FlagSide() { }
+
+    internal FlagSide(FlagSideState state)
+    {
+        Length = state.Length;
+        CarrierOnTheWay = state.CarrierOnTheWay;
+        Carriers = state.Carriers;
+        HoldsCarrier = state.HoldsCarrier;
+        FarDirection = state.FarDirection;
+        WaitingPlace = state.WaitingPlace;
+    }
+
+    internal FlagSideState State() =>
+        new()
+        {
+            Length = Length,
+            CarrierOnTheWay = CarrierOnTheWay,
+            Carriers = Carriers,
+            HoldsCarrier = HoldsCarrier,
+            FarDirection = FarDirection,
+            WaitingPlace = WaitingPlace,
+        };
+
     /// <summary>The length class of the road, written at both its ends.</summary>
     public LengthClass Length { get; internal set; }
 

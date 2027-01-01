@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -18,6 +19,36 @@ public sealed class Flag(int x, int y, int player = 0)
     readonly FlagSide[] _sides = [.. Enumerable.Range(0, Direction.Count).Select(_ => new FlagSide())];
     readonly Request[] _requests = new Request[2];
     readonly WaitingGood[] _places = [.. Enumerable.Range(0, PlaceCount).Select(_ => new WaitingGood())];
+
+    /// <summary>
+    /// A flag in the state <paramref name="state"/> holds. Throws <see cref="ArgumentException"/> where the state holds another number of sides, requests,
+    /// or places than a flag has.
+    /// </summary>
+    public Flag(FlagState state)
+        : this(state.X, state.Y, state.Player)
+    {
+        if (
+            state.Sides.Length != _sides.Length
+            || state.Requests.Length != _requests.Length
+            || state.Places.Length != _places.Length
+        )
+        {
+            throw new ArgumentException(
+                $"A flag has {_sides.Length} sides, {_requests.Length} requests, and {_places.Length} places, and the state holds {state.Sides.Length}, {state.Requests.Length}, and {state.Places.Length}.",
+                nameof(state)
+            );
+        }
+
+        // The mark of a storage sets the two others, which a storage's switches can have cleared since.
+        IsStorage = state.IsStorage;
+        AcceptsGoods = state.AcceptsGoods;
+        AcceptsSettlers = state.AcceptsSettlers;
+        CarrierRequestFailed = state.CarrierRequestFailed;
+        NeedsGoodsTurn = state.NeedsGoodsTurn;
+        _sides = [.. state.Sides.Select(side => new FlagSide(side))];
+        state.Requests.CopyTo(_requests);
+        _places = [.. state.Places.Select(place => new WaitingGood(place))];
+    }
 
     /// <summary>The number of places for goods on a flag.</summary>
     public const int PlaceCount = 8;
@@ -116,6 +147,23 @@ public sealed class Flag(int x, int y, int player = 0)
 
     /// <summary>The turn of the goods on the flag has begun: none is due until a put or an unfinished turn sets it again.</summary>
     public void ClearGoodsTurn() => NeedsGoodsTurn = false;
+
+    /// <summary>The whole state of the flag's item as values, which its later turns leave alone.</summary>
+    public FlagState State() =>
+        new()
+        {
+            X = X,
+            Y = Y,
+            Player = Player,
+            IsStorage = IsStorage,
+            AcceptsGoods = AcceptsGoods,
+            AcceptsSettlers = AcceptsSettlers,
+            CarrierRequestFailed = CarrierRequestFailed,
+            NeedsGoodsTurn = NeedsGoodsTurn,
+            Sides = [.. _sides.Select(side => side.State())],
+            Requests = [.. _requests],
+            Places = [.. _places.Select(place => place.State())],
+        };
 
     /// <summary>The eight places of the flag, for the goods that lie on it.</summary>
     public IReadOnlyList<WaitingGood> Places => _places;

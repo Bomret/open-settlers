@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
 
 namespace OpenSettlers.Domain.Transport;
 
@@ -9,6 +11,15 @@ namespace OpenSettlers.Domain.Transport;
 public sealed class RoadNetwork
 {
     readonly List<Road> _roads = [];
+
+    /// <summary>A network with no road.</summary>
+    public RoadNetwork() { }
+
+    /// <summary>A network of the roads of <paramref name="state"/>, in their order.</summary>
+    public RoadNetwork(ImmutableArray<Road> state) => _roads.AddRange(state);
+
+    /// <summary>The whole state of the network as values: the roads in their order, each with its own copy of the directions.</summary>
+    public ImmutableArray<Road> State() => [.. _roads.Select(road => road with { Directions = [.. road.Directions] })];
 
     /// <summary>The roads in the order they were built (a road that was split or joined takes the end of the list).</summary>
     public IReadOnlyList<Road> Roads => _roads;
