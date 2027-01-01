@@ -89,6 +89,35 @@ public sealed class SaveSlotsTests : IDisposable
         Directory.GetFileSystemEntries(Path.Combine(_folder, "saves")).Should().Equal(FileOf(3));
     }
 
+    [TestMethod]
+    public void TheListHoldsTheTenSlotsWithTheirNamesAndTheEmptyAndTheBrokenOnes()
+    {
+        Slots.List().Should().Equal(Enumerable.Range(1, 10).Select(number => new SaveSlot { Number = number }));
+        Slots.List().Should().OnlyContain(slot => slot.IsEmpty);
+        Directory.Exists(Path.Combine(_folder, "saves")).Should().BeFalse(because: "a list creates nothing");
+
+        Slots.Write(2, PlainSaves.Save(Tables, "a \u202E name\n"), Tables);
+        Slots.Write(10, PlainSaves.Save(Tables), Tables);
+        File.WriteAllBytes(FileOf(10), File.ReadAllBytes(FileOf(10))[..^1]);
+
+        var slots = Slots.List();
+        slots[1].Should().Be(new SaveSlot { Number = 2, Name = "a \u202E name\n" });
+        slots[9].Name.Should().BeNull();
+        slots[9].Problem.Should().StartWith("The save in slot 10 is cut short");
+        slots.Where(slot => slot.IsEmpty).Select(slot => slot.Number).Should().Equal(1, 3, 4, 5, 6, 7, 8, 9);
+    }
+
+    [TestMethod]
+    public void AnEmptySlotIsRefusedAsEmptyAndAnotherNumberIsNoSlot()
+    {
+        Slots.TryRead(4, Tables, out var save, out var problem).Should().BeFalse();
+
+        save.Should().BeNull();
+        problem.Should().Be("The save slot 4 is empty.");
+        Slots.Invoking(slots => slots.TryRead(0, Tables, out _, out _)).Should().Throw<ArgumentOutOfRangeException>();
+        Slots.Invoking(slots => slots.TryRead(11, Tables, out _, out _)).Should().Throw<ArgumentOutOfRangeException>();
+    }
+
     string FileOf(int slot) => Path.Combine(_folder, "saves", $"slot-{slot:00}.save");
 
     // What the slot 3 says of a file with these bytes.

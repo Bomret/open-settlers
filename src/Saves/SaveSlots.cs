@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 
 namespace OpenSettlers.Saves;
 
@@ -13,6 +15,19 @@ public sealed class SaveSlots(string folder)
 {
     /// <summary>The number of slots; the first one is the slot 1.</summary>
     public const int Count = 10;
+
+    /// <summary>The ten slots in order, each with the name of its save, as empty, or with what is wrong with its file.</summary>
+    public IReadOnlyList<SaveSlot> List() =>
+        [
+            .. Enumerable
+                .Range(1, Count)
+                .Select(number => new SaveSlot
+                {
+                    Number = number,
+                    Name = Opened(number, out var problem)?.Name,
+                    Problem = problem,
+                }),
+        ];
 
     /// <summary>
     /// Reads the save in a slot. It gives no save and says why where the slot is empty, or its file is damaged, cut short, of another format version, made
@@ -30,14 +45,14 @@ public sealed class SaveSlots(string folder)
     )
     {
         save = null;
-        if (!SaveFile.TryOpen(File.ReadAllBytes(PathOf(number)), out var file, out var reason))
+        if (Opened(number, out problem) is not { } file)
         {
-            problem = $"The save in slot {number} {reason}.";
+            problem ??= $"The save slot {number} is empty.";
 
             return false;
         }
 
-        problem = file.TryRead(tables, out save, out reason) ? null : $"The save in slot {number} {reason}.";
+        problem = file.TryRead(tables, out save, out var reason) ? null : Refusal(number, reason);
 
         return save is not null;
     }
@@ -74,6 +89,34 @@ public sealed class SaveSlots(string folder)
             return $"The game was not saved to slot {number}: {failed.Message}";
         }
     }
+
+    // The file of a slot, or none: with a problem where it is refused, and without one where the slot is empty.
+    SaveFile? Opened(int number, out string? problem)
+    {
+        var path = PathOf(number);
+        problem = null;
+        try
+        {
+            if (!SaveFile.TryOpen(File.ReadAllBytes(path), out var file, out var reason))
+            {
+                problem = Refusal(number, reason);
+            }
+
+            return file;
+        }
+        catch (Exception missing) when (missing is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            problem = Refusal(number, $"cannot be read: {unread.Message}");
+
+            return null;
+        }
+    }
+
+    static string Refusal(int number, string reason) => $"The save in slot {number} {reason.TrimEnd('.')}.";
 
     static void Discard(string file)
     {
