@@ -126,7 +126,7 @@ public sealed partial class DamagedSaveTests : IDisposable
     }
 
     // The state of a save's file, and the bytes between the head and the state: three texts, each with its length in front.
-    static JsonNode Opened(byte[] file, out byte[] front)
+    internal static JsonNode Opened(byte[] file, out byte[] front)
     {
         using var content = new MemoryStream(file[HeadSize..]);
         using var reader = new BinaryReader(content, Encoding.UTF8);

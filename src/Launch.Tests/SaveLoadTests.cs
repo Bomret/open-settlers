@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Launch;
+using OpenSettlers.MapView.PlayRuns;
 
 namespace OpenSettlers.Tests;
 
@@ -35,6 +36,17 @@ public sealed class SaveLoadTests : IDisposable
 
         Load(1, copy).Should().Be((7, "ERROR The save in slot 1 was made with a content set that has other rules."));
     }
+
+    [TestMethod]
+    public void AnEmptySlotIsRefusedAndNoFolderIsMade()
+    {
+        Load(10, PythonTool.InRepo("content", "basic")).Should().Be((7, "ERROR The save slot 10 is empty."));
+
+        Directory.Exists(Path.Combine(_folder, "saves")).Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void ThePlayScriptsSaveStepKnowsEverySlot() => SaveStep.Slots.Should().Be(SaveSlots.Count);
 
     // The exit code and the message of the load with the rules of a content folder.
     (int Code, string? Message) Load(int slot, string content)

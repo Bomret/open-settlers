@@ -433,6 +433,43 @@ public class PlayRunWrapperTests
         File.ReadAllLines(Path.Combine(_fake, "args")).Should().NotContain("--opponents");
     }
 
+    // The bytes of the loaded save count, and another slot of its folder does not.
+    [TestMethod]
+    public void TheLoadedSaveReachesTheLaunchLineAndTheHash()
+    {
+        string[] args = ["demo", "--load", "3", "--saves", "my saves", "--fps", "10"];
+        Write("my saves/slot-03.save", "save");
+
+        Run(args);
+        File.ReadAllLines(Path.Combine(_fake, "args"))
+            .Should()
+            .ContainInConsecutiveOrder("--game-view", "--load", "3", "--saves", "my saves", "--play");
+
+        Write("my saves/slot-04.save", "another");
+        Run(args);
+        Calls.Should().Be(1, because: "the first result is stored");
+        Write("my saves/slot-03.save", "savf");
+        Run(args);
+        Calls.Should().Be(2, because: "the save's bytes are an input");
+        args[2] = "4";
+        Run(args);
+        Calls.Should().Be(3, because: "another slot is another game");
+    }
+
+    // The run empties its output folder before Godot starts, so a save in it would be gone.
+    [TestMethod]
+    public void ALoadFromTheRunsOwnOutputFolderExitsTwoAndKeepsTheSave()
+    {
+        Write("play-out/demo/saves/slot-01.save", "save");
+
+        var result = Run(["demo", "--load", "1", "--saves", "play-out/../play-out/demo/saves", "--fps", "10"]);
+
+        result.Status.Should().Be(2);
+        result.Stderr.Should().Contain("play-out/demo, which this run empties");
+        Calls.Should().Be(0);
+        File.Exists(Out("demo/saves/slot-01.save")).Should().BeTrue();
+    }
+
     // The wrapper hashes "<file> missing" for an absent project file and "<file> <git hash of the content>" for a
     // present one, so an empty file (the hash of zero bytes) and an absent file are two entries. Hand check: the
     // two lines differ in their second field, so they cannot hash alike.
@@ -1116,6 +1153,11 @@ public class PlayRunWrapperTests
     [DataRow("empty size", "demo", "--size", "", "--fps", "10")]
     [DataRow("empty seed", "demo", "--seed", "", "--fps", "10")]
     [DataRow("empty opponents", "demo", "--game-view", "--opponents", "", "--fps", "10")]
+    [DataRow("load with no value", "demo", "--fps", "10", "--saves", "s", "--load")]
+    [DataRow("text load", "demo", "--load", "one", "--saves", "s", "--fps", "10")]
+    [DataRow("load without saves", "demo", "--load", "1", "--fps", "10")]
+    [DataRow("load with a seed", "demo", "--load", "1", "--saves", "s", "--seed", "abc", "--fps", "10")]
+    [DataRow("empty saves", "demo", "--game-view", "--saves", "", "--fps", "10")]
     [DataRow("slash stem", "play/demo", "--fps", "10")]
     [DataRow("dots stem", "..", "--fps", "10")]
     [DataRow("parent stem", "../x", "--fps", "10")]
