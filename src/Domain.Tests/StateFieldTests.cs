@@ -65,6 +65,8 @@ public sealed class StateFieldTests
                 "Planted._gone: exempt, and no mutable field",
                 "Planted._everywhere: static, so no state of a game can hold it",
                 "Planted._forgotten: the state does not hold it",
+                "Planted._never: the state does not hold it",
+                "Planted._unknown: the sample holds nothing in it that the check can change, so nothing shows that the state holds the field",
                 "Planted._raised: the state does not hold it",
                 "Planted._items: the state does not hold it",
                 "Planted._notes: the state does not hold it",
@@ -83,7 +85,7 @@ public sealed class StateFieldTests
             .Where(problem => problem.Contains("that the check can change", StringComparison.Ordinal))
             .Select(problem => problem.Split(':')[0])
             .Should()
-            .BeEquivalentTo("Planted._planned", "Planted._reserve", "Planted.KeptSettings");
+            .BeEquivalentTo("Planted._planned", "Planted._reserve", "Planted._unknown", "Planted.KeptSettings");
     }
 
     [TestMethod]
@@ -147,6 +149,8 @@ public sealed class StateFieldTests
 
         int _forgotten = 3;
         int _raised;
+        int[]? _never;
+        IReadOnlyList<int>? _unknown;
         readonly PlantedItem[] _items = [new(), new()];
         readonly PlantedItem _spare = new();
         readonly PlantedNote[] _notes = [new() { Text = "a" }];
@@ -174,10 +178,14 @@ public sealed class StateFieldTests
                 KeptSettings = new MilitarySettings(MilitaryDefaults, KeptSettings.State()),
             };
 
+        public void Fill() => _unknown = _never = [1];
+
         public int Forgotten() =>
             _forgotten++
             + _everywhere++
             + _raised
+            + (_never?.Length ?? 0)
+            + (_unknown?.Count ?? 0)
             + _items.Length
             + _planned.Length
             + _spare.Stock

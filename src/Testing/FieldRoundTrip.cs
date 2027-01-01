@@ -347,7 +347,9 @@ public sealed class FieldRoundTrip
                 IDictionary { IsReadOnly: true } or IList { IsReadOnly: true } => null,
                 IDictionary entries => ChangedEntry(entries, entries.Keys.Cast<object>().ToList()),
                 IList list => ChangedEntry(list, Enumerable.Range(0, list.Count).Cast<object>()),
-                null => type == typeof(string) ? "x" : RuntimeHelpers.GetUninitializedObject(type),
+                null when type == typeof(string) => "x",
+                null when type.IsArray => Array.CreateInstance(type.GetElementType()!, new int[type.GetArrayRank()]),
+                null => type.IsAbstract ? null : RuntimeHelpers.GetUninitializedObject(type),
                 _ when _trip.Changes.TryGetValue(value.GetType(), out var change) => ChangedBy(change, value),
                 _ when _visible.IsForeignState(value.GetType()) => null,
                 _ when MutableOf(value.GetType()).ToList() is { Count: > 0 } fields => ChangedMember(
