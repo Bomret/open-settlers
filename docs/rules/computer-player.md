@@ -80,13 +80,18 @@ round, so a cycle's draws depend on the phase it starts from.
   computer player on tables with none (`PlayerBlocks`).
 - `PlayerBlocks` marks the player a computer player from the setup (`PlayerSetup.Computer`): `IsComputer`, `ComputerOf`, `Threshold`,
   `WordsOf`, `ExecutorState`, and `PhaseCount` (33 or 49). A layout names a computer player on its castle entry
-  ([Players](layouts.md#players)). Only players 1 to 3 can be computer players: player 0 is played by a person.
+  ([Players](layouts.md#players)). In a seeded game the launch flag `--opponents` names them (`LaunchArgs.Opponents`), each with its character,
+  intelligence, start stock level, and settler rate, and each sites its own castle ([The castle's siting](computer-executor.md#the-castles-siting)).
+  Only players 1 to 3 can be computer players: player 0 is played by a person.
 - `ComputerPhases` (`src/Application/Computer/ComputerPhases.cs`) runs the routines of phases 33 to 48. `MainPass` runs them where the game has a
   computer player and calls the survey entry in the per-player update of phases 0 to 31 (`MainPass.Survey`) and the executor entry
   (`MainPass.Executor`); `GameFactory` sets the survey to `ComputerOpponent.Survey` and the executor to `ComputerExecutor` ([Computer executor](computer-executor.md)).
 - **Departures:** the original skips the per-player update of phases 0 to 31 while the clock step is 0 or `Table70_Count` is
-  50 or more. The engine skips the first as a pause and judges the second in the survey. `ComputerOpponent.Survey` returns at once while `FlagTable.Count`, the
-  table's high-water mark, is 50 or more ([Computer survey](computer-survey.md#the-survey)). The threshold word is held for a computer player only. The executor state starts at 0 and the castle's placement sets it to 1.
+  50 or more. The engine skips the first as a pause. `MainPass` checks the second before it calls the survey of the phases 0 to 31 (`FlagTable.Count`, the
+  table's high-water mark, [Computer survey](computer-survey.md#the-survey)). The original's start takes the first slot of the flag table (`0x421530`), so
+  its count is one more than the flags of the map, and it reaches 50 one flag before the engine's. The player setup `0x42055e` sets the 25 goal timers
+  (`+0x402`) to `0xffff`, and the engine starts them at 0, so a computer player's first flag and road goals can come later than in the original. The
+  threshold word is held for a computer player only. The executor state starts at 0 and the castle's placement sets it to 1.
 - The rules of the game's own pass that run for the player with byte 2 bit 7 alone (the settler countdowns, the take-down of a site in a
   plank emergency and of an empty mine) are in [The emergency program](emergency-program.md). `ComputerCountdowns` holds the countdowns.
 - The game's digest mixes each computer player's number, character, intelligence, character words, executor state and count, settler countdowns, goal timers, statistics, and site lists, and mixes

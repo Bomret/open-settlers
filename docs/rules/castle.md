@@ -16,7 +16,8 @@ not negative it copies the position to the player block (`+0xfc`, `+0xfe`), cent
 the build-site evaluator, and calls the placement routine `0x442704`.
 
 A free game places none. `Game_SetStartParams` (`0x468717`) stores 0xff in all four position pairs for a free game,
-so `0x41f1f4` skips every player, and the player has no castle until he asks for one. The click handler's build
+so `0x41f1f4` skips every player, and the player has no castle until he asks for one. A computer player sites its castle by
+itself ([The castle's siting](computer-executor.md#the-castles-siting)) and calls `0x442704`. The click handler's build
 action 5 (`0x440d23`) calls `0x442630`. That routine judges the node under the cursor with the evaluator and
 places the castle only when the node state is 7 and the site is 5; otherwise it asks for the error sound and
 changes nothing else. After the check it holds the same placement as `0x442704`: the two copies differ in what
@@ -104,7 +105,7 @@ outside every function of the dump.
 the start stock level its setup names (`PlayerSetup.StockLevel`), which a layout's castle entry sets with `stockLevel`
 ([Layouts](layouts.md#the-castles-start-parameters)). A player whose setup names none takes the game's level: the launch flag `--stock`
 (`LaunchArgs.Stock`), which stands in for the bar of the free-game screen, or else the level the seed draws
-(`MapViewState.StockLevel`). `CommandKind.PlaceCastle`
+(`MapViewState.StockLevel`). Each computer player of `--opponents` names its own level. `CommandKind.PlaceCastle`
 with the node in `Command.X` and `Command.Y` places the castle through `BuildSite.Evaluate` and
 `CastlePlacement.Apply`. The castle takes the first free item of the storage table (`Game.Storages`), and `PlayerBlocks` holds the castle bit and the castle's node. A layout's castle can name its goods (`Command.Stock`,
 [Layouts](layouts.md#the-castles-goods)). It then holds those in place of the start stock, an engine **stand-in**. The game changes the map's layers it was

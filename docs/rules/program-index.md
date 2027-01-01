@@ -552,7 +552,7 @@ entries per phase (see "Item tables").
 | `0x420c41` | `Ai_CharacterTables` | Data: the six tables of the character words, 11 words each (22 bytes apart), one word for each character 1 to 11. | confirmed | game | Read by `Ai_SetCharacter`; `ProgramTablesImporter.CharacterWords`. |
 | `0x46986d` | `Ai_ExecutorEntry` | The executor's entry, called by the routines of phases 33 to 48: it returns at once while the clock step (`+0x1fe`) is 0; otherwise it jumps through a table by the word `+0x1b4` of the calling player's block, the executor state: 0 to `0x474bf4`, 1 to `0x474bb8`, 2 to `0x46993a`, 3 returns. State 2 adds 1 to the count `+0x1b6`, runs the survey unless its low three bits are 0, and otherwise calls the task of slot `(count >> 3) & 15` of the table at `0x46997a`. | confirmed | game | Called by `0x4293f6`, `0x42944d`, `0x4294a4`, and `0x4294fb`. [Computer executor](computer-executor.md#the-executor). |
 | `0x474bb8` | — | Executor state 1: runs the survey `0x474da3`, takes 1 off `+0x1b6`, and at 0 sets the state to 2, the count to `0xffff`, and `+0x1b8` to 0. | confirmed | game | Reached from `0x46986d`. [Computer executor](computer-executor.md#the-executor). |
-| `0x474bf4` | — | Executor state 0: sites the castle; once it has placed it (`Castle_Place`, `0x442704`) it sets the state to 1 and `+0x1b6` to 24 (`0x474d7e` to `0x474d9d`). | confirmed | game | Reached from `0x46986d`. [Computer executor](computer-executor.md#the-executor). |
+| `0x474bf4` | `Ai_SiteCastle` | Executor state 0: runs the survey, waits by the game clock and a draw, and places the castle on the best site of the goal list 24 (`+0x8b4`); once it has placed it (`Castle_Place`, `0x442704`) it sets the state to 1 and `+0x1b6` to 24 (`0x474d7e` to `0x474d9d`). | confirmed | game | Reached from `0x46986d`. [Computer executor](computer-executor.md#the-castles-siting). |
 | `0x474265` | — | The census task: counts the player's buildings into the ratio words `+0x33c`, its waiting settlers into `+0x366`, and the stock of every storage item of the player into `+0x39c` (the loop from `0x474aca` walks the table up to its count `+0x266`). | confirmed | game | Slots 1, 5, 9, and 13 of the rotation at `0x46997a`. [Computer executor](computer-executor.md#the-census). |
 | `0x46bab8` | — | The site-list pruning task: clears the mark of each entry of the seven site lists (`+0x464`, `+0x644`, `+0x704`, `+0x614`, `+0x674`, `+0x734`, `+0x914`) that no longer suits, through `0x46bb9a`, `0x46bd68`, and `0x46c19c`. | confirmed | game | Slot 8 of the rotation. [Computer executor](computer-executor.md#the-pruning-task). |
 | `0x46bb9a` | — | Pruning rule of the lists `+0x464`, `+0x644`, and `+0x704` (72, 8, and 8 entries). | confirmed | game | Called by `0x46bab8`. |
@@ -1887,7 +1887,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x473795` | — | confirmed | Simulation |
 | `0x474265` | — | confirmed | Simulation |
 | `0x474bb8` | — | confirmed | Simulation |
-| `0x474bf4` | — | confirmed | Simulation |
+| `0x474bf4` | `Ai_SiteCastle` | confirmed | Simulation |
 | `0x474da3` | `Ai_UpdatePlayer` | confirmed | Simulation |
 | `0x475230` | — | confirmed | Simulation |
 | `0x475244` | `Ai_EvaluateAction` | confirmed | Simulation |
@@ -1971,7 +1971,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 611 routines of the 513 functions in the dump's game code band and lists 57 more without a name: 587 confirmed, 69 inferred, 12 unknown.
+Coverage: the index names 612 routines of the 513 functions in the dump's game code band and lists 56 more without a name: 587 confirmed, 69 inferred, 12 unknown.
 <!-- coverage:end -->
 
 Open anchors:

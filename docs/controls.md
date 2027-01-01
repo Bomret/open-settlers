@@ -35,6 +35,10 @@ has the focus.
 
 The seed bar shows the game time and the tick count, as `Time 1:20.00 (tick 1000)`. It then shows the log, plank, stone, and food counts of your storages, summed over the castle and every storehouse. Each good that the content set's start stock does not list and the storages hold follows, by its stable name. A second line shows the knights that wait in your storages, then the swords and the shields in the storages' stock. A new seed or size starts a new game on the new map.
 
+You play player 0. The launch flag `--opponents` adds one to three computer players ([README](../README.md#run-the-asset-check-the-asset-browser-and-the-map-view)), and every new game
+of the view holds them. Each places its own castle after a while, whether yours stands or not. A computer player that finds no
+castle site builds nothing, and the game goes on.
+
 A click is a press and release of the left mouse button, or a tap on a touchpad, that does not move the view. A
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.

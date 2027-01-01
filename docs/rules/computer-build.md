@@ -121,7 +121,8 @@ road ends at a new one. It then sends the take-in of roads where the plan asks f
 
 **Stand-ins and departures:**
 
-- A goal 24 with no castle placed takes the castle's mode in the original. The engine places no castle and does nothing.
+- A goal 24 with no castle placed takes the castle's mode in the original. The engine's build task places no castle and does
+  nothing: the executor's state 0 sites the castle ([Computer executor](computer-executor.md#the-castles-siting)).
 - **Refused commands (INV-0020). Departure.** The sink refuses what the rules refuse, and the engine ends the placement there. The original does not:
   its caller tests no result of the building call or of the flag call. The raise of `+0x1b8` (`0x46def0`, `0x46df00`) runs before the call of
   `Building_Place` (`0x449a63`, at `0x46df0a`). The next instruction after the call (`0x46df0f`) goes on to the node

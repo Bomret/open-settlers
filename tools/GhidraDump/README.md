@@ -207,7 +207,7 @@ world verbs. A command whose verb drops a setting it carries ends with an error 
 and a `SWITCHES` field that is not three hexadecimal parts. A flag entry `X,Y,PLAYER` with a player other than 0 needs a node that
 player owns, as the flag button of player 0 puts the flag there. Some verbs take no `stores`, `slots`, `dummy`, or `castle` setting
 and end with an error where one is given. These are the verbs that build no game (`rng`, `parse`), the verbs `entry` and
-`cycle`, and the verbs that build their world through `searchWorld` (`search`, `actions`, `choose`, `update`, `place`).
+`cycle`, `seeded`, and the verbs that build their world through `searchWorld` (`search`, `actions`, `choose`, `update`, `place`).
 
 - `castle=STOCK/WAITING` sets the storage of player 0's castle after its placement. `STOCK` and `WAITING` take the forms of a `stores`
   entry below, and either may be empty. The value holds the two fields and the `/` between them: any other count ends in an error. `STOCK` entry 8 is the boats (good 9), so `castle=8=1/` holds one boat. `castle=/1=1` holds one
@@ -332,8 +332,10 @@ holds its runs.
 
 The executor's verbs (`docs/rules/computer-executor.md`) print one `EMU` line per run, and the recordings are in `src/Application.Tests/Computer/`:
 `executor:STATE:COUNT:TURNS[:THRESHOLD]` runs the entry `0x46986d` for player 1 and prints state, count, and what ran per turn, and with a threshold (the word `+0x1b8`) also prints it as `thr=` (`computer-executor.txt`).
-`cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS` runs whole passes of a game with computer players on an empty world and prints the phase, the generator,
-and each executor after each pass (`computer-executor.txt`); `census:BUILDINGS:SETTLERS:STORAGES:OWED` runs `0x474265` on items it writes
+`cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS[:FLAGS]` runs whole passes of a game with computer players on an empty world and prints the phase, the generator,
+and each executor after each pass, with the flag table's count set to FLAGS where it is given (`computer-executor.txt`);
+`seeded:N:S0,S1,S2:PLAYERS:PASSES:EVERY` starts a free game on the map of a seed with the original's own player setup, runs its whole passes, and prints each
+castle a computer player places and the state after every EVERY passes (`src/Adapters.Tests/Computer/seeded-castles.txt`, whose header states PLAYERS); `census:BUILDINGS:SETTLERS:STORAGES:OWED` runs `0x474265` on items it writes
 (`computer-census.txt`); `decay:ELAPSED:BLOCKS` runs `0x42a74a` and `0x42a7ac` on player blocks, a block's optional fifth part being the word `+0x1b8`, which the line lists as `b0=` to `b3=` (`computer-decay.txt`).
 `prune:CLASSES:NODES:LISTS` runs `0x46bab8` on a 32 by 32 map and site lists it writes (`computer-prune.txt`).
 `review:CURSOR:BUILDINGS:NODES:WORDS` runs the building review `0x46aaca` and records its take-downs (`computer-review.txt`). `storereview:CURSOR:BUILDINGS:NODES:WORDS:STORE` runs the same review over a storehouse with the flag search `0x45d3ea` and the pick `0x45d09b` recorded and skipped, and records the storage item's switches, the flag's bytes, and the player's word `+0x1b2` (`computer-review-storehouse.txt`; the header of `EmulateMapStart.java` states STORE).
