@@ -31,29 +31,12 @@ public sealed class CastleFallsTests
         ]
         """;
 
-    static Game Built(bool handsOutGoods = false)
+    internal static Game Built(bool handsOutGoods = false)
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + Extra), "test.jsonc");
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
-        // A site asks for goods only where its type needs some: the woodcutter of the serving test needs 2 planks and 1 stone (made-up values).
-        var needs = ConstructionTables.Needs();
-        var order = ConstructionTables.MaterialOrder();
-        if (handsOutGoods)
-        {
-            needs[2 * TestCatalog.CodeOf(BuildingType.Woodcutter)] = 2;
-            needs[2 * TestCatalog.CodeOf(BuildingType.Woodcutter) + 1] = 1;
-            order[TestCatalog.CodeOf(BuildingType.Woodcutter)] = 0x000c;
-        }
-
-        var tables = ConstructionTables.Tables(
-            stepTime: 100,
-            needs: needs,
-            materialOrder: order,
-            largeBuildingClass: 5,
-            objectSizes: [0, 3, 4, 5, 6]
-        );
         var game = GameFactory.Create(
-            tables,
+            MadeTables(handsOutGoods),
             read.Layout!.BuildMap(),
             setup: read.Layout.Setup,
             handsOutGoods: handsOutGoods
@@ -68,8 +51,29 @@ public sealed class CastleFallsTests
         return game;
     }
 
+    internal static RuleTables MadeTables(bool handsOutGoods = false)
+    {
+        // A site asks for goods only where its type needs some: the woodcutter of the serving test needs 2 planks and 1 stone (made-up values).
+        var needs = ConstructionTables.Needs();
+        var order = ConstructionTables.MaterialOrder();
+        if (handsOutGoods)
+        {
+            needs[2 * TestCatalog.CodeOf(BuildingType.Woodcutter)] = 2;
+            needs[2 * TestCatalog.CodeOf(BuildingType.Woodcutter) + 1] = 1;
+            order[TestCatalog.CodeOf(BuildingType.Woodcutter)] = 0x000c;
+        }
+
+        return ConstructionTables.Tables(
+            stepTime: 100,
+            needs: needs,
+            materialOrder: order,
+            largeBuildingClass: 5,
+            objectSizes: [0, 3, 4, 5, 6]
+        );
+    }
+
     // Ticks until no castle is a site, bound so that a regression that keeps a castle from finishing fails here and hangs nothing.
-    static void BuildCastles(Game game)
+    internal static void BuildCastles(Game game)
     {
         for (
             var tick = 0;

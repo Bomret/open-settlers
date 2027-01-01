@@ -100,6 +100,23 @@ public sealed class RestoredGameTests
     public void ARestoredGameGoesOnAsTheOriginalOnTheInstall(string scenario) =>
         GoesOnAsTheOriginal(ComputerOpponentLayoutTests.HistoryEdition(), Scenarios[scenario]);
 
+    [TestMethod]
+    public void AGameWhoseStateIsTakenAtEveryHundredthTickEndsAtThePinnedDigest()
+    {
+        var game = OfLayout("computer-opponent")(ComputerOpponentLayoutTests.Basic());
+        while (game.TickCount < ComputerOpponentLayoutTests.BasicBound)
+        {
+            if (game.TickCount % 100 == 0)
+            {
+                _ = game.State();
+            }
+
+            game.Tick();
+        }
+
+        game.Digest().Should().Be(ComputerOpponentLayoutTests.BasicDigest);
+    }
+
     static void GoesOnAsTheOriginal(RuleTables tables, Scenario scenario)
     {
         var game = scenario.Start(tables);
