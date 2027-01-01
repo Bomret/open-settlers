@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using OpenSettlers.Domain;
 
@@ -53,7 +54,9 @@ public static class LayoutLoad
     /// Builds the game of a played run over <paramref name="tables"/> and <paramref name="map"/>, as the game view does (every pass turns,
     /// the castle hands its goods out, and new settlers come), and starts it from <paramref name="layout"/> as
     /// <see cref="Start(Layout, Game, out Game, out string)"/> does. A player whose castle entry names no start stock level takes
-    /// <paramref name="stockLevel"/>, and one whose entry names no settler rate takes <paramref name="settlerRate"/>.
+    /// <paramref name="stockLevel"/>, and one whose entry names no settler rate takes <paramref name="settlerRate"/>. A game without a layout
+    /// holds player 0 and the computer players <paramref name="opponents"/> names, each at the level and the rate its setup names; a layout names
+    /// its own players.
     /// </summary>
     public static int Start(
         Layout? layout,
@@ -61,6 +64,7 @@ public static class LayoutLoad
         Map map,
         int stockLevel,
         int settlerRate,
+        IReadOnlyList<PlayerSetup> opponents,
         out Game? started,
         out string? message
     ) =>
@@ -74,7 +78,7 @@ public static class LayoutLoad
                 handsOutGoods: true,
                 settlerSupply: true,
                 settlerRate: settlerRate,
-                setup: layout?.Setup
+                setup: layout?.Setup ?? new GameStart { Players = [.. GameStart.Default.Players, .. opponents] }
             ),
             out started,
             out message

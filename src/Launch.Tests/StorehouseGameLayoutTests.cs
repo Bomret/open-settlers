@@ -24,6 +24,7 @@ public sealed class StorehouseGameLayoutTests
                 read.Layout.BuildMap(),
                 StartStock.LevelOf(read.Layout.Seed),
                 StartStock.SettlerRateOf(read.Layout.Seed),
+                [],
                 out var game,
                 out var message
             )
