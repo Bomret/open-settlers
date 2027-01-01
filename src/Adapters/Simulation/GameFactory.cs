@@ -310,6 +310,16 @@ public static class GameFactory
                 draws,
                 computer => opponent.Survey(computer),
                 () => game!.Sink
+            ),
+            siting: new CastleSiting(
+                players,
+                map,
+                buildings,
+                tables,
+                draws,
+                () => clock.Now,
+                computer => opponent.Survey(computer),
+                (command, cause) => game!.Sink.Send(command, cause)
             )
         );
         var pass = new MainPass(

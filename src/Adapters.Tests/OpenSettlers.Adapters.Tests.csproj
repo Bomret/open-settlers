@@ -229,6 +229,7 @@
     <None Include="Buildings/pig-removals.txt" Link="pig-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Jobs/pig-walks.txt" Link="pig-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Computer/computer-roads.txt" Link="computer-roads.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Computer/seeded-castles.txt" Link="seeded-castles.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
       Include="Computer/computer-flag-roads.txt"
       Link="computer-flag-roads.txt"

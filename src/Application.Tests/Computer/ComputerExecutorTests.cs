@@ -130,20 +130,19 @@ public sealed class ComputerExecutorTests
     }
 
     [TestMethod]
-    public void AnExecutorInStateZeroOrThreeDoesNothing()
+    public void AnExecutorInStateThreeDoesNothing()
     {
         var players = Blocks([(1, 0)]);
         var calls = 0;
         var executor = new ComputerExecutor(
             players,
             _ => calls++,
-            [.. Entries.Select(entry => new OpponentTask(entry, _ => calls++))]
+            [.. Entries.Select(entry => new OpponentTask(entry, _ => calls++))],
+            _ => calls++
         );
-        foreach (var state in new[] { 0, 3 })
-        {
-            players.SetExecutorState(1, state);
-            executor.Turn(1);
-        }
+        players.SetExecutorState(1, 3);
+
+        executor.Turn(1);
 
         calls.Should().Be(0);
         players.FieldsOf(1)!.ExecutorCount.Should().Be(0);
