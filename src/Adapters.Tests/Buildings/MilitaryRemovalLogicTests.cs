@@ -104,9 +104,15 @@ public sealed class MilitaryRemovalLogicTests
     }
 
     // The nodes of the large castle's claim past the castle's own, where a flag, a road, and a building can stand once the knights are in.
-    static (List<(int X, int Y)> Extra, Game Game) WorldWithLargeCastle()
+    // The other flags are in the flag table after the world's own, off the map, so every flag placed later takes a slot after them.
+    static (List<(int X, int Y)> Extra, Game Game) WorldWithLargeCastle(int otherFlags = 0)
     {
         var game = ConstructionWorld.Create(handsOutGoods: true);
+        for (var other = 0; other < otherFlags; other++)
+        {
+            game.Flags.Add(game.Map.Size.Width + other, 0);
+        }
+
         var castleNodes = Owned(game);
         game.PlaceFinishedBuilding(BuildingType.LargeCastle, HutX, HutY).Should().BeTrue();
         Until(game, () => game.Buildings[1].Knights.Count == 3);
@@ -127,9 +133,11 @@ public sealed class MilitaryRemovalLogicTests
     }
 
     [TestMethod]
-    public void AFlagARoadAndABuildingOnLostNodesAreTakenDownAndTheNodesThatAnotherClaimCoversStay()
+    [DataRow(0)]
+    [DataRow(1100)]
+    public void AFlagARoadAndABuildingOnLostNodesAreTakenDownAndTheNodesThatAnotherClaimCoversStay(int otherFlags)
     {
-        var (extra, game) = WorldWithLargeCastle();
+        var (extra, game) = WorldWithLargeCastle(otherFlags);
         var castleNodes = Owned(game).Where(node => !extra.Contains(node)).ToList();
         (int X, int Y)? start = null;
         var way = 0;
