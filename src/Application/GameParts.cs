@@ -98,6 +98,9 @@ public sealed class GameParts
     /// <summary>The settler supply of each player, or null in a game that does not run it.</summary>
     public SettlerSupplies? Supplies { get; init; }
 
+    /// <summary>The statistics and the winner.</summary>
+    public required Statistics Statistics { get; init; }
+
     /// <summary>The digest port.</summary>
     public required IGameDigest Digest { get; init; }
 }
