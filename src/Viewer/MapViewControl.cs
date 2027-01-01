@@ -36,7 +36,7 @@ namespace OpenSettlers.Viewer;
 /// <param name="gameView">Whether a game ticks on the shown map.</param>
 /// <param name="stockLevel">The start stock level of a player whose setup names none; null takes the level the seed draws.</param>
 /// <param name="settlerRate">The settler rate of a player whose setup names none; null takes the rate the seed draws.</param>
-/// <param name="opponents">The computer players of every game the view starts without a layout; null is none.</param>
+/// <param name="opponents">The computer players of every game the view starts without a layout; null takes the ones each game's seed gives.</param>
 public partial class MapViewControl(
     IRuleTablesSource tablesSource,
     Func<RuleTables?, GraphicsLoad> loadGraphics,
@@ -63,7 +63,7 @@ public partial class MapViewControl(
     readonly bool _gameView = gameView;
     readonly int? _stockLevel = stockLevel;
     readonly int? _settlerRate = settlerRate;
-    readonly System.Collections.Generic.IReadOnlyList<PlayerSetup> _opponents = opponents ?? [];
+    readonly System.Collections.Generic.IReadOnlyList<PlayerSetup>? _opponents = opponents;
     Game? _game;
     readonly TickPacer _pacer = new();
 
@@ -870,7 +870,7 @@ public partial class MapViewControl(
                 _state.Map,
                 _stockLevel ?? _state.StockLevel,
                 _settlerRate ?? _state.SettlerRate,
-                _opponents,
+                _opponents ?? _state.Opponents,
                 out _game,
                 out var layoutProblem
             );
