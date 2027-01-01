@@ -17,11 +17,17 @@ public sealed class RestoredGameTests
     // The ticks after the capture at which the two games are compared.
     static readonly int[] Checkpoints = [1, 10, 100, 1000, 3000];
 
+    // A castle of the install's rules needs 12000 ticks until its neighbor may attack it, and the walk to it follows.
+    const int Cap = 40000;
+
     // A game and what must be under way when its state is taken, with the commands that lead there.
-    sealed record Scenario(Func<RuleTables, Game> Start, Func<Game, bool> UnderWay, params Command[] Commands)
+    sealed class Scenario(Func<RuleTables, Game> start, Func<Game, bool> underWay, params Command[] commands)
     {
-        // A castle of the install's rules needs 12000 ticks until its neighbor may attack it, and the walk to it follows.
-        public const int Cap = 40000;
+        public Game Start(RuleTables tables) => start(tables);
+
+        public bool UnderWay(Game game) => underWay(game);
+
+        public IReadOnlyList<Command> Commands => commands;
     }
 
     static readonly Dictionary<string, Scenario> Scenarios = new()
@@ -129,12 +135,12 @@ public sealed class RestoredGameTests
             game.Enqueue(command);
         }
 
-        while (!scenario.UnderWay(game) && game.TickCount < Scenario.Cap)
+        while (!scenario.UnderWay(game) && game.TickCount < Cap)
         {
             game.Tick();
         }
 
-        scenario.UnderWay(game).Should().BeTrue(because: $"it is under way before the tick {Scenario.Cap}");
+        scenario.UnderWay(game).Should().BeTrue(because: $"it is under way before the tick {Cap}");
         Give(game, game.TickCount, game.TickCount + 40, game.TickCount + 40);
 
         var digest = game.Digest();

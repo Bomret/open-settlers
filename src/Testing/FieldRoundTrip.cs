@@ -74,16 +74,16 @@ public sealed class FieldRoundTrip
     }
 
     // One step of the way from the sample to a value: a field, or an entry of a list or a dictionary.
-    sealed record Step(object By)
+    sealed class Step(object by)
     {
         public object? Of(object holder) =>
-            By is FieldInfo field ? field.GetValue(holder)
-            : holder is IDictionary entries ? entries[By]
-            : ((IList)holder)[(int)By];
+            by is FieldInfo field ? field.GetValue(holder)
+            : holder is IDictionary entries ? entries[by]
+            : ((IList)holder)[(int)by];
 
         public void Put(object holder, object? value)
         {
-            switch (By)
+            switch (by)
             {
                 case FieldInfo field:
                     field.SetValue(holder, value);
@@ -94,7 +94,7 @@ public sealed class FieldRoundTrip
 
                     break;
                 default:
-                    ((IList)holder)[(int)By] = value;
+                    ((IList)holder)[(int)by] = value;
 
                     break;
             }
