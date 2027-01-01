@@ -1,4 +1,4 @@
-# The running game is captured and goes on from the capture (the reload step, ADR 0030), on layouts/computer-opponent.jsonc with the basic content set's
+# The run goes on in a game restored from the state of the running one (the reload step, ADR 0030), on layouts/computer-opponent.jsonc with the basic content set's
 # art and rules. The first reload comes while player 1's knights walk to attack player 0's guard hut at 12,14 (launched at tick 2919), the second in a
 # pause with the castle's storage panel open. The names stay, the pause and the panel stay, and the run ends at the tick and the digest
 # play/basic-computer-opponent.play ends at without a reload (ComputerOpponentLayoutTests pins it). Run it with no install:

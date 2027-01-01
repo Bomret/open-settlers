@@ -482,8 +482,8 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/basic-pause.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: the game is paused, a shot
   and a `fast-forward` leave it paused, and two switches, ten presses of one setting, and a flag given in the pause all apply after it.
 - `layouts/computer-opponent.jsonc` with `play/basic-reload.play` (`--content content/basic`, no install) and `play/reload.play` (the install): the `reload`
-  step captures the running game during an attack and goes on from the capture. Each script ends on the digest that the run without a `reload` ends on. The
-  basic script also reloads a paused game with an open storage panel.
+  step takes the state of the running game during an attack and goes on in a game restored from it. Each script ends on the digest that the run without a
+  `reload` ends on. The basic script also reloads a paused game with an open storage panel.
 - `play/basic-goods-empty-out.play` on the game view with `--content content/basic`, seed `1234567812345634`, size 1: a castle with no road empties its
   goods out. The flag fills up, the keeper waits at the door, and the stock stays once both outstanding slots are taken.
 - `layouts/castle-falls.jsonc` with `play/castle-falls.play` (the install): a castle falls and its owner plays on with a storehouse.

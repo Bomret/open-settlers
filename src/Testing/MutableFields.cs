@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 namespace OpenSettlers.Testing;
 
 /// <summary>
-/// The fields of a library that can change after their object was made. The tests that hold every one of them against the captured state of a game
+/// The fields of a library that can change after their object was made. The tests that hold every one of them against the state of a game
 /// read this list, so a new field shows up in it by itself.
 /// </summary>
 public static class MutableFields

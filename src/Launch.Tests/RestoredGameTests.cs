@@ -14,7 +14,7 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class RestoredGameTests
 {
-    // The ticks after the capture at which the two games are compared.
+    // The ticks after the state was taken at which the two games are compared.
     static readonly int[] Checkpoints = [1, 10, 100, 1000, 3000];
 
     // A castle of the install's rules needs 12000 ticks until its neighbor may attack it, and the walk to it follows.

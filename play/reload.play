@@ -1,4 +1,4 @@
-# The running game is captured and goes on from the capture (the reload step, ADR 0030), on layouts/computer-opponent.jsonc with the History Edition's
+# The run goes on in a game restored from the state of the running one (the reload step, ADR 0030), on layouts/computer-opponent.jsonc with the History Edition's
 # art and rules: play/basic-reload.play does the same on the basic set. The reload at the tick 15300 comes while player 1's knights attack player 0's
 # guard hut at 12,14, which they capture at 15358. The run ends at the tick and the digest play/computer-opponent.play ends at without a reload
 # (ComputerOpponentLayoutTests pins it). Run it with the install in SIEDLER_DIR:

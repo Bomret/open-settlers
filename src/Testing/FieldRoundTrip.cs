@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 namespace OpenSettlers.Testing;
 
 /// <summary>
-/// The check that a captured state holds every mutable field: it gives each field another value in a sample of live objects, takes the sample's state,
+/// The check that a state holds every mutable field: it gives each field another value in a sample of live objects, takes the sample's state,
 /// builds the objects from it again, and looks the field up at the same place. A field the state leaves out comes back with its old value.
 /// </summary>
 public sealed class FieldRoundTrip

@@ -342,6 +342,13 @@ _Avoid_: wrapper, port layer
 The game state and the rules that advance it, independent of rendering, input devices, and frame rate.
 _Avoid_: game logic, model, world
 
+**Game state**
+Everything the simulation needs to go on from a moment between two ticks: the map, the random generator, the clock, the
+settlers, buildings, flags, and roads, the players, the waiting commands, the statistics, and what the game was started
+with. A game gives its state as values (`GameState`), and a game restored from them goes on exactly as the first one. The
+game history is no part of it (INV-0007). A save is the file that holds the game state of one game.
+_Avoid_: capture (an attacker captures a military building), snapshot (a snapshot shows one thing for inspection)
+
 **Tick**
 One fixed step of the simulation: one pass of the original's main loop at its shortest length, that is,
 4 timer calls, 8 units of its game clock, 80 milliseconds at normal speed (`docs/rules/timing.md`,
