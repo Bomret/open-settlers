@@ -20,9 +20,9 @@ public static class GameFactory
     /// <see cref="GameDigest"/> by default. With <paramref name="handsOutGoods"/> the pass of the last phase of each cycle runs the
     /// original's phase routine. That routine draws once from the generator and hands the storages' goods out to the requests of building
     /// sites (<see cref="StorageDistribution"/>). The scenarios that compare a game with an emulator verb that skips the phase routine
-    /// leave it off. With <paramref name="settlerSupply"/> the player's storages gain new settlers and knights over time at the settler rate
-    /// <paramref name="settlerRate"/>, 0 to 40 (<see cref="SettlerSupply"/>). A rate outside that range is refused. Without the supply
-    /// the rate is not read. The games that
+    /// leave it off. With <paramref name="settlerSupply"/> each player's storages gain new settlers and knights over time at the settler
+    /// rate its setup names (<see cref="PlayerSetup.SettlerRate"/>), else at <paramref name="settlerRate"/>, 0 to 40
+    /// (<see cref="SettlerSupply"/>). A rate outside that range is refused. Without the supply no rate is read. The games that
     /// replay a recording made without the supply leave it off. <paramref name="withoutModulesOf"/> names job types whose rules module the
     /// game leaves out. The tests of the converter worker use it to play an original converter without its own module (ADR 0022), and a
     /// game of play never gives it. The <paramref name="setup"/> names the players in the game and any second party, which is
@@ -170,7 +170,16 @@ public static class GameFactory
         );
         var territory = new Territory(map, buildings, tables);
         var supplies = settlerSupply
-            ? new SettlerSupplies(settlerRate, clock, storages, buildings, settlers, history, players, territory)
+            ? new SettlerSupplies(
+                OfEachPlayer(setup, entry => entry.SettlerRate, settlerRate),
+                clock,
+                storages,
+                buildings,
+                settlers,
+                history,
+                players,
+                territory
+            )
             : null;
         var removal = new Removal(
             movement,

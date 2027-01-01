@@ -32,6 +32,13 @@ public readonly record struct PlayerSetup
     public byte? StockLevel { get; init; }
 
     /// <summary>
+    /// The player's settler rate, 0 to 40, which sets how often its settler supply makes a settler (<see cref="Settlers.SettlerSupply"/>,
+    /// <c>docs/rules/new-settlers.md</c>). A game with the supply refuses any other rate. Null where the setup names none: the player then
+    /// takes the rate the game is created with.
+    /// </summary>
+    public byte? SettlerRate { get; init; }
+
+    /// <summary>
     /// Whether the player's byte 2 bit 6 ("in the game") stays clear although it gives commands. The emulator verbs that run without the
     /// settler supply (<c>construct</c>, <c>remove</c>, <c>goods</c>, among others) call neither the player setup <c>0x42055e</c> nor the supply's
     /// start, so the original's player check <c>0x42abed</c> returns at once for their player and its castle starts no emergency program

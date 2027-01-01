@@ -6,10 +6,10 @@ namespace OpenSettlers.Application.Settlers;
 
 /// <summary>
 /// The settler supply of each player of the game (<c>docs/rules/new-settlers.md</c>): one <see cref="SettlerSupply"/> for each of the four
-/// players, all at the game's one settler rate, each started by its own castle's placement. A player that is not in the game takes part in
+/// players, each at its player's own settler rate and started by its own castle's placement. A player that is not in the game takes part in
 /// no step here: the supplies turn, and the caps are worked out, for the players in the game in player order.
 /// </summary>
-/// <param name="rate">The settler rate, 0 to 40; any other rate is refused.</param>
+/// <param name="rates">The settler rate of each of the four players, by its number, 0 to 40; any other rate is refused.</param>
 /// <param name="clock">The game clock.</param>
 /// <param name="storages">The storages: each supply makes settlers in its player's.</param>
 /// <param name="buildings">The building table: a new settler stands on the node of its storage's building.</param>
@@ -18,7 +18,7 @@ namespace OpenSettlers.Application.Settlers;
 /// <param name="players">The players' blocks: which players are in the game, and the knights made.</param>
 /// <param name="territory">The territory: the nodes each player owns.</param>
 public sealed class SettlerSupplies(
-    int rate,
+    IReadOnlyList<int> rates,
     GameClock clock,
     StorageTable storages,
     BuildingTable buildings,
@@ -38,7 +38,16 @@ public sealed class SettlerSupplies(
     [
         .. Enumerable
             .Range(0, Territory.Players)
-            .Select(player => new SettlerSupply(rate, clock, storages, buildings, player, settlers, history, players)),
+            .Select(player => new SettlerSupply(
+                rates[player],
+                clock,
+                storages,
+                buildings,
+                player,
+                settlers,
+                history,
+                players
+            )),
     ];
 
     /// <summary>The supply of the player. Throws <see cref="ArgumentOutOfRangeException"/> for a player outside 0 to 3, naming it.</summary>
