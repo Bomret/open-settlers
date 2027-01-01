@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.MapView;
@@ -41,6 +42,19 @@ public sealed class Camera(MapSize size)
     /// <summary>The pixel position of a node's column and row, before its height.</summary>
     public static (int X, int Y) NodePosition(int column, int row) =>
         (column * NodeSpacing - row * RowLean, row * RowSpacing);
+
+    /// <summary>A camera on the castle of the person, player 0, or on the middle of the map where none stands.</summary>
+    public static Camera On(Game game)
+    {
+        var (size, camera) = (game.Map.Size, new Camera(game.Map.Size));
+        // The player keeps the node of a castle that fell, so the building says whether one stands.
+        var castle = game.Buildings.FirstOrDefault(building =>
+            building is { Player: 0, IsFree: false, IsDemolishing: false } && building.Type == BuildingType.Castle
+        );
+        camera.CenterOn(castle?.X ?? size.Width / 2, castle?.Y ?? size.Height / 2);
+
+        return camera;
+    }
 
     /// <summary>Moves by <c>dx</c> and <c>dy</c> pixels and wraps at the edges.</summary>
     public void Move(int dx, int dy) => Set((long)X + dx, (long)Y + dy);

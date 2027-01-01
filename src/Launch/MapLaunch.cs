@@ -50,6 +50,12 @@ public abstract record MapLaunch
 
         /// <summary>The folder the play script's shots go to, <c>play-out/&lt;stem&gt;</c> under the project folder; null without a play script.</summary>
         public required string? PlayOutFolder { get; init; }
+
+        /// <summary>
+        /// The folder of the save slots: the one <c>--saves</c> names; without it <c>saves</c> under the play script's folder, or under the user's
+        /// folder where no play script runs.
+        /// </summary>
+        public required string SavesFolder { get; init; }
     }
 
     /// <summary>
@@ -76,15 +82,16 @@ public abstract record MapLaunch
     /// decision. A relative play script path resolves against the working directory. The engine services come in as
     /// delegates: <paramref name="loadLayout"/> (<see cref="LayoutLoad.Run"/>), <paramref name="openContent"/>
     /// (<see cref="LaunchInstall.TryOpen(LaunchArgs, out ContentSet, out string)"/>), <paramref name="readScript"/>
-    /// (<see cref="PlayScript.Read"/>), and <paramref name="projectFolder"/> (the folder of the project, which
-    /// <c>play-out</c> sits under).
+    /// (<see cref="PlayScript.Read"/>), <paramref name="projectFolder"/> (the folder of the project, which
+    /// <c>play-out</c> sits under), and <paramref name="userFolder"/> (the folder Godot keeps the user's data of the project in).
     /// </summary>
     public static MapLaunch Decide(
         LaunchArgs args,
         Func<string, (int Code, Layout? Layout, string? Message)> loadLayout,
         Func<LaunchArgs, (ContentSet? Content, string? Problem)> openContent,
         Func<string, PlayScript> readScript,
-        Func<string> projectFolder
+        Func<string> projectFolder,
+        Func<string> userFolder
     )
     {
         if (BadArgument(args) is { } bad)
@@ -144,6 +151,9 @@ public abstract record MapLaunch
             Content = content,
             Script = script,
             PlayOutFolder = folder,
+            SavesFolder = args.Saves is { } saves
+                ? Path.GetFullPath(saves)
+                : Path.Combine(folder ?? userFolder(), "saves"),
         };
     }
 }

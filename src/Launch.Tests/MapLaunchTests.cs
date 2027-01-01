@@ -39,7 +39,24 @@ public sealed class MapLaunchTests
         Func<string, (int Code, Layout? Layout, string? Message)>? layout = null,
         Func<string, PlayScript>? script = null,
         Func<LaunchArgs, (ContentSet? Content, string? Problem)>? open = null
-    ) => MapLaunch.Decide(args, layout ?? LoadsNothing, open ?? Opens, script ?? Script, () => Project);
+    ) => MapLaunch.Decide(args, layout ?? LoadsNothing, open ?? Opens, script ?? Script, () => Project, () => "user");
+
+    // A play run never saves into the person's own slots.
+    [TestMethod]
+    public void TheSaveSlotsLieInTheUserFolderAPlayRunsInItsOutputAndTheFlagsFolderWins()
+    {
+        string[] content = ["--content", BasicFolder()];
+
+        SavesOf("--game-view").Should().Be(Path.Combine("user", "saves"));
+        SavesOf("--load", "1").Should().Be(Path.Combine("user", "saves"));
+        SavesOf("--game-view", "--play", "play/walk.play")
+            .Should()
+            .Be(Path.Combine(Project, "play-out", "walk", "saves"));
+        SavesOf("--load", "1", "--saves", "mine").Should().Be(Path.GetFullPath("mine"));
+        SavesOf("--load", "1", "--saves", "mine", "--play", "play/walk.play").Should().Be(Path.GetFullPath("mine"));
+
+        string SavesOf(params string[] args) => ((MapLaunch.Open)Decide(Args([.. args, .. content]))).SavesFolder;
+    }
 
     [TestMethod]
     public void ABadArgumentExitsFourOnStderr()
