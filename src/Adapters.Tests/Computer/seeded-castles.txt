@@ -214,3 +214,134 @@ pass=1120 phase=2 rng=3613,0113,B23A flags=5 p1=0/0 p2=2/2a p3=2/15
 pass=1140 phase=22 rng=7E0F,8B76,CBE8 flags=5 p1=0/0 p2=2/2a p3=2/15
 pass=1160 phase=1 rng=4B9D,4B33,0A2F flags=5 p1=0/0 p2=2/2e p3=2/19
 pass=1180 phase=21 rng=883F,5121,6842 flags=5 p1=0/0 p2=2/2e p3=2/19
+# size1-character-10 seeded:1:3141,5926,5358:12/0/40/0;10/30/10/30:1300:20
+start rng=37C5,B5AF,281B flags=1
+pass=20 phase=20 rng=1A55,DD02,737E flags=1 p1=0/0
+pass=40 phase=6 rng=47C5,F45D,8FB9 flags=1 p1=0/0
+pass=60 phase=26 rng=DD59,4B09,98B7 flags=1 p1=0/0
+pass=80 phase=11 rng=DD71,386B,9D71 flags=1 p1=0/0
+pass=100 phase=31 rng=C481,B522,8076 flags=1 p1=0/0
+pass=120 phase=16 rng=1047,AF06,DFB0 flags=1 p1=0/0
+pass=140 phase=1 rng=315D,7E45,2701 flags=1 p1=0/0
+pass=160 phase=21 rng=6B1B,0DD7,2BEF flags=1 p1=0/0
+pass=180 phase=6 rng=7B5E,3D91,4D46 flags=1 p1=0/0
+pass=200 phase=26 rng=BE96,2D0A,D06C flags=1 p1=0/0
+pass=220 phase=10 rng=BA9D,0F7C,481C flags=1 p1=0/0
+pass=240 phase=30 rng=C0E2,B4A9,E247 flags=1 p1=0/0
+pass=260 phase=15 rng=3F64,BF2F,04D1 flags=1 p1=0/0
+pass=280 phase=46 rng=A8DB,671A,E11E flags=1 p1=0/0
+pass=300 phase=19 rng=4ACE,A2A0,A4CB flags=1 p1=0/0
+pass=320 phase=3 rng=38A7,5D44,F58F flags=1 p1=0/0
+pass=340 phase=23 rng=0A81,83DD,4774 flags=1 p1=0/0
+pass=360 phase=10 rng=00F4,2BA0,0E1C flags=1 p1=0/0
+pass=380 phase=30 rng=6899,8785,62CB flags=1 p1=0/0
+pass=400 phase=15 rng=33E7,B5B9,E8CC flags=1 p1=0/0
+pass=420 phase=0 rng=EFE6,2B67,5529 flags=1 p1=0/0
+pass=440 phase=20 rng=E2CC,1150,17BB flags=1 p1=0/0
+pass=460 phase=6 rng=C8C1,9070,B7B3 flags=1 p1=0/0
+pass=480 phase=26 rng=38B7,4C92,8643 flags=1 p1=0/0
+pass=500 phase=12 rng=4798,F83A,FB39 flags=1 p1=0/0
+pass=520 phase=32 rng=950A,1ECC,D32F flags=1 p1=0/0
+pass=540 phase=18 rng=904D,3E5C,1994 flags=1 p1=0/0
+pass=560 phase=2 rng=14E7,3725,9B99 flags=1 p1=0/0
+pass=580 phase=22 rng=2608,ED70,BA6E flags=1 p1=0/0
+pass=600 phase=7 rng=4449,5EEE,48B0 flags=1 p1=0/0
+pass=620 phase=27 rng=DFEC,DEE1,2C9E flags=1 p1=0/0
+pass=640 phase=11 rng=77D4,C682,2039 flags=1 p1=0/0
+pass=660 phase=31 rng=3F70,56C9,AF1D flags=1 p1=0/0
+pass=680 phase=16 rng=044D,1FC5,4495 flags=1 p1=0/0
+pass=700 phase=46 rng=D17A,5ABC,5E4E flags=1 p1=0/0
+pass=720 phase=19 rng=556A,A414,361E flags=1 p1=0/0
+pass=740 phase=6 rng=96ED,52BC,77F3 flags=1 p1=0/0
+pass=760 phase=26 rng=4167,EF5D,1C01 flags=1 p1=0/0
+pass=780 phase=11 rng=1815,A1D4,D61D flags=1 p1=0/0
+pass=800 phase=31 rng=8407,9639,6B89 flags=1 p1=0/0
+pass=820 phase=16 rng=847F,0C26,6B36 flags=1 p1=0/0
+pass=840 phase=1 rng=B8CD,83AE,FA16 flags=1 p1=0/0
+pass=860 phase=21 rng=A04C,CD69,FBA9 flags=1 p1=0/0
+pass=880 phase=7 rng=9BDE,54E1,B415 flags=1 p1=0/0
+pass=900 phase=27 rng=0F80,4BFC,F0EC flags=1 p1=0/0
+pass=920 phase=13 rng=883A,2334,7755 flags=1 p1=0/0
+castle=1 pass=940 clock=7520 phase=34 node=10,10
+pass=940 phase=34 rng=3B40,4660,F370 flags=2 p1=1/18
+pass=960 phase=19 rng=ABC2,5F57,0B97 flags=2 p1=1/18
+pass=980 phase=3 rng=CDC2,C179,37C1 flags=2 p1=1/15
+pass=1000 phase=23 rng=CE1C,A617,883F flags=2 p1=1/15
+pass=1020 phase=8 rng=C42C,1107,6A2E flags=2 p1=1/13
+pass=1040 phase=28 rng=CB1B,5A7D,19AE flags=2 p1=1/13
+pass=1060 phase=13 rng=8899,749D,D02F flags=2 p1=1/11
+pass=1080 phase=34 rng=BE1C,C81D,FF70 flags=2 p1=1/10
+pass=1100 phase=16 rng=8862,3BB0,EC1F flags=2 p1=1/d
+pass=1120 phase=1 rng=62A1,77BA,8EC5 flags=2 p1=1/b
+pass=1140 phase=21 rng=AF2C,004F,F3CE flags=2 p1=1/b
+pass=1160 phase=6 rng=2208,AA47,2E4E flags=2 p1=1/9
+pass=1180 phase=26 rng=0915,C9C0,E443 flags=2 p1=1/9
+pass=1200 phase=10 rng=238D,CAF6,1142 flags=2 p1=1/6
+pass=1220 phase=30 rng=638B,3730,33A6 flags=2 p1=1/6
+pass=1240 phase=17 rng=07BB,1F3C,D8D8 flags=2 p1=1/6
+pass=1260 phase=2 rng=C80A,9AC5,26F6 flags=2 p1=1/4
+pass=1280 phase=22 rng=C588,7B36,A8AD flags=2 p1=1/4
+pass=1300 phase=7 rng=4BA0,E936,A1BC flags=2 p1=1/2
+# size3-characters-6-9-7 seeded:3:2718,2818,2845:12/0/40/0;6/0/20/10;9/40/0/40;7/15/25/5:1160:20
+start rng=5C42,E7A5,D3DE flags=1
+pass=20 phase=20 rng=0469,97BE,EC4B flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=40 phase=48 rng=B349,6A46,81B5 flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=60 phase=19 rng=CB87,5063,FA17 flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=80 phase=2 rng=676D,5588,857D flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=100 phase=22 rng=DB77,AE1F,9407 flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=120 phase=4 rng=46EF,DBD8,94A5 flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=140 phase=24 rng=7950,410F,DBF2 flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=160 phase=3 rng=C43C,FE42,F65C flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=180 phase=23 rng=E6D3,0918,DFCB flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=200 phase=3 rng=FBC8,C2D8,04BC flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=220 phase=23 rng=039E,3EDB,5E5F flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=240 phase=6 rng=D82A,A70D,4ABF flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=260 phase=26 rng=384F,7EF3,F9C6 flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=280 phase=8 rng=D861,4EC8,0A5B flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=300 phase=28 rng=CAD2,CC0B,FA4B flags=1 p1=0/0 p2=0/0 p3=0/0
+castle=1 pass=307 clock=2456 phase=38 node=47,32
+pass=320 phase=8 rng=4D20,6E46,A0F8 flags=2 p1=1/17 p2=0/0 p3=0/0
+pass=340 phase=28 rng=3C64,25BE,56A3 flags=2 p1=1/17 p2=0/0 p3=0/0
+pass=360 phase=10 rng=3C4A,B397,E441 flags=2 p1=1/15 p2=0/0 p3=0/0
+pass=380 phase=30 rng=05A2,6A89,38AD flags=2 p1=1/15 p2=0/0 p3=0/0
+pass=400 phase=12 rng=5189,DE5F,BEAA flags=2 p1=1/14 p2=0/0 p3=0/0
+pass=420 phase=32 rng=96B9,C223,E6DF flags=2 p1=1/14 p2=0/0 p3=0/0
+castle=3 pass=422 clock=3376 phase=36 node=40,60
+pass=440 phase=12 rng=C08E,CBD5,04F5 flags=3 p1=1/12 p2=0/0 p3=1/16
+pass=460 phase=32 rng=9300,B28C,AB4F flags=3 p1=1/12 p2=0/0 p3=1/16
+pass=480 phase=14 rng=5D75,188C,3374 flags=3 p1=1/10 p2=0/0 p3=1/13
+pass=500 phase=36 rng=7B86,4D17,CB88 flags=3 p1=1/f p2=0/0 p3=1/12
+pass=520 phase=14 rng=29E8,3E40,FD15 flags=3 p1=1/d p2=0/0 p3=1/10
+pass=540 phase=36 rng=77A9,1AD0,3FEF flags=3 p1=1/d p2=0/0 p3=1/f
+pass=560 phase=16 rng=E889,9C7B,3D85 flags=3 p1=1/c p2=0/0 p3=1/d
+pass=580 phase=44 rng=779E,1AAE,D9D1 flags=3 p1=1/b p2=0/0 p3=1/a
+pass=600 phase=18 rng=B467,7FF2,5142 flags=3 p1=1/a p2=0/0 p3=1/a
+pass=620 phase=44 rng=00C2,F749,F36D flags=3 p1=1/7 p2=0/0 p3=1/7
+pass=640 phase=17 rng=BFBD,0DFD,0CDA flags=3 p1=1/6 p2=0/0 p3=1/6
+pass=660 phase=47 rng=E417,C67B,8908 flags=3 p1=1/3 p2=0/0 p3=1/5
+pass=680 phase=18 rng=D01C,5517,8845 flags=3 p1=1/3 p2=0/0 p3=1/4
+pass=700 phase=0 rng=D864,287C,CE97 flags=3 p1=2/ffff p2=0/0 p3=1/2
+pass=720 phase=20 rng=ECA2,563D,6835 flags=3 p1=2/ffff p2=0/0 p3=1/2
+pass=740 phase=2 rng=4B8D,6DD8,DD23 flags=3 p1=2/2 p2=0/0 p3=2/ffff
+pass=760 phase=22 rng=79C8,B58E,A0B7 flags=3 p1=2/2 p2=0/0 p3=2/ffff
+castle=2 pass=777 clock=6216 phase=47 node=47,15
+pass=780 phase=2 rng=22E7,5332,C62C flags=4 p1=2/5 p2=1/18 p3=2/1
+pass=800 phase=22 rng=9125,8D0C,87F0 flags=4 p1=2/5 p2=1/18 p3=2/1
+pass=820 phase=2 rng=2438,4014,6DB4 flags=4 p1=2/8 p2=1/18 p3=2/5
+pass=840 phase=22 rng=4EAA,DF55,D3F4 flags=4 p1=2/8 p2=1/18 p3=2/5
+pass=860 phase=4 rng=B857,410C,85DE flags=4 p1=2/a p2=1/18 p3=2/8
+pass=880 phase=24 rng=86BA,576C,9184 flags=4 p1=2/a p2=1/18 p3=2/8
+pass=900 phase=3 rng=F788,FD0A,943E flags=4 p1=2/d p2=1/17 p3=2/c
+pass=920 phase=23 rng=06BC,D191,FB9E flags=4 p1=2/d p2=1/17 p3=2/c
+pass=940 phase=5 rng=4FCB,9810,ACED flags=5 p1=2/10 p2=1/16 p3=2/d
+pass=960 phase=25 rng=08BF,D032,B11D flags=5 p1=2/10 p2=1/16 p3=2/d
+pass=980 phase=7 rng=77BE,E195,2051 flags=6 p1=2/11 p2=1/15 p3=2/10
+pass=1000 phase=27 rng=436D,8B18,4D8D flags=6 p1=2/11 p2=1/15 p3=2/10
+pass=1020 phase=7 rng=069C,5E48,D89F flags=6 p1=2/15 p2=1/15 p3=2/13
+pass=1040 phase=27 rng=9005,FA7F,1245 flags=6 p1=2/15 p2=1/15 p3=2/13
+pass=1060 phase=9 rng=4AD4,6DF9,CB99 flags=6 p1=2/17 p2=1/14 p3=2/15
+pass=1080 phase=29 rng=46BF,0C58,4FD3 flags=6 p1=2/17 p2=1/14 p3=2/15
+pass=1100 phase=8 rng=E774,4969,04C5 flags=6 p1=2/19 p2=1/12 p3=2/19
+pass=1120 phase=28 rng=F6A0,C379,1520 flags=6 p1=2/19 p2=1/12 p3=2/19
+pass=1140 phase=9 rng=B2B5,50F6,8B8A flags=6 p1=2/1b p2=1/12 p3=2/1d
+pass=1160 phase=29 rng=C6D3,E8B9,6D1A flags=6 p1=2/1b p2=1/12 p3=2/1d
