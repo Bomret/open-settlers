@@ -1,0 +1,52 @@
+# A computer player in a seeded game (docs/rules/computer-executor.md, "The castle's siting"), named on the launch line and with no layout: player 1
+# sites its own castle, builds, and attacks. Nobody gives a command for it. On this map its castle stands at 18,10 from the tick 294. The person then
+# places a castle at 25,20 and, at the tick 320, a guard hut at 22,16 near it. Player 1 attacks the hut and captures it: at the tick 8333 on the basic
+# set and at 10454 on the install. A new seed starts a new game with the same computer player.
+# Run it on the basic set and on the install:
+#   sh tools/play-run.sh seeded-opponents --content content/basic --game-view --seed 8765432187654321 --size 1 --opponents 3:40:40:40 --fps 10 --timeout 300
+#   sh tools/play-run.sh seeded-opponents --content "$SIEDLER_DIR" --game-view --seed 8765432187654321 --size 1 --opponents 3:40:40:40 --fps 10 --timeout 300
+wait 0.3
+expect-count building = 0
+fast-forward until count building >= 1 max 2000
+expect ticks = 294
+shot sited 18 10 6
+name opponent 18 10 castle
+expect opponent.player = 1
+
+click-tile 25 20
+wait 0.3
+name home 25 20 castle
+expect home.player = 0
+fast-forward until ticks >= 320 max 1000
+shot settled 22 15 10
+button Guard hut
+click-tile 22 16
+button Guard hut
+# The road's clicks need the hut's flag, which stands once the game has applied the placement.
+wait 0.3
+button Road
+click-tile 26 21
+click-tile 26 20
+click-tile 25 19
+click-tile 24 18
+click-tile 23 17
+button Road
+wait 0.3
+expect-at 24 18 road
+name hut 22 16 guard-hut
+expect hut.player = 0
+fast-forward until ticks >= 11000 max 12000
+wait 0.3
+shot attacked 20 13 12
+list attacked
+expect-event hut attack-launched cause placed
+expect-event hut captured
+expect hut.player = 1
+
+seed 1234567812345678
+wait 0.3
+expect-count building = 0
+fast-forward until count building >= 1 max 2000
+shot new-seed 28 15 6
+name again 28 15 castle
+expect again.player = 1

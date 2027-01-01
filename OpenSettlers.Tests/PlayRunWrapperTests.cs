@@ -416,6 +416,23 @@ public class PlayRunWrapperTests
         }
     }
 
+    [TestMethod]
+    public void TheOpponentsReachTheLaunchLineAndTheHash()
+    {
+        string[] With(params string[] opponents) => ["demo", "--game-view", "--fps", "10", .. opponents];
+
+        Run(With("--opponents", "1:20:20:20"));
+        File.ReadAllLines(Path.Combine(_fake, "args")).Should().ContainInConsecutiveOrder("--opponents", "1:20:20:20");
+
+        Run(With("--opponents", "1:20:20:21"));
+        Calls.Should().Be(2, because: "other opponents are another game");
+        Run(With("--opponents", "1:20:20:20"));
+        Calls.Should().Be(2, because: "the first result is stored");
+        Run(With());
+        Calls.Should().Be(3, because: "no opponents are another game");
+        File.ReadAllLines(Path.Combine(_fake, "args")).Should().NotContain("--opponents");
+    }
+
     // The wrapper hashes "<file> missing" for an absent project file and "<file> <git hash of the content>" for a
     // present one, so an empty file (the hash of zero bytes) and an absent file are two entries. Hand check: the
     // two lines differ in their second field, so they cannot hash alike.
@@ -1098,6 +1115,7 @@ public class PlayRunWrapperTests
     [DataRow("text size", "demo", "--size", "big", "--fps", "10")]
     [DataRow("empty size", "demo", "--size", "", "--fps", "10")]
     [DataRow("empty seed", "demo", "--seed", "", "--fps", "10")]
+    [DataRow("empty opponents", "demo", "--game-view", "--opponents", "", "--fps", "10")]
     [DataRow("slash stem", "play/demo", "--fps", "10")]
     [DataRow("dots stem", "..", "--fps", "10")]
     [DataRow("parent stem", "../x", "--fps", "10")]

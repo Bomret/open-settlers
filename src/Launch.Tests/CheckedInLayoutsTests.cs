@@ -36,6 +36,7 @@ public sealed class CheckedInLayoutsTests
                 read.Layout.BuildMap(),
                 StartStock.LevelOf(read.Layout.Seed),
                 StartStock.SettlerRateOf(read.Layout.Seed),
+                [],
                 out _,
                 out var message
             ) == 0

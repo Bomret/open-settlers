@@ -211,6 +211,7 @@ static class GameBench
             clock,
             tables,
             map,
+            flags,
             settlers,
             buildings,
             history,

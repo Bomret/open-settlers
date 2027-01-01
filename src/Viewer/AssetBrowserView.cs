@@ -217,7 +217,8 @@ public partial class AssetBrowserView : Control
                 args.Size?.Value ?? MapSize.Offered[0].Value,
                 args.Mode == LaunchMode.GameView,
                 args.Stock,
-                args.Rate
+                args.Rate,
+                args.Opponents
             );
         AddChild(view);
         if (script is not null)

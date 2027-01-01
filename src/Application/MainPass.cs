@@ -15,6 +15,7 @@ public sealed class MainPass(
     GameClock clock,
     RuleTables tables,
     Map map,
+    FlagTable flags,
     SettlerTable settlers,
     BuildingTable buildings,
     GameHistory history,
@@ -37,6 +38,14 @@ public sealed class MainPass(
     // The phases from this one on run no item table.
     const int TablePhases = 32;
 
+    // The per-player update of the phases 0 to 31 is skipped while the flag table's count (Table70_Count, +0x25e) is this or more (0x42920e to
+    // 0x429221). The executor's own surveys run at any count.
+    const int FlagLimit = 50;
+
+    // The original's game start takes the flag table's first slot for a dummy (0x421530), which its count holds and the engine's table lacks: its
+    // count is 50 once 49 flags stand.
+    const int DummyFlags = 1;
+
     // Made at the first pass that reaches phase 33, so the executor's entry is the one the game set.
     ComputerPhases? _computerPhases;
 
@@ -45,7 +54,7 @@ public sealed class MainPass(
 
     /// <summary>
     /// The survey's entry (<c>Ai_PhaseUpdate</c>, <c>0x429580</c>), called with a computer player in the per-player update of phases 0 to 31
-    /// (the player <c>phase &amp; 3</c>). The game's factory sets it to <see cref="ComputerOpponent.Survey"/>; the default does nothing and draws nothing.
+    /// (the player <c>phase &amp; 3</c>) while fewer than 49 flags stand. The game's factory sets it to <see cref="ComputerOpponent.Survey"/>; the default does nothing and draws nothing.
     /// </summary>
     public Action<int> Survey { get; init; } = _ => { };
 
@@ -85,7 +94,12 @@ public sealed class MainPass(
         supplies?.Turn();
         players?.StepCountdowns();
         Phase = (Phase + 1) % (players?.PhaseCount ?? PlayerBlocks.PhasesOfAGame);
-        if (Phase < TablePhases && players is { } computers && computers.IsComputer(Phase & 3))
+        if (
+            Phase < TablePhases
+            && flags.Count + DummyFlags < FlagLimit
+            && players is { } computers
+            && computers.IsComputer(Phase & 3)
+        )
         {
             // The per-player update of phases 0 to 31 (Sim_StepPhase, 0x4291c2): the survey runs for the computer player of the phase.
             Survey(Phase & 3);

@@ -45,7 +45,8 @@ public enum LaunchMode
 /// <c>--stock &lt;0..40&gt;</c> sets the start stock level of the human player (<see cref="Stock"/>) and belongs to
 /// <c>--game-view</c> without a layout only; a value that is no integer from 0 to 40, a repeat, or another mode is a bad argument.
 /// Two different mode flags with <c>--stock</c> give only the mode problem. <c>--rate &lt;0..40&gt;</c> sets the settler rate of the
-/// human player (<see cref="Rate"/>) under the same rules as <c>--stock</c>.
+/// human player (<see cref="Rate"/>) under the same rules as <c>--stock</c>, and so does <c>--opponents &lt;value&gt;</c>, which names one to three
+/// computer players (<see cref="Opponents"/>).
 /// <c>--minimized</c> takes no value and minimizes the window of a play run (<see cref="Minimized"/>); without
 /// <c>--play</c>, or repeated, it is a bad argument. <c>--play</c> under Movie Maker whose window started at any size
 /// other than <see cref="PlayWindowWidth"/> x <see cref="PlayWindowHeight"/> is a bad argument; without Movie Maker only
@@ -89,6 +90,9 @@ public sealed class LaunchArgs
 
     /// <summary>The flag that gives the settler rate of the human player in the game view.</summary>
     public const string RateFlag = "--rate";
+
+    /// <summary>The flag that names the computer players of the game view's games.</summary>
+    public const string OpponentsFlag = "--opponents";
 
     /// <summary>The flag that minimizes the window of a play run.</summary>
     public const string MinimizedFlag = "--minimized";
@@ -139,6 +143,12 @@ public sealed class LaunchArgs
     /// </summary>
     public int? Rate { get; init; }
 
+    /// <summary>
+    /// The setups of the computer players the opponents flag named, on the seats 1, 2, and 3 in turn (<see cref="Launch.Opponents"/>); empty when no
+    /// valid opponents flag was given, and the game then holds player 0 alone.
+    /// </summary>
+    public IReadOnlyList<PlayerSetup> Opponents { get; init; } = [];
+
     /// <summary>The play script path as given; null when no valid play flag was given.</summary>
     public string? Play { get; init; }
 
@@ -175,11 +185,23 @@ public sealed class LaunchArgs
         var stockGiven = false;
         int? rate = null;
         var rateGiven = false;
+        IReadOnlyList<PlayerSetup> opponents = [];
+        var opponentsGiven = false;
         var minimized = false;
         for (var i = 0; i < args.Length; i++)
         {
             var flag = args[i];
-            if (flag is ContentFlag or SeedFlag or SizeFlag or PlayFlag or LayoutFlag or StockFlag or RateFlag)
+            if (
+                flag
+                is ContentFlag
+                    or SeedFlag
+                    or SizeFlag
+                    or PlayFlag
+                    or LayoutFlag
+                    or StockFlag
+                    or RateFlag
+                    or OpponentsFlag
+            )
             {
                 // The value is the next argument unless it is missing or another flag; it is not consumed
                 // then, so a mode flag after the flag still selects its mode.
@@ -191,6 +213,7 @@ public sealed class LaunchArgs
                     layoutGiven |= flag == LayoutFlag;
                     stockGiven |= flag == StockFlag;
                     rateGiven |= flag == RateFlag;
+                    opponentsGiven |= flag == OpponentsFlag;
 
                     continue;
                 }
@@ -204,6 +227,7 @@ public sealed class LaunchArgs
                     || flag == SizeFlag && sizeGiven
                     || flag == StockFlag && stockGiven
                     || flag == RateFlag && rateGiven
+                    || flag == OpponentsFlag && opponentsGiven
                 )
                 {
                     problems.Add($"repeated {flag}");
@@ -245,6 +269,15 @@ public sealed class LaunchArgs
                     else
                     {
                         problems.Add($"bad {RateFlag} '{value}': not a settler rate, use 0 to {MaxRate}");
+                    }
+                }
+                else if (flag == OpponentsFlag)
+                {
+                    opponentsGiven = true;
+                    opponents = Launch.Opponents.Parse(value, out var problem);
+                    if (problem is not null)
+                    {
+                        problems.Add(problem);
                     }
                 }
                 else if (flag == PlayFlag)
@@ -385,6 +418,11 @@ public sealed class LaunchArgs
             problems.Add($"{RateFlag} applies to {GameViewFlag} without {LayoutFlag} only");
         }
 
+        if (opponentsGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
+        {
+            problems.Add($"{OpponentsFlag} applies to {GameViewFlag} without {LayoutFlag} only");
+        }
+
         if (playGiven && modeFlag is not (MapFlag or GameViewFlag) && !(layoutGiven && modeFlag is null))
         {
             problems.Add($"{PlayFlag} needs {MapFlag} or {GameViewFlag}");
@@ -422,6 +460,7 @@ public sealed class LaunchArgs
             Size = size,
             Stock = stock,
             Rate = rate,
+            Opponents = opponents,
             Minimized = minimized,
             Problems = problems,
         };

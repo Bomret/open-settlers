@@ -204,7 +204,10 @@ the nodes, the evaluator's verdict, byte 3 of the block, the generator words aft
 
 `Ai_UpdatePlayer` (`0x474da3`) is called for the player `phase & 3` by `Ai_PhaseUpdate` (`0x429580`) where the player's byte 2 holds bits 7 and 6 (the
 test of a computer player, INV-0019). `Sim_StepPhase` (`0x4291c2`) skips the whole per-player update while the flag table's count (`Table70_Count`,
-`+0x25e`, the table's high-water mark) is 50 or more (`0x42920e` to `0x429221`). The engine holds the count (`FlagTable.Count`) and skips the survey at the same limit.
+`+0x25e`, the table's high-water mark) is 50 or more (`0x42920e` to `0x429221`). The count holds the dummy that the game's start puts in the table's first
+slot (`0x421530`), so it is 50 once 49 flags stand. The executor's own calls of the survey lie outside that check, so they go on at any count
+([Computer executor](computer-executor.md#the-executor)). The engine's table holds no dummy. `MainPass` adds it to `FlagTable.Count` and skips the survey of
+the phases 0 to 31 at the same number of standing flags.
 
 The survey tries `8 * (width / 32) * (height / 32)` nodes (the word at `+0x21c`, shifted left by 3, `0x474da6` to `0x474db6`). For each it draws twice
 (`Rng_Step`, `0x466ade`): the first draw is the high word and the second the low word of a 32-bit number, which is masked to the offsets of record A of the

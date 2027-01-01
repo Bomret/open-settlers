@@ -3,9 +3,9 @@
 This note records the computer opponent's executor (`Ai_ExecutorEntry`, `0x46986d`): the state machine that gives the survey and the opponent
 tasks their turns, the rotation of the tasks, the census and the site-list pruning tasks, the threshold decay of the goal timers, and the command
 sink the engine gives the tasks. Evidence: the program index rows of `0x46986d`, `0x474bb8`, `0x474bf4`, `0x474265`, `0x46bab8`, `0x46bb9a`,
-`0x46bd68`, `0x46c19c`, `0x46997a`, `0x46c262`, `0x47378a`, `0x46cf43`, `0x42a74a`, and `0x42a7ac`, and the emulator verbs `executor`, `cycle`, `census`, `decay`, and `prune`
+`0x46bd68`, `0x46c19c`, `0x46997a`, `0x46c262`, `0x47378a`, `0x46cf43`, `0x42a74a`, and `0x42a7ac`, and the emulator verbs `executor`, `cycle`, `seeded`, `census`, `decay`, and `prune`
 (`tools/GhidraDump/README.md`). The recordings are `src/Application.Tests/Computer/computer-executor.txt`, `computer-census.txt`, `computer-decay.txt`, and
-`computer-prune.txt`.
+`computer-prune.txt`, and `src/Adapters.Tests/Computer/seeded-castles.txt`.
 
 ## The executor
 
@@ -16,7 +16,7 @@ The word `+0x1b4` is the state and the word `+0x1b6` the count.
 
 | State | The turn |
 |---|---|
-| 0 | Sites the castle (`0x474bf4`). The routine that places the castle sets state 1 and the count 24 (`0x474d7e` to `0x474d9d`). |
+| 0 | Sites the castle (`Ai_SiteCastle`, `0x474bf4`, [The castle's siting](#the-castles-siting)). The routine that places the castle sets state 1 and the count 24 (`0x474d7e` to `0x474d9d`). |
 | 1 | Runs the survey (`0x474da3`), then takes 1 off the count. At 0 the state becomes 2 and the count `0xffff`. |
 | 2 | Adds 1 to the count. A count whose low three bits are not 0 runs the survey; otherwise the turn calls the task of the slot `(count >> 3) & 15` of the rotation. |
 | 3 | Does nothing. |
@@ -24,6 +24,49 @@ The word `+0x1b4` is the state and the word `+0x1b6` the count.
 The count word wraps at 16 bits. The task of a turn runs in place of the survey on one turn of eight.
 
 **Engine rule:** a game without a computer player never runs the executor.
+
+The executor calls the survey by itself, so its surveys run at every count of the flag table. The limit of the flag table's count, which 49 standing flags
+reach, stops the surveys of the phases 0 to 31 alone ([Computer survey](computer-survey.md#the-survey)). **Emulated:** the recordings
+`cycle-48-standing-flags` and `cycle-49-standing-flags`. With 49 the phases 0 to 31 draw nothing, and the turns of the executor survey and draw as they do
+with 48.
+
+## The castle's siting
+
+**Status:** confirmed. **Emulated:** `seeded-castles.txt` records five seeded free games with computer players, on the sizes 1 to 3 and with each of the
+characters 1 to 10. Each castle stands in the same pass and on the same node as in the engine, with the same generator words, flag count, and executor
+state after every recorded pass.
+
+`Ai_SiteCastle` (`0x474bf4`) is the turn of a computer player in state 0:
+
+1. It runs the survey. A player without a castle surveys the nodes nobody owns, and the survey keeps the castle sites it finds in the goal list 24
+   (`+0x8b4`).
+2. It reads the whole units of the game clock (`+0x204`) and decides whether it places the castle in this turn:
+
+   | Clock | Places the castle | Evidence |
+   |---|---|---|
+   | below 2000 | never | `0x474c06` |
+   | 2000 to 5999 | in 1 of 64 turns, by one draw | `0x474c1d` to `0x474c29` |
+   | 6000 to 8999 | in 1 of 32 turns, by one draw | `0x474c31` to `0x474c3d` |
+   | 9000 to 9999 | in 1 of 16 turns, by one draw | `0x474c45` to `0x474c4a` |
+   | from 10000 | in every turn, with no draw | `0x474c11` |
+
+   The clock word wraps at 16 bits, after 8192 passes of the original's normal step. A player that has no castle by then waits again in the same way.
+3. It takes the entry of the goal list 24 with the greatest score, the first of equal ones (`0x474c5c` to `0x474ca1`), and clears the entry's score.
+4. It judges the node again with the build-site evaluator (`0x44b6e6`). Where the site is no castle site any more, it goes back to step 3 and takes the next
+   entry in the same turn (`0x474cf9`).
+5. It runs the ring searches (`0x478f2b`) and the score of goal 24 (`0x47895d`) for the node again, and places the castle there with `Castle_Place`
+   (`0x442704`).
+
+**No site, or a taken site.** Where the list holds no entry, the turn ends and the player has no castle (`0x474caa`). It stays in state 0, surveys on, and
+tries again in its later turns without an end. A site whose land another player took in the meantime fails step 4, and the player takes its next best
+site or ends the turn. In both cases the game runs on, and a player that never finds a site never builds.
+
+**Oddity:** after step 5 the original compares the new score with the list's word that step 3 cleared, and would take another site where the new score is
+lower (`0x474d51` to `0x474d7c`). A score is never below 0, so it never does.
+
+**In the engine:** `CastleSiting` runs the turn, and `ComputerExecutor` calls it in the state `ComputerExecutor.Siting`. It places the castle through the
+[command sink](#the-command-sink) with `PlaceCastle`, the command of a person's castle, and the cause "castle siting". `SeededCastlesTests` replays the
+recordings. On a layout the castle entry names the computer player, so its castle stands at the start and state 0 never runs.
 
 ## The rotation
 

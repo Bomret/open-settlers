@@ -851,4 +851,58 @@ public sealed class LaunchArgsTests
         args.Problems.Should().BeEmpty();
         ((args.Stock, args.Rate)).Should().Be((5, 30));
     }
+
+    // The free-game screen sets each opponent's character and three bars from 0 to 40; --opponents stands in for it, in the order of the seats.
+    [TestMethod]
+    public void TheOpponentsTakeTheSeats1To3InTurn()
+    {
+        var args = LaunchArgs.Parse(["--game-view", "--opponents", "1:0:40:20,10:40:0:40,3:15:20:0", .. Content]);
+
+        args.Problems.Should().BeEmpty();
+        args.Opponents.Select(seat =>
+                (
+                    seat.Player,
+                    seat.Computer!.Value.Character.Value,
+                    seat.Computer.Value.Intelligence.Value,
+                    seat.StockLevel,
+                    seat.SettlerRate
+                )
+            )
+            .Should()
+            .Equal((1, 1, 0, (byte?)40, (byte?)20), (2, 10, 40, (byte?)0, (byte?)40), (3, 3, 15, (byte?)20, (byte?)0));
+    }
+
+    const string OpponentForm =
+        "use <character>:<intelligence>:<stock>:<rate>, a character from 1 to 10 and the others from 0 to 40";
+
+    [TestMethod]
+    [DataRow("--game-view --opponents 0:0:0:0", "bad --opponents '0:0:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 11:0:0:0", "bad --opponents '11:0:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:41:0:0", "bad --opponents '1:41:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:0:41:0", "bad --opponents '1:0:41:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:0:0:41", "bad --opponents '1:0:0:41': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:0:0", "bad --opponents '1:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:0:0:0:0", "bad --opponents '1:0:0:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:x:0:0", "bad --opponents '1:x:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:-1:0:0", "bad --opponents '1:-1:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:0:0:0,2:0:0", "bad --opponents '2:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:0:0:0,", "bad --opponents '': " + OpponentForm)]
+    [DataRow(
+        "--game-view --opponents 1:0:0:0,2:0:0:0,3:0:0:0,4:0:0:0",
+        "bad --opponents: 4 opponents, a game holds 1 to 3"
+    )]
+    [DataRow("--game-view --opponents 1:0:0:0 --opponents 2:0:0:0", "repeated --opponents")]
+    [DataRow("--game-view --opponents", "--opponents needs a value")]
+    [DataRow("--opponents --game-view", "--opponents needs a value")]
+    [DataRow("--map --opponents 1:0:0:0", "--opponents applies to --game-view without --layout only")]
+    [DataRow("--check --opponents 1:0:0:0", "--opponents applies to --game-view without --layout only")]
+    [DataRow("--opponents 1:0:0:0", "--opponents applies to --game-view without --layout only")]
+    [DataRow("--layout x.layout --opponents 1:0:0:0", "--opponents applies to --game-view without --layout only")]
+    [DataRow("--game-view --map --opponents 1:0:0:0", "--game-view and --map are different modes, give only one")]
+    public void ABadUseOfTheOpponentsFlagIsOneProblem(string arguments, string problem)
+    {
+        var args = LaunchArgs.Parse([.. arguments.Split(' '), .. Content]);
+
+        args.Problems.ToArray().Should().Equal([problem]);
+    }
 }

@@ -317,7 +317,6 @@ public sealed class ComputerAttackTests
             world.Players,
             world.Map,
             world.Buildings,
-            [],
             world.Tables,
             world.Draws,
             _ => true
@@ -425,7 +424,7 @@ public sealed class ComputerAttackTests
             world.Map,
             world.Buildings,
             world.Settlers,
-            new ComputerOpponent(world.Players, world.Map, world.Buildings, [], world.Tables, world.Draws, _ => true),
+            new ComputerOpponent(world.Players, world.Map, world.Buildings, world.Tables, world.Draws, _ => true),
             world.Tables.AttackChances!.Words,
             (_, _, _) => 0,
             world.Draws,
