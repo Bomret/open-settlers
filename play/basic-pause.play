@@ -10,6 +10,7 @@ wait 0.3
 click-tile 24 3
 wait 0.3
 fast-forward until ticks >= 300 max 400
+wait 0.3
 shot running
 name castle 24 3 castle
 press P
@@ -64,6 +65,7 @@ shot resumed
 press P
 wait 0.3
 fast-forward until ticks >= 400 max 200
+wait 0.3
 shot fast-forwarded
 wait 2
 expect ticks = 400
