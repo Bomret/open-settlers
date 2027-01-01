@@ -14,7 +14,7 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class SeededOpponentsTests
 {
-    static Game Started(
+    internal static Game Started(
         RuleTables tables,
         string opponents,
         string seedText = "1234567812345678",

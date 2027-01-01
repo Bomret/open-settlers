@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Application.Military;
+using OpenSettlers.Domain.Military;
+
+namespace OpenSettlers.Tests;
+
+// A game restored from the state of another goes on exactly as that one does (ADR 0030, INV-0002), on both content sets: given the same commands, the
+// two have the same digest and the same state at every later checkpoint. The state holds what the digest leaves out, such as the statistics and the
+// commands that wait. Each state is taken with something under way and with three commands waiting.
+[TestClass]
+public sealed class RestoredGameTests
+{
+    // The ticks after the capture at which the two games are compared.
+    static readonly int[] Checkpoints = [1, 10, 100, 1000, 3000];
+
+    // A game and what must be under way when its state is taken, with the commands that lead there.
+    sealed record Scenario(Func<RuleTables, Game> Start, Func<Game, bool> UnderWay, params Command[] Commands)
+    {
+        // A castle of the install's rules needs 12000 ticks until its neighbor may attack it, and the walk to it follows.
+        public const int Cap = 40000;
+    }
+
+    static readonly Dictionary<string, Scenario> Scenarios = new()
+    {
+        // The computer player attacks the hut of player 0.
+        ["fight"] = new(OfLayout("computer-opponent"), game => game.Settlers.Any(s => s.Activity is Fights)),
+        ["boat trip"] = new(
+            OfLayout("boatman"),
+            game => game.Settlers.Any(s => s.Job is Boatman && s.Activity is WalksRoad { Carries: true })
+        ),
+        // The carrier of player 0's new road is on its way, and the computer player builds its own roads.
+        ["road building"] = new(
+            tables => SeededOpponentsTests.Started(tables, "3:40:40:40", "8765432187654321"),
+            game => game.Settlers.Any(s => s.Player == 0 && s.Activity.GoingTo is ToRoad),
+            Order(CommandKind.PlaceCastle, 295, 25, 20),
+            Order(CommandKind.PlaceBuilding, 396, 22, 16) with
+            {
+                Building = BuildingType.GuardHut,
+            },
+            Order(CommandKind.BuildRoad, 397, 26, 21) with
+            {
+                Directions = [5, 4, 4, 4],
+            }
+        ),
+        // The castle of player 0 holds no planks: the program notes the shortage and waits to pay back what the placement set aside.
+        ["emergency program"] = new(
+            OfLayout(
+                "start-parameters",
+                text =>
+                    text.Replace(
+                        "\"y\": 10, \"stockLevel\": 0,",
+                        "\"y\": 10, \"stock\": {\"stone\": 5},",
+                        StringComparison.Ordinal
+                    )
+            ),
+            game => game.Players.Emergency(0) is { Over: false, PlankShortage: true, Timer: > 0 }
+        ),
+        // The castle of player 1 held the storage slot 1, and its storehouse holds the slot 2.
+        ["fallen castle"] = new(
+            OfLayout("castle-falls"),
+            game => game.Storages.Count == 3 && !game.Storages.IsUsed(1),
+            [
+                .. Enumerable
+                    .Range(0, 4)
+                    .Select(line =>
+                        Order(CommandKind.SetSetting, 0, 0, 0) with
+                        {
+                            Military = MilitarySetting.Kept(line),
+                            Value = 0,
+                        }
+                    ),
+                Order(CommandKind.Attack, 12000, 24, 12) with
+                {
+                    Value = 2,
+                },
+            ]
+        ),
+    };
+
+    [TestMethod]
+    [DataRow("fight")]
+    [DataRow("boat trip")]
+    [DataRow("road building")]
+    [DataRow("emergency program")]
+    [DataRow("fallen castle")]
+    public void ARestoredGameGoesOnAsTheOriginalOnTheBasicSet(string scenario) =>
+        GoesOnAsTheOriginal(ComputerOpponentLayoutTests.Basic(), Scenarios[scenario]);
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    [DataRow("fight")]
+    [DataRow("boat trip")]
+    [DataRow("road building")]
+    [DataRow("emergency program")]
+    [DataRow("fallen castle")]
+    public void ARestoredGameGoesOnAsTheOriginalOnTheInstall(string scenario) =>
+        GoesOnAsTheOriginal(ComputerOpponentLayoutTests.HistoryEdition(), Scenarios[scenario]);
+
+    static void GoesOnAsTheOriginal(RuleTables tables, Scenario scenario)
+    {
+        var game = scenario.Start(tables);
+        foreach (var command in scenario.Commands)
+        {
+            game.Enqueue(command);
+        }
+
+        while (!scenario.UnderWay(game) && game.TickCount < Scenario.Cap)
+        {
+            game.Tick();
+        }
+
+        scenario.UnderWay(game).Should().BeTrue(because: $"it is under way before the tick {Scenario.Cap}");
+        Give(game, game.TickCount, game.TickCount + 40, game.TickCount + 40);
+
+        var digest = game.Digest();
+        var state = game.State();
+
+        state.WaitingCommands.Should().HaveCount(3);
+        game.Digest().Should().Be(digest);
+        GameStates
+            .Difference(state, game.State())
+            .Should()
+            .BeNull(because: "taking the state changes nothing in the game");
+
+        // The original goes on first, so a state that shared something with it would have changed by the restore.
+        var original = Played(game);
+        var restored = GameFactory.Restore(tables, state);
+
+        restored.Digest().Should().Be(digest);
+        GameStates.Difference(state, restored.State()).Should().BeNull();
+        foreach (var ((tick, expected, later), (_, found, now)) in original.Zip(Played(restored)))
+        {
+            GameStates.Difference(later, now).Should().BeNull(because: $"both games are at the tick {tick}");
+            found.Should().Be(expected, because: $"both games are at the tick {tick}");
+        }
+    }
+
+    // The game at each checkpoint from here on. Between two of them it is given commands.
+    static List<(long Tick, ulong Digest, GameState State)> Played(Game game)
+    {
+        var start = game.TickCount;
+        var checkpoints = new List<(long Tick, ulong Digest, GameState State)>();
+        foreach (var checkpoint in Checkpoints)
+        {
+            while (game.TickCount < start + checkpoint)
+            {
+                game.Tick();
+            }
+
+            checkpoints.Add((game.TickCount, game.Digest(), game.State()));
+            Give(game, game.TickCount, game.TickCount + 5, game.TickCount + 5);
+        }
+
+        return checkpoints;
+    }
+
+    // Three commands of player 0: a flag near its castle's, a setting, and a take-down of that flag.
+    static void Give(Game game, long first, long second, long third)
+    {
+        var (x, y) = game.Players.CastleOf(0) is { } castle ? (castle.X + 1, castle.Y + 3) : (0, 0);
+        game.Enqueue(Order(CommandKind.PlaceFlag, first, x, y));
+        game.Enqueue(
+            Order(CommandKind.SetSetting, second, 0, 0) with
+            {
+                Military = MilitarySetting.Kept(3),
+                Value = 2,
+            }
+        );
+        game.Enqueue(Order(CommandKind.RemoveFlag, third, x, y));
+    }
+
+    static Command Order(int kind, long tick, int x, int y) =>
+        new()
+        {
+            Player = 0,
+            Kind = kind,
+            Tick = tick,
+            X = x,
+            Y = y,
+        };
+
+    // The game of a layout of the repository, with its text edited where the scenario needs it.
+    static Func<RuleTables, Game> OfLayout(string name, Func<string, string>? edited = null) =>
+        tables =>
+        {
+            var path = Path.Combine(LayoutFiles.Folder(), $"{name}.jsonc");
+            var text = File.ReadAllText(path);
+
+            return ComputerOpponentLayoutTests.Started(tables, Layout.Read(edited?.Invoke(text) ?? text, path));
+        };
+}
