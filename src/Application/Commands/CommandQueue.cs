@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 
 namespace OpenSettlers.Application.Commands;
@@ -27,16 +28,11 @@ public sealed class CommandQueue
         var last = _queue.FindLastIndex(waiting =>
             (waiting.Tick, waiting.Player).CompareTo((command.Tick, command.Player)) <= 0
         );
-        _queue.Insert(
-            last + 1,
-            command with
-            {
-                Directions = command.Directions?.ToArray(),
-                Stock = command.Stock is null ? null : new Dictionary<Good, int>(command.Stock),
-                Settlers = command.Settlers?.ToArray(),
-            }
-        );
+        _queue.Insert(last + 1, command.Copied());
     }
+
+    /// <summary>The waiting commands in the order they come out. Added to an empty queue in this order, they wait as they did here.</summary>
+    internal ImmutableArray<Command> State() => [.. _queue.Select(command => command.Copied())];
 
     /// <summary>Takes the first command due at <paramref name="tick"/> out of the queue; false when none is.</summary>
     public bool TryTakeDue(long tick, out Command command)

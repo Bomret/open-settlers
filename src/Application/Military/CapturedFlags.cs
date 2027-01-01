@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace OpenSettlers.Application.Military;
 
 /// <summary>
@@ -10,6 +12,13 @@ public sealed class CapturedFlags
     public const int Capacity = 8;
 
     readonly (int X, int Y)?[] _entries = new (int X, int Y)?[Capacity];
+
+    /// <summary>The entries in order.</summary>
+    internal ImmutableArray<(int X, int Y)?> State() => [.. _entries];
+
+    /// <summary>Takes back the entries <see cref="State"/> gave. Throws <see cref="System.ArgumentException"/> where they are more or fewer.</summary>
+    internal void Restore(ImmutableArray<(int X, int Y)?> entries) =>
+        StateList.Take(entries, _entries, nameof(OpponentState.Captured));
 
     /// <summary>The entry at the index, or null where it is empty.</summary>
     public (int X, int Y)? this[int index] => _entries[index];

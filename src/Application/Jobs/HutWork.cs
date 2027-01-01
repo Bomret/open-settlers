@@ -52,6 +52,10 @@ public sealed class HutWork(
     public (ushort Stamp, ushort Timer, int X, int Y, ushort Decay) ObjectPassState =>
         (_objectStamp, _objectTimer, _objectX, _objectY, _objectDecay);
 
+    /// <summary>The object pass goes on from the state <see cref="ObjectPassState"/> gave.</summary>
+    internal void Restore((ushort Stamp, ushort Timer, int X, int Y, ushort Decay) state) =>
+        (_objectStamp, _objectTimer, _objectX, _objectY, _objectDecay) = state;
+
     // The job rules modules by the type of their job: the hooks the shared states call. A job without a module has none.
     readonly System.Collections.Generic.Dictionary<Type, JobRules> _modules = [];
 

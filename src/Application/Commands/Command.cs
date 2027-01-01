@@ -84,6 +84,15 @@ public readonly record struct Command : IEquatable<Command>
     /// <summary>The setting a <see cref="CommandKind.SetSwitch"/> gives the switch; null for every other action. A command with no setting changes nothing.</summary>
     public SwitchMode? Mode { get; init; }
 
+    /// <summary>The command with its own copy of the directions, the stock, and the settlers.</summary>
+    internal Command Copied() =>
+        this with
+        {
+            Directions = Directions?.ToArray(),
+            Stock = Stock is null ? null : new Dictionary<Good, int>(Stock),
+            Settlers = Settlers?.ToArray(),
+        };
+
     /// <inheritdoc/>
     public bool Equals(Command other) =>
         Tick == other.Tick

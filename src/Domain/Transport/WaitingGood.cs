@@ -7,6 +7,24 @@ namespace OpenSettlers.Domain.Transport;
 /// </summary>
 public sealed class WaitingGood
 {
+    /// <summary>An empty place.</summary>
+    public WaitingGood() { }
+
+    internal WaitingGood(FlagPlaceState state)
+    {
+        Good = state.Good;
+        Destination = state.Destination;
+        Way = state.Way;
+    }
+
+    internal FlagPlaceState State() =>
+        new()
+        {
+            Good = Good,
+            Destination = Destination,
+            Way = Way,
+        };
+
     /// <summary>The good on the place; <see cref="Good.None"/> where the place is empty.</summary>
     public Good Good { get; internal set; }
 

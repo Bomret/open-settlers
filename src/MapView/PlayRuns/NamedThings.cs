@@ -60,6 +60,9 @@ public sealed class NamedThings
     readonly Dictionary<string, string> _ids = [];
     readonly Dictionary<string, (long Tick, int Events)> _marks = [];
 
+    // The tick of the last restore of the game (ReloadStep), at which its history starts; null for none.
+    long? _restoredAt;
+
     /// <summary>The start of a storage building's stock field: <c>stock:&lt;good&gt;</c> is the count of the good the stable name names in its item.</summary>
     const string StockField = "stock:";
 
@@ -192,6 +195,34 @@ public sealed class NamedThings
         return null;
     }
 
+    /// <summary>
+    /// The run goes on in a game restored at the tick of <paramref name="state"/>. The names stay, since every thing keeps its ID. The marks and the
+    /// ticks before are gone with the history.
+    /// </summary>
+    public void Restored(PlayState state)
+    {
+        _marks.Clear();
+        _restoredAt = state.Ticks;
+    }
+
+    // Why the step cannot read the mark or the tick it names: it is from before the restore. Null where it can.
+    string? Lost(ExpectThingStep step)
+    {
+        if (_restoredAt is not { } at)
+        {
+            return null;
+        }
+
+        var lost =
+            step.Mark is { } mark && !_marks.ContainsKey(mark) ? $"the mark {mark}"
+            : step.Tick < at ? $"the tick {step.Tick}"
+            : null;
+
+        return lost is null
+            ? null
+            : $"{lost} is from before the restore at {GameTime.Moment(at)}, where the history starts";
+    }
+
     /// <summary>Runs an <c>expect</c> step on a named thing.</summary>
     public string? Run(ExpectThingStep step, PlayState state)
     {
@@ -234,6 +265,11 @@ public sealed class NamedThings
             if (link || IsText(step.Field))
             {
                 return $"{text} failed: {step.Field} shows only now, not at a mark or tick";
+            }
+
+            if (Lost(step) is { } lost)
+            {
+                return $"{text} failed: {lost}";
             }
 
             ThingState? past;

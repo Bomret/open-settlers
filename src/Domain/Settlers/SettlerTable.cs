@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
 
 namespace OpenSettlers.Domain.Settlers;
 
@@ -10,6 +12,16 @@ namespace OpenSettlers.Domain.Settlers;
 public sealed class SettlerTable : IReadOnlyList<Settler>
 {
     readonly List<Settler> _settlers = [];
+
+    /// <summary>A table with no settler.</summary>
+    public SettlerTable() { }
+
+    /// <summary>A table with a settler, or a free slot, for each entry of <paramref name="state"/> in the order of the slots.</summary>
+    public SettlerTable(ImmutableArray<SettlerState> state) =>
+        _settlers.AddRange(state.Select(settler => new Settler(settler)));
+
+    /// <summary>The whole state of the table as values: every slot in order, the free ones too.</summary>
+    public ImmutableArray<SettlerState> State() => [.. _settlers.Select(settler => settler.State())];
 
     /// <summary>The number of settlers.</summary>
     public int Count => _settlers.Count;

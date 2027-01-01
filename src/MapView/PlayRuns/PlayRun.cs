@@ -127,6 +127,15 @@ public sealed class PlayRun(
                 return _named.Run(expectGone, state());
             case EventsStep events:
                 return _named.Run(events, state(), outputFolder);
+            case ReloadStep:
+                if (input(step) is { } refused)
+                {
+                    return refused;
+                }
+
+                _named.Restored(state());
+
+                return null;
             case HoldStep hold:
                 _held = hold;
                 _due += hold.Seconds;

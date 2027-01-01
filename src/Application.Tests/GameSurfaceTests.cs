@@ -11,7 +11,7 @@ namespace OpenSettlers.Tests;
 public sealed class GameSurfaceTests
 {
     [TestMethod]
-    public void TheGamePublishesOnlyTheCommandTheTickTheDigestTheSetupOperationsTheRemovalQueryAndTheJobSearchQueryAsMethods()
+    public void TheGamePublishesOnlyTheCommandTheTickTheDigestTheStateTheSetupOperationsTheRemovalQueryAndTheJobSearchQueryAsMethods()
     {
         var methods = typeof(Game)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
@@ -37,6 +37,7 @@ public sealed class GameSurfaceTests
             "StandKnight",
             "StandKnightsInBuilding",
             "StandWorkerInFinishedHut",
+            "State",
             "SupplyStateOf",
             "TakeCastleDown",
             "Tick",
@@ -85,10 +86,12 @@ public sealed class GameSurfaceTests
             "SettlerRoom",
             "Settlers",
             "Sink",
+            "Statistics",
             "Storages",
             "SupplyState",
             "Tables",
             "TickCount",
+            "Winner",
         ];
 
         properties.ToArray().Should().Equal([.. expected.Order()]);

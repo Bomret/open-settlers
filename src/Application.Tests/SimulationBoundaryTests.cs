@@ -65,6 +65,7 @@ public sealed class SimulationBoundaryTests
     static GameParts PartsOf(params ICommandHandler[] handlers) =>
         new()
         {
+            Start = null!,
             Tables = null!,
             Map = null!,
             Storages = null!,

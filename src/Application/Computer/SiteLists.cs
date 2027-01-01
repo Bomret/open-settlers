@@ -1,3 +1,6 @@
+using System.Collections.Immutable;
+using System.Linq;
+
 namespace OpenSettlers.Application.Computer;
 
 /// <summary>One entry of an executor site list: a mark (the word that is 0 for an empty entry) and a node (<c>docs/rules/computer-executor.md</c>, "The site lists").</summary>
@@ -64,4 +67,18 @@ public sealed class SiteLists
         new(0x734, 64, SiteListRule.Wide),
         new(0x914, 72, SiteListRule.Enemy),
     ];
+
+    /// <summary>The entries of each list, in the order of <see cref="All"/>.</summary>
+    internal ImmutableArray<ImmutableArray<SiteEntry>> State() =>
+        [.. All.Select(list => list.Entries.ToImmutableArray())];
+
+    /// <summary>Takes back the entries <see cref="State"/> gave. Throws <see cref="System.ArgumentException"/> where a list has more or fewer.</summary>
+    internal void Restore(ImmutableArray<ImmutableArray<SiteEntry>> lists)
+    {
+        StateList.Check(lists, All.Length, nameof(OpponentState.Sites));
+        for (var at = 0; at < All.Length; at++)
+        {
+            StateList.Take(lists[at], All[at].Entries, nameof(OpponentState.Sites));
+        }
+    }
 }

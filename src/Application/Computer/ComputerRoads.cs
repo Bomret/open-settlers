@@ -63,6 +63,33 @@ public sealed class RoadSearchSettings
 
     /// <summary>The word <c>+0x19e</c>: 0xffff while the search built no road, 0 once one was built.</summary>
     public int Result { get; set; } = 0xffff;
+
+    /// <summary>The whole state as values.</summary>
+    internal RoadSearchState State() =>
+        new()
+        {
+            Mode = Mode,
+            Limit = Limit,
+            Threshold = Threshold,
+            Refill = Refill,
+            WaterRoads = WaterRoads,
+            Stamped = [.. Stamped],
+            Far = [.. Far],
+            Result = Result,
+        };
+
+    /// <summary>Takes back the state <see cref="State"/> gave.</summary>
+    internal void Restore(RoadSearchState state)
+    {
+        Mode = state.Mode;
+        Limit = state.Limit;
+        Threshold = state.Threshold;
+        Refill = state.Refill;
+        WaterRoads = state.WaterRoads;
+        Stamped = new HashSet<(int X, int Y)>(state.Stamped);
+        Far = new HashSet<(int X, int Y)>(state.Far);
+        Result = state.Result;
+    }
 }
 
 /// <summary>

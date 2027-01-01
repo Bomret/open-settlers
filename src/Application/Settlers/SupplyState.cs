@@ -1,6 +1,6 @@
 namespace OpenSettlers.Application.Settlers;
 
-/// <summary>The values of the settler supply that the digest reads, as they stand at a moment.</summary>
+/// <summary>The whole state of a player's settler supply, as it stands at a moment.</summary>
 public sealed record SupplyState
 {
     /// <summary>The ticks of a period, in clock units.</summary>

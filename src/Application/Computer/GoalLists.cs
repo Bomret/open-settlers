@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Immutable;
+using System.Linq;
 
 namespace OpenSettlers.Application.Computer;
 
@@ -107,7 +109,28 @@ public sealed class GoalLists
         return best;
     }
 
-    /// <summary>Writes an entry as it stands in the original's list, at its place: a test starts the lists from the bytes of a recording with it.</summary>
+    /// <summary>The entries of every goal's list, one goal after the other.</summary>
+    internal ImmutableArray<GoalEntry> State() =>
+        [
+            .. Enumerable
+                .Range(0, Goals)
+                .SelectMany(goal => Enumerable.Range(0, Entries).Select(entry => this[goal, entry])),
+        ];
+
+    /// <summary>Takes back the entries <see cref="State"/> gave. Throws <see cref="ArgumentException"/> where they are more or fewer.</summary>
+    internal void Restore(ImmutableArray<GoalEntry> entries)
+    {
+        StateList.Check(entries, Goals * Entries, nameof(OpponentState.Goals));
+        for (var at = 0; at < entries.Length; at++)
+        {
+            Put(at / Entries, at % Entries, entries[at].Score, entries[at].X, entries[at].Y);
+        }
+    }
+
+    /// <summary>
+    /// Writes an entry as it stands in the original's list, at its place: the restore of a game does, and a test starts the lists from the bytes of a
+    /// recording with it.
+    /// </summary>
     internal void Put(int goal, int entry, ushort score, int x, int y)
     {
         _scores[Index(goal, entry)] = score;

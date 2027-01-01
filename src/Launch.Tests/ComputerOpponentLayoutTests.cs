@@ -23,10 +23,10 @@ public sealed class ComputerOpponentLayoutTests
 
     // The basic set's run ends at the tick play/basic-computer-opponent.play ends at: the attacks on the hut are launched at 2919 and 5879, and the
     // second captures it at 6156.
-    const int BasicBound = 19000;
+    internal const int BasicBound = 19000;
 
     // The game view's digest at the tick BasicBound, as play/basic-computer-opponent.play dumps it. That script's header gives the reasons of its re-pins.
-    const ulong BasicDigest = 0x85e45ad827d263fdUL;
+    internal const ulong BasicDigest = 0x85e45ad827d263fdUL;
 
     // The run's end for the storehouse on layouts/computer-storehouse.jsonc: the computer player places one at 28819 (the build task's goal 10), it is
     // finished at 29690, and its keeper is inside at 29831.

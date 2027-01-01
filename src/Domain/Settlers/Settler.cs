@@ -15,6 +15,14 @@ namespace OpenSettlers.Domain.Settlers;
 /// <param name="activity">What the settler does first.</param>
 public sealed class Settler(Job job, int player, int x, int y, ushort stamp, Activity activity)
 {
+    /// <summary>A settler in the state <paramref name="state"/> holds.</summary>
+    public Settler(SettlerState state)
+        : this(state.Job, state.Player, state.X, state.Y, state.Stamp, state.Activity)
+    {
+        Frame = state.Frame;
+        Timer = state.Timer;
+    }
+
     /// <summary>The job. A settler without a job becomes a carrier when it takes a road; the settler stays the same.</summary>
     public Job Job { get; private set; } = job ?? throw new System.ArgumentNullException(nameof(job));
 
@@ -44,6 +52,20 @@ public sealed class Settler(Job job, int player, int x, int y, ushort stamp, Act
 
     /// <summary>What the settler does now.</summary>
     public Activity Activity { get; set; } = activity;
+
+    /// <summary>The whole state of the settler as values, which its later turns leave alone.</summary>
+    public SettlerState State() =>
+        new()
+        {
+            Job = Job,
+            Player = Player,
+            Frame = Frame,
+            Timer = Timer,
+            X = X,
+            Y = Y,
+            Stamp = Stamp,
+            Activity = Activity,
+        };
 
     /// <summary>
     /// Whether the settler takes one more turn every pass where the game gives the settlers in view their turns: its activity says so

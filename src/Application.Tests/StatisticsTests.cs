@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -349,5 +350,25 @@ public sealed class StatisticsTests
         var restore = () => statistics.Restore(state with { Shares = [1, 2, 3] });
 
         restore.Should().Throw<ArgumentException>().WithMessage("*Shares*");
+    }
+
+    [TestMethod]
+    public void ARefusedStateLeavesTheStatisticsAsTheyWere()
+    {
+        var statistics = InPlay(2000).Statistics;
+        var digest = statistics.Digest();
+        var other = new World().Statistics.State();
+
+        // The production rings are the last list of the state, so every other list of it has the right length.
+        var restore = () =>
+            statistics.Restore(
+                other with
+                {
+                    Production = other.Production.ToDictionary(entry => entry.Key, _ => ImmutableArray<byte>.Empty),
+                }
+            );
+
+        restore.Should().Throw<ArgumentException>().WithMessage("*Production*");
+        statistics.Digest().Should().Be(digest);
     }
 }

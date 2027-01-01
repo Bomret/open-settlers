@@ -12,6 +12,9 @@ public sealed class GameClock
     /// <summary>The clock now.</summary>
     public ushort Now { get; private set; }
 
+    /// <summary>The clock shows what it did in the state of a game.</summary>
+    internal void Restore(ushort now) => Now = now;
+
     /// <summary>The clock moves on by one pass.</summary>
     public void Advance() => Now = (ushort)(Now + Step);
 }

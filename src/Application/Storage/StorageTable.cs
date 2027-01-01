@@ -22,6 +22,31 @@ public sealed class StorageTable(ContentCatalog catalog)
         .. Enumerable.Range(0, Territory.Players).Select(player => new StorageItem(catalog, player)),
     ];
 
+    /// <summary>The whole state of the table as values: every slot in order, the free ones too.</summary>
+    internal StorageTableState State() =>
+        new()
+        {
+            Items = [.. _items.Select(item => item?.State())],
+            Outside = [.. _none.Select(item => item.State())],
+            Limit = Limit,
+        };
+
+    /// <summary>
+    /// Takes back the state <see cref="State"/> gave. Throws <see cref="ArgumentException"/> where an item holds a good the catalog lacks, or a player
+    /// has no item outside the table.
+    /// </summary>
+    internal void Restore(StorageTableState state)
+    {
+        StateList.Check(state.Outside, _none.Length, nameof(state.Outside));
+        _items.AddRange(state.Items.Select(item => item is null ? null : new StorageItem(catalog, item)));
+        for (var player = 0; player < _none.Length; player++)
+        {
+            _none[player] = new StorageItem(catalog, state.Outside[player]);
+        }
+
+        Limit = state.Limit;
+    }
+
     /// <summary>
     /// The slot limit (the word <c>+0x264</c>, <c>docs/rules/item-tables.md</c>): an item takes no slot at or past it. The engine sets none
     /// (the program's value is inferred), so a game holds as many items as its storages need.

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 
 namespace OpenSettlers.Domain.Buildings;
@@ -12,6 +13,16 @@ namespace OpenSettlers.Domain.Buildings;
 public sealed class BuildingTable : IReadOnlyList<Building>
 {
     readonly List<Building> _buildings = [];
+
+    /// <summary>A table with no building.</summary>
+    public BuildingTable() { }
+
+    /// <summary>A table with a building, or a free slot, for each entry of <paramref name="state"/> in the order of the slots.</summary>
+    public BuildingTable(ImmutableArray<BuildingState> state) =>
+        _buildings.AddRange(state.Select(building => new Building(building)));
+
+    /// <summary>The whole state of the table as values: every slot in order, the free ones too.</summary>
+    public ImmutableArray<BuildingState> State() => [.. _buildings.Select(building => building.State())];
 
     /// <summary>The number of slots, free ones before the last building included.</summary>
     public int Count => _buildings.Count;

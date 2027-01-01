@@ -65,6 +65,9 @@ public sealed record Cause
     /// <summary>The cause of a layout's entry (<c>layout</c>).</summary>
     public static Cause Layout { get; } = new() { Kind = LayoutKind };
 
+    /// <summary>The cause of the first event of each thing of a restored game (<c>restore</c>).</summary>
+    public static Cause Restore { get; } = new() { Kind = "restore" };
+
     /// <summary>Every kind a cause has, for a check of a name.</summary>
     public static IReadOnlyList<string> Kinds { get; } =
     [
@@ -82,6 +85,7 @@ public sealed record Cause
         "farming",
         "fishing",
         "geology",
+        "restore",
     ];
 
     /// <summary>The cause of a place command for <paramref name="thing"/>.</summary>

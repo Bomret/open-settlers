@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
 
 namespace OpenSettlers.Domain.Transport;
 
@@ -18,6 +20,15 @@ public sealed class FlagTable : IReadOnlyList<Flag>
     public const int Capacity = 16390;
 
     readonly List<Flag> _flags = [];
+
+    /// <summary>A table with no flag.</summary>
+    public FlagTable() { }
+
+    /// <summary>A table with a flag, or a free slot, for each entry of <paramref name="state"/> in the order of the slots.</summary>
+    public FlagTable(ImmutableArray<FlagState> state) => _flags.AddRange(state.Select(flag => new Flag(flag)));
+
+    /// <summary>The whole state of the table as values: every slot in order, the free ones with the item their last flag left.</summary>
+    public ImmutableArray<FlagState> State() => [.. _flags.Select(flag => flag.State())];
 
     /// <summary>The number of slots, free ones before the last flag included.</summary>
     public int Count => _flags.Count;

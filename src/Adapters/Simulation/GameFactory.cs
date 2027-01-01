@@ -47,8 +47,60 @@ public static class GameFactory
         IReadOnlyCollection<Type>? withoutModulesOf = null,
         GameStart? setup = null,
         IRandomDraws? draws = null
+    ) =>
+        Build(
+            tables,
+            map,
+            new StartParameters
+            {
+                StockLevel = stockLevel,
+                EveryPassTurns = everyPassTurns,
+                HandsOutGoods = handsOutGoods,
+                SettlerSupply = settlerSupply,
+                SettlerRate = settlerRate,
+                Setup = setup is null ? GameStart.Default : setup with { Players = [.. setup.Players] },
+            },
+            draws ?? new GeneratorDraws(map.Generator),
+            digest,
+            withoutModulesOf,
+            state: null
+        );
+
+    /// <summary>
+    /// A game that goes on from <paramref name="state"/> as the game it was taken from does (<see cref="Game.State"/>), with the rule tables of the same
+    /// content set. It shares nothing with that game. Its history starts anew (<see cref="Game.Restore"/>). Throws <see cref="ArgumentException"/> where
+    /// the state does not fit the tables or itself. <paramref name="digest"/> and <paramref name="withoutModulesOf"/> are those of
+    /// <see cref="Create"/>.
+    /// </summary>
+    public static Game Restore(
+        RuleTables tables,
+        GameState state,
+        IGameDigest? digest = null,
+        IReadOnlyCollection<Type>? withoutModulesOf = null
+    ) =>
+        Build(
+            tables,
+            new Map(state.Map),
+            state.Start,
+            new GeneratorDraws(state.Generator),
+            digest,
+            withoutModulesOf,
+            state
+        );
+
+    // The one wiring of a game: at its start, or from the state given.
+    static Game Build(
+        RuleTables tables,
+        Map map,
+        StartParameters start,
+        IRandomDraws draws,
+        IGameDigest? digest,
+        IReadOnlyCollection<Type>? withoutModulesOf,
+        GameState? state
     )
     {
+        var stockLevel = start.StockLevel;
+        var setup = start.Setup;
         ArgumentOutOfRangeException.ThrowIfNegative(stockLevel);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(stockLevel, byte.MaxValue);
         // Two code-less entries of one kind with one word: the flag word, the carrier's mode, the building table's item, a settler's
@@ -103,12 +155,14 @@ public static class GameFactory
         }
 
         var settings = players.Distribution;
-        var flags = new FlagTable();
-        var network = new RoadNetwork();
-        var buildings = new BuildingTable();
-        var settlers = new SettlerTable { Capacity = SettlerTable.SizeOf(map.Size) };
+        var flags = new FlagTable(state is null ? [] : state.Flags);
+        var network = new RoadNetwork(state is null ? [] : state.Roads);
+        var buildings = new BuildingTable(state is null ? [] : state.Buildings);
+        var settlers = new SettlerTable(state is null ? [] : state.Settlers)
+        {
+            Capacity = SettlerTable.SizeOf(map.Size),
+        };
         var behaviours = new ActivityRegistry();
-        draws ??= new GeneratorDraws(map.Generator);
         // The history reads the tick count of the game, which exists once the parts are wired.
         Game? game = null;
         var history = new GameHistory(
@@ -123,7 +177,7 @@ public static class GameFactory
             activity => SettlerEncoder.ResidueOf(activity, tables.Catalog)
         )
         {
-            SlotZeroIsNobody = setup is { WithoutSettlerDummy: true },
+            SlotZeroIsNobody = setup.WithoutSettlerDummy,
         };
 
         var goods = new GoodsTransport(movement, flags, network, history, buildings);
@@ -176,9 +230,9 @@ public static class GameFactory
             (buildingSlot, good) => storages.OfBuilding(buildingSlot)?.Add(good),
             () => causes.InLayout
         );
-        var supplies = settlerSupply
+        var supplies = start.SettlerSupply
             ? new SettlerSupplies(
-                OfEachPlayer(setup, entry => entry.SettlerRate, settlerRate),
+                OfEachPlayer(setup, entry => entry.SettlerRate, start.SettlerRate),
                 clock,
                 storages,
                 buildings,
@@ -356,7 +410,7 @@ public static class GameFactory
                 removal
             ),
             modules,
-            handsOutGoods
+            start.HandsOutGoods
                 ? new StorageDistribution(tables, storages.All, flags, network, buildings, settlers, draws, history)
                 : null,
             supplies,
@@ -366,7 +420,7 @@ public static class GameFactory
             territory.OwnedNodes
         )
         {
-            EveryPassTurns = everyPassTurns,
+            EveryPassTurns = start.EveryPassTurns,
             // The survey of a computer player (phases 0 to 31): its castle bit is set once the player has its castle.
             Survey = computer => opponent.Survey(computer),
             Executor = executor.Turn,
@@ -391,81 +445,71 @@ public static class GameFactory
         [
             .. OfEachPlayer(setup, entry => entry.StockLevel, stockLevel).Select(level => StartStock.At(tables, level)),
         ];
-        game = new Game(
-            new GameParts
-            {
-                Tables = tables,
-                Map = map,
-                Storages = storages,
-                Flags = flags,
-                Network = network,
-                Buildings = buildings,
-                Territory = territory,
-                Garrison = garrison,
-                Attacks = attacks,
-                Players = players,
-                Settlers = settlers,
-                History = history,
-                Causes = causes,
-                Clock = clock,
-                Statistics = statistics,
-                Draws = draws,
-                Movement = movement,
-                Behaviours = behaviours,
-                Pass = pass,
-                Roster = roster,
-                Carriers = carriers,
-                Goods = goods,
-                Removal = removal,
-                WalkHome = walkHome,
-                Walks = walks,
-                Hut = hut,
-                Placement = placement,
-                RoadPlanner = planners[0],
-                Queue = new CommandQueue(),
-                Handlers =
-                [
-                    new PlaceCastleHandler(
-                        tables,
-                        map,
-                        storages,
-                        startStocks,
-                        flags,
-                        buildings,
-                        roster,
-                        history,
-                        causes,
-                        territory,
-                        players,
-                        supplies
-                    ),
-                    new PlaceFlagHandler(tables, map, players, flags, history, causes, removal, buildings),
-                    new BuildRoadHandler(planners, network, carriers, history, causes),
-                    new PlaceBuildingHandler(placement),
-                    new RemoveFlagHandler(removal),
-                    new RemoveBuildingHandler(removal),
-                    new RemoveRoadHandler(removal),
-                    new TakeInRoadsHandler(map, flags, history, causes, removal),
-                    new SetSettingHandler(players, storages, history, causes),
-                    new SendGeologistHandler(tables, map, players, roster, history, causes),
-                    new AttackHandler(attacks),
-                    new RecruitHandler(settlers, storages, players, history, causes),
-                    new SetSwitchHandler(
-                        movement,
-                        settlers,
-                        buildings,
-                        storages,
-                        flags,
-                        tables,
-                        history,
-                        causes,
-                        removal
-                    ),
-                ],
-                Supplies = supplies,
-                Digest = digest ?? new GameDigest(),
-            }
-        );
+        var gameParts = new GameParts
+        {
+            Start = start,
+            Tables = tables,
+            Map = map,
+            Storages = storages,
+            Flags = flags,
+            Network = network,
+            Buildings = buildings,
+            Territory = territory,
+            Garrison = garrison,
+            Attacks = attacks,
+            Players = players,
+            Settlers = settlers,
+            History = history,
+            Causes = causes,
+            Clock = clock,
+            Statistics = statistics,
+            Draws = draws,
+            Movement = movement,
+            Behaviours = behaviours,
+            Pass = pass,
+            Roster = roster,
+            Carriers = carriers,
+            Goods = goods,
+            Removal = removal,
+            WalkHome = walkHome,
+            Walks = walks,
+            Hut = hut,
+            Placement = placement,
+            RoadPlanner = planners[0],
+            Queue = new CommandQueue(),
+            Handlers =
+            [
+                new PlaceCastleHandler(
+                    tables,
+                    map,
+                    storages,
+                    startStocks,
+                    flags,
+                    buildings,
+                    roster,
+                    history,
+                    causes,
+                    territory,
+                    players,
+                    supplies
+                ),
+                new PlaceFlagHandler(tables, map, players, flags, history, causes, removal, buildings),
+                new BuildRoadHandler(planners, network, carriers, history, causes),
+                new PlaceBuildingHandler(placement),
+                new RemoveFlagHandler(removal),
+                new RemoveBuildingHandler(removal),
+                new RemoveRoadHandler(removal),
+                new TakeInRoadsHandler(map, flags, history, causes, removal),
+                new SetSettingHandler(players, storages, history, causes),
+                new SendGeologistHandler(tables, map, players, roster, history, causes),
+                new AttackHandler(attacks),
+                new RecruitHandler(settlers, storages, players, history, causes),
+                new SetSwitchHandler(movement, settlers, buildings, storages, flags, tables, history, causes, removal),
+            ],
+            Supplies = supplies,
+            Digest = digest ?? new GameDigest(),
+        };
+        game = state is null ? new Game(gameParts) : Game.Restore(gameParts, state);
 
         return game;
     }
@@ -531,12 +575,12 @@ public static class GameFactory
     ) => new RoadPlanner(tables, map, players, player).Check(x, y, directions, flagAtEnd: true) == RoadStatus.Complete;
 
     // A start parameter of each player by its number: the value its setup names, else the game's.
-    static int[] OfEachPlayer(GameStart? setup, Func<PlayerSetup, byte?> named, int ofTheGame) =>
+    static int[] OfEachPlayer(GameStart setup, Func<PlayerSetup, byte?> named, int ofTheGame) =>
         [
             .. Enumerable
                 .Range(0, Territory.Players)
                 .Select(player =>
-                    setup?.Players.Where(entry => entry.Player == player).Select(named).FirstOrDefault() ?? ofTheGame
+                    setup.Players.Where(entry => entry.Player == player).Select(named).FirstOrDefault() ?? ofTheGame
                 ),
         ];
 
