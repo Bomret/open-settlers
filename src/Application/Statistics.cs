@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using OpenSettlers.Domain;
 
@@ -83,11 +84,82 @@ public sealed class Statistics(
             _productionPosition
         );
 
-    /// <summary>The fingerprint of the whole state: two games with the same statistics and the same winner give the same number.</summary>
-    public ulong Digest() => 0;
+    /// <summary>
+    /// The FNV-1a 64-bit fingerprint of the whole <see cref="State"/>: two games with the same statistics and the same winner give the same number. It
+    /// is the comparison of the statistics, which <see cref="Game.Digest"/> leaves out.
+    /// </summary>
+    public ulong Digest()
+    {
+        var hash = Fnv1a.Add(Fnv1a.Offset, (ulong)(Winner ?? -1));
+        hash = Fnv1a.Add(Fnv1a.Add(hash, _sharesStamp), _goodsStamp);
+        foreach (var position in _sharePositions.Concat(_shareCountdowns).Append(_productionPosition))
+        {
+            hash = Fnv1a.Add(hash, (ulong)position);
+        }
 
-    /// <summary>Takes back the state <paramref name="state"/> holds.</summary>
-    internal void Restore(StatisticsState state) { }
+        foreach (var share in _shares)
+        {
+            hash = Fnv1a.Add(hash, share);
+        }
+
+        // By name: the order of the catalog does not change the number.
+        foreach (var good in _made.Keys.OrderBy(good => good.Name, StringComparer.Ordinal))
+        {
+            hash = Fnv1a.Add(hash, Fnv1a.Of(good.Name));
+            foreach (var count in _made[good].Concat(_production[good]))
+            {
+                hash = Fnv1a.Add(hash, count);
+            }
+        }
+
+        return hash;
+    }
+
+    /// <summary>The whole state as values: a copy that the game's later passes leave alone.</summary>
+    public StatisticsState State() =>
+        new()
+        {
+            Winner = Winner,
+            SharesStamp = _sharesStamp,
+            GoodsStamp = _goodsStamp,
+            SharePositions = [.. _sharePositions],
+            ShareCountdowns = [.. _shareCountdowns],
+            ProductionPosition = _productionPosition,
+            Shares = [.. _shares],
+            Made = _made.ToDictionary(entry => entry.Key, entry => entry.Value.ToImmutableArray()),
+            Production = _production.ToDictionary(entry => entry.Key, entry => entry.Value.ToImmutableArray()),
+        };
+
+    /// <summary>
+    /// Takes back the state <paramref name="state"/> holds, as the loading of a saved game does. Throws <see cref="ArgumentException"/> where a ring or
+    /// a list has another length than this game's, or a good of the game is missing.
+    /// </summary>
+    internal void Restore(StatisticsState state)
+    {
+        Take(state.Shares, _shares, nameof(state.Shares));
+        Take(state.SharePositions, _sharePositions, nameof(state.SharePositions));
+        Take(state.ShareCountdowns, _shareCountdowns, nameof(state.ShareCountdowns));
+        foreach (var good in _made.Keys)
+        {
+            Take(state.Made.GetValueOrDefault(good, []), _made[good], nameof(state.Made));
+            Take(state.Production.GetValueOrDefault(good, []), _production[good], nameof(state.Production));
+        }
+
+        Winner = state.Winner;
+        _sharesStamp = state.SharesStamp;
+        _goodsStamp = state.GoodsStamp;
+        _productionPosition = state.ProductionPosition;
+    }
+
+    static void Take<T>(ImmutableArray<T> from, T[] to, string name)
+    {
+        if (from.Length != to.Length)
+        {
+            throw new ArgumentException($"{name} holds {from.Length} values where this game has {to.Length}.", name);
+        }
+
+        from.CopyTo(to);
+    }
 
     /// <summary>A settler of the player made the good (<c>0x43e20d</c>, <c>0x436c22</c>). The count stays at 255 until the next goods turn.</summary>
     internal void CountMade(int player, Good good)

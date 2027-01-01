@@ -59,6 +59,15 @@ public sealed class StatisticsTests
             Players.Morale[player] = new Morale { Value = morale };
         }
 
+        // Moves the clock on without the statistics, as where a loaded game sets the clock.
+        public void Advance(int pass)
+        {
+            for (; Pass < pass; Pass++)
+            {
+                _clock.Advance();
+            }
+        }
+
         public void RunTo(int pass)
         {
             for (; Pass < pass; Pass++)
@@ -267,5 +276,77 @@ public sealed class StatisticsTests
 
         world.Statistics.Production(1, Good.Plank).TakeLast(2).Should().Equal(255, 1);
         world.Statistics.Production(0, Good.Plank).Should().OnlyContain(count => count == 0);
+    }
+
+    // A world some way into a game: a winner, shares, goods in the rings, and goods made since the last goods turn.
+    static World InPlay(int passes)
+    {
+        var world = new World();
+        world.Set(player: 2, land: 400, buildings: 60, strength: 30);
+        world.Set(player: 3, land: 50, buildings: 8, strength: 2);
+        for (var pass = 0; pass < passes; pass += 100)
+        {
+            world.RunTo(pass);
+            world.Statistics.CountMade(2, Good.Plank);
+            world.Statistics.CountMade(3, Good.Log);
+        }
+
+        world.RunTo(passes);
+
+        return world;
+    }
+
+    [TestMethod]
+    public void TheDigestTellsTheStatisticsOfTwoGamesApartAndMatchesForTheSameOnes()
+    {
+        var digest = InPlay(2000).Statistics.Digest();
+
+        InPlay(2000).Statistics.Digest().Should().Be(digest);
+        InPlay(2200)
+            .Statistics.Digest()
+            .Should()
+            .NotBe(digest, because: "a share check later the rings hold an entry more");
+        var made = InPlay(2000).Statistics;
+        made.CountMade(0, Good.Stone);
+        made.Digest().Should().NotBe(digest, because: "a good made since the last goods turn is state too");
+        var alone = new World(opponents: false).Statistics;
+        alone.Digest().Should().NotBe(new World().Statistics.Digest(), because: "only one of the two has a winner");
+    }
+
+    [TestMethod]
+    public void StatisticsThatTakeAStateBackGoOnAsTheOnesItCameFrom()
+    {
+        var played = InPlay(2000);
+        var taken = new World();
+        var state = played.Statistics.State();
+        taken.Advance(2000);
+
+        taken.Statistics.Restore(state);
+
+        taken.Statistics.Winner.Should().Be(2);
+        taken.Statistics.Digest().Should().Be(played.Statistics.Digest());
+        foreach (var world in new[] { played, taken })
+        {
+            world.Set(player: 2, land: 90, buildings: 30, strength: 4);
+            world.Statistics.CountMade(1, Good.Bread);
+            world.RunTo(20000);
+        }
+
+        taken.Statistics.Digest().Should().Be(played.Statistics.Digest());
+        played
+            .Statistics.State()
+            .Shares.Should()
+            .NotEqual(state.Shares, because: "the state is a copy, which the later checks leave alone");
+    }
+
+    [TestMethod]
+    public void AStateOfAnotherShapeIsRefused()
+    {
+        var statistics = new World().Statistics;
+        var state = statistics.State();
+
+        var restore = () => statistics.Restore(state with { Shares = [1, 2, 3] });
+
+        restore.Should().Throw<ArgumentException>().WithMessage("*Shares*");
     }
 }
