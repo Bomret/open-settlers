@@ -7,6 +7,11 @@
     <Using Include="OpenSettlers.Application.Testing" />
     <Using Include="OpenSettlers.Saves" />
     <Using Include="OpenSettlers.Application" />
+    <Using Include="OpenSettlers.Application.Commands" />
+    <Using Include="OpenSettlers.Application.Computer" />
+    <Using Include="OpenSettlers.Application.History" />
+    <Using Include="OpenSettlers.Application.Military" />
+    <Using Include="OpenSettlers.Application.Storage" />
     <Using Include="OpenSettlers.Domain" />
     <Using Include="OpenSettlers.Domain.Buildings" />
     <Using Include="OpenSettlers.Domain.Goods" />
