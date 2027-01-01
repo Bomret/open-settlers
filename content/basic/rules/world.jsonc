@@ -55,11 +55,15 @@
     "64x32": 12,
     // Four times the nodes of the smallest map.
     "64x64": 16,
-    // From here on the window doubles with every second size.
+    // Half again the window of 64x64, for twice its nodes.
     "128x64": 24,
+    // Twice the window of 64x64, for four times its nodes.
     "128x128": 32,
+    // Twice the window of 128x64, two sizes below.
     "256x128": 48,
+    // Twice the window of 128x128, two sizes below.
     "256x256": 64,
+    // Twice the window of 256x128, two sizes below.
     "512x256": 96,
   },
 
