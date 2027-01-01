@@ -92,11 +92,19 @@ sealed class SaveFile
         try
         {
             using var packed = new GZipStream(new MemoryStream(State), CompressionMode.Decompress);
+            var state = StateFormat.Read(packed, tables.Catalog);
+            if (StateCheck.Problem(state, tables) is { } wrong)
+            {
+                problem = Damaged(wrong);
+
+                return false;
+            }
+
             save = new Save
             {
                 Name = Name,
                 WorldNumber = WorldNumber,
-                State = StateFormat.Read(packed, tables.Catalog),
+                State = state,
             };
 
             return true;
