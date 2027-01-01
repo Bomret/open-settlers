@@ -21,9 +21,8 @@ public sealed record BuildingEntry
     public int? OriginalCode { get; init; }
 
     /// <summary>
-    /// The rank that breaks a tie between two building types, the lower first: two commands of one tick that differ only in the type they
-    /// place come in its order. No other type of the catalog holds it. A source of the original's data gives a type its original code, the
-    /// order of the original; a set of its own states it in its data.
+    /// The type's place in an order of the building types, the lower first. No rule reads it. No other type of the catalog holds it. A source of the original's data gives a type its original code, the order of the original; a set of its
+    /// own states it in its data.
     /// </summary>
     public required int TieRank { get; init; }
 

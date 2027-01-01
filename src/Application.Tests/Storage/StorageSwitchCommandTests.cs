@@ -84,6 +84,29 @@ public sealed class StorageSwitchCommandTests
     }
 
     [TestMethod]
+    public void TwoDifferentSwitchesOfOneStorageGivenForOneTickBothApply()
+    {
+        var (game, items, _) = World(0);
+        Command Switch(StorageSwitch which, SwitchMode mode) =>
+            new()
+            {
+                Tick = game.TickCount,
+                Player = 0,
+                Kind = CommandKind.SetSwitch,
+                X = 21,
+                Y = 5,
+                Switch = which,
+                Mode = mode,
+            };
+
+        game.Enqueue(Switch(StorageSwitch.Settlers, SwitchMode.EmptyOut));
+        game.Enqueue(Switch(StorageSwitch.Goods, SwitchMode.Refuse));
+        game.ApplyCommands();
+
+        (items[0].SettlersSwitch, items[0].GoodsSwitch).Should().Be((SwitchMode.EmptyOut, SwitchMode.Refuse));
+    }
+
+    [TestMethod]
     [DataRow(SwitchMode.Accept, false)]
     [DataRow(SwitchMode.Refuse, true)]
     [DataRow(SwitchMode.EmptyOut, true)]

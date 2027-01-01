@@ -6,7 +6,7 @@ using OpenSettlers.MapView;
 namespace OpenSettlers.Tests.PlayRuns;
 
 // The building types of the content catalog (ADR 0020): the catalog's refusals, order, and lookups, what the exporters write for a
-// type with no original code, the order of commands, the layout's names, and the readout, with made-up entries.
+// type with no original code, the layout's names, and the readout, with made-up entries.
 [TestClass]
 public sealed class BuildingCatalogTests
 {
@@ -123,35 +123,6 @@ public sealed class BuildingCatalogTests
             .Should()
             .Be(BuildingWords.Of(catalog, smithy) | 0x20);
         BuildingEncoder.TypeIndex(Building.Free(), catalog).Should().Be(-1, because: "a free slot keeps -1");
-    }
-
-    [TestMethod]
-    public void TwoCommandsOfOneTickThatDifferOnlyByBuildingComeInTheOrderOfTheirTieRanks()
-    {
-        // The woodcutter's hut ranks 2 and the baker 0x10, as their codes in the original: the woodcutter's hut comes first, though the
-        // baker's stable name comes first.
-        Command Place(BuildingType? type) =>
-            new()
-            {
-                Tick = 1,
-                Player = 0,
-                Kind = CommandKind.PlaceBuilding,
-                X = 4,
-                Y = 4,
-                Building = type,
-            };
-        var queue = new CommandQueue(TestCatalog.Default);
-        queue.Add(Place(BuildingType.Woodcutter), 0);
-        queue.Add(Place(BuildingType.Baker), 0);
-        queue.Add(Place(null), 0);
-
-        var taken = new System.Collections.Generic.List<BuildingType?>();
-        while (queue.TryTakeDue(1, out var command))
-        {
-            taken.Add(command.Building);
-        }
-
-        taken.Should().Equal([null, BuildingType.Woodcutter, BuildingType.Baker]);
     }
 
     // A game on the made-up tables with a layout that stands a finished woodcutter's hut. With codeless, no building type of the catalog

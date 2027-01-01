@@ -143,34 +143,22 @@ public sealed class MilitarySettingsCommandTests
     }
 
     [TestMethod]
-    public void TwoCommandsOfOneTickBothApplyInTheOrderOfTheSettingThenTheValue()
+    public void TheCommandsOfOneTickAllApplyInTheOrderGiven()
     {
-        var first = NewGame();
-        var second = NewGame();
-        var a = Set(first, MilitarySetting.CastleDefenders, 5);
-        var b = Set(first, MilitarySetting.CastleDefenders, 20);
-        var c = Set(first, MilitarySetting.Attackers, 1);
+        var game = NewGame();
+        var larger = Set(game, MilitarySetting.CastleDefenders, 20);
+        var another = Set(game, MilitarySetting.Attackers, 1);
+        var smaller = Set(game, MilitarySetting.CastleDefenders, 5);
 
-        foreach (var command in new[] { a, b, c })
+        foreach (var command in new[] { larger, another, smaller })
         {
-            first.Enqueue(command);
+            game.Enqueue(command);
         }
 
-        foreach (var command in new[] { c, b, a })
-        {
-            second.Enqueue(command);
-        }
+        game.Tick();
 
-        first.Tick();
-        second.Tick();
-
-        first.AppliedCommands.Count.Should().Be(3);
-        second.AppliedCommands.Should().Equal(first.AppliedCommands);
-        Value(first, MilitarySetting.CastleDefenders)
-            .Should()
-            .Be(20, because: "the larger value, applied last, stands");
-        Value(first, MilitarySetting.Attackers).Should().Be(1);
-        second.Digest().Should().Be(first.Digest());
+        game.AppliedCommands.Should().Equal(larger, another, smaller);
+        Value(game, MilitarySetting.CastleDefenders).Should().Be(5, because: "the value given last stands");
     }
 
     [TestMethod]

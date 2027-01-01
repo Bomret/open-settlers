@@ -1055,6 +1055,26 @@ public sealed class PlayerEconomyTests
     }
 
     [TestMethod]
+    public void TheSameRecruitCommandGivenTwiceForOneTickRecruitsTwice()
+    {
+        var (game, storage) = EmptiedCastleOfPlayer1();
+        var knights = game.Settlers.Count(settler => settler.Player == 1 && settler.Job is Knight);
+        for (var i = 0; i < 3; i++)
+        {
+            ((SettlerTable)game.Settlers).Add(new Settler(new Jobless(), 1, 0, 0, 0, new WaitsInCastle()));
+        }
+
+        storage.Add(Good.Sword, 3);
+        storage.Add(Good.Shield, 3);
+
+        game.Enqueue(Cmd(game, 1, CommandKind.Recruit, 0, 0, value: 1));
+        game.Enqueue(Cmd(game, 1, CommandKind.Recruit, 0, 0, value: 1));
+        game.ApplyCommands();
+
+        game.Settlers.Count(settler => settler.Player == 1 && settler.Job is Knight).Should().Be(knights + 2);
+    }
+
+    [TestMethod]
     public void ARecruitCommandClearsTheListHeadOfTheJoblessWhicheverSettlerItNames()
     {
         var (game, storage) = EmptiedCastleOfPlayer1();
