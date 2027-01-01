@@ -155,7 +155,7 @@ worked out.
 **Slot 0.** `MapGen_InitParams` (`0x421530`) takes the settler table's first slot with `Table16_Allocate` at a game's start,
 before any settler, and the allocator takes 1 off the free count `+0x48`. So the dummy in slot 0 counts against C: a game
 holds at most C − 1 settlers. **Emulated:** on the 32 × 32 map the harness read the free count 500 after `Map_SetGeometry`,
-(32 / 32) × (32 / 32) × 500. The maps of 64 × 32 and 64 × 64 nodes give 1000 and 2000. The table's slot count at `+0x25c`
+(32 / 32) × (32 / 32) × 500. Each larger map size doubles it, up to 64000 on the 512 × 256 map, as the manual states (`THE SETTLERS - Manual-EN.pdf`, p. 101). The table's slot count at `+0x25c`
 is a second limit, which `0x41dbea` works out from the memory the program has; the free count is the limit the supply
 checks.
 
@@ -193,7 +193,7 @@ reads no rate, makes no new settler and digests as before.
   item, the settler becomes a knight of level 0 (`Knight`, `knight-level-0`, the original's job 22) at once, the item gives
   up one of each and its count falls by one, and the debt falls by one. A player with no item that qualifies makes none, and its period passes.
   The castle's 20 first settlers count each settler without a job in the castle item's word (`CastleRoster.CreateCastleSettlers`).
-- `SettlerTable.Capacity` is C for the game's map (`SettlerTable.SizeOf`): 500, 1000, or 2000. The engine's table has no
+- `SettlerTable.Capacity` is C for the game's map (`SettlerTable.SizeOf`): 500 on the map size 1, doubled for each size up to 64000 on size 8. The engine's table has no
   dummy in slot 0, so it is full at C − 1 settlers (`SettlerTable.IsFull`), as the original's is. A try while the table is
   full makes nothing, and its period passes.
 - `MainPass.Run` works out the caps at phase 32 of each cycle, whether or not the game hands out goods

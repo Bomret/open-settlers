@@ -31,7 +31,7 @@ public enum LaunchMode
 /// selects <see cref="LaunchMode.Browser"/>. <c>--content &lt;folder&gt;</c> names the content folder (ADR 0025), and every
 /// mode needs it: every mode opens content. The parse reads no environment variable and opens no folder;
 /// <see cref="LaunchInstall"/> opens it. <c>--seed &lt;seed&gt;</c> (every form <see cref="Seed.TryParse"/> takes, quoted when
-/// it holds spaces) and <c>--size &lt;1|2|3&gt;</c> belong to <c>--map</c>, <c>--game-view</c>, and <c>--seed-info</c> only.
+/// it holds spaces) and <c>--size &lt;1..8&gt;</c> belong to <c>--map</c>, <c>--game-view</c>, and <c>--seed-info</c> only.
 /// <para>
 /// Every bad argument is a line in <see cref="Problems"/> and the launch exits with <see cref="BadArgumentExitCode"/>
 /// before it opens the content folder or a window, so that code wins over the exit code 2 of unusable content. The bad
@@ -283,7 +283,7 @@ public sealed class LaunchArgs
                     sizeGiven = true;
                     if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
                     {
-                        problems.Add($"bad {SizeFlag} '{value}': not a size number, use 1, 2 or 3");
+                        problems.Add($"bad {SizeFlag} '{value}': not a size number, use 1 to 8");
                     }
                     else if (!MapSize.TryFromValue(number, out size, out var reason))
                     {

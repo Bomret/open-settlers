@@ -266,9 +266,20 @@ public sealed class LaunchArgsTests
     }
 
     [TestMethod]
+    [DataRow("4", 128, 64)]
+    [DataRow("8", 512, 256)]
+    public void TheSizeFlagTakesALargeSize(string size, int width, int height)
+    {
+        var args = LaunchArgs.Parse(["--game-view", "--size", size, .. Content]);
+
+        args.Problems.Should().BeEmpty();
+        ((args.Size!.Width, args.Size.Height)).Should().Be((width, height));
+    }
+
+    [TestMethod]
     [DataRow("-1")]
     [DataRow("0")]
-    [DataRow("4")]
+    [DataRow("9")]
     [DataRow("2.0")]
     [DataRow("abc")]
     [DataRow("99999999999999999999")]
@@ -277,7 +288,7 @@ public sealed class LaunchArgsTests
         var args = LaunchArgs.Parse(["--map", "--size", size, .. Content]);
 
         args.Problems.Should().HaveCount(1);
-        args.Problems[0].Should().Contain("--size");
+        args.Problems[0].Should().Contain("--size").And.Contain("1 to 8");
         args.Size.Should().BeNull();
     }
 
@@ -685,7 +696,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--size", size, .. Content]);
 
-        args.Problems.ToArray().Should().Equal([$"bad --size '{size}': not a size number, use 1, 2 or 3"]);
+        args.Problems.ToArray().Should().Equal([$"bad --size '{size}': not a size number, use 1 to 8"]);
         args.Size.Should().BeNull();
     }
 

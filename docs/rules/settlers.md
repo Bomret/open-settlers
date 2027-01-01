@@ -72,8 +72,8 @@ only ([Carriers](carriers.md#the-flag-pass)).
 **Status:** confirmed.
 
 `0x428728` clears bit 2 of the status of the buildings in a window, one cursor across the table: it takes the window
-size (`+0x52`, which `0x42195c` takes from the table at `0x421d28` by the map size: 16, 30, or 55 buildings for the sizes
-1, 2, 3), starts at the cursor (`+0x54`, which goes back to 0 when it is at the end), clears the bit, and stops
+size (`+0x52`, which `0x42195c` takes from the table at `0x421d28` by the map size: 16 to 500 buildings for the sizes
+1 to 8, [Map form](map-form.md#the-scan-window)), starts at the cursor (`+0x54`, which goes back to 0 when it is at the end), clears the bit, and stops
 after 10 buildings that had it set. A request that found no worker sets the bit, and a building whose bit is set asks
 for no worker; so the request is made again at the building's next turn, once the scan has been past it. The scan also
 clears bit 7 of the status of a window of flags the same way, which the carriers' requests use

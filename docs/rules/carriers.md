@@ -45,7 +45,7 @@ rules below are for a road that is not busy (fewer than three of the flag's good
   (`0x42b455`, for a land road; a water road asks `0x42b4bc`). A request that finds no carrier sets status bit 7, so the flag
   makes no more requests, for any of its roads, until the retry scan has cleared the bit.
 - The retry scan (`0x428728`) clears bit 7 of the status of a window of flags from a cursor (`+0x56`) that wraps at the end
-  of the table: the window is the buildings' (16, 30, or 55 by map size), the scan stops after 10 flags that had the bit set.
+  of the table: the window is the buildings' (16 to 500 by map size), the scan stops after 10 flags that had the bit set.
   It is the building scan of [Settlers](settlers.md#the-retry-scan) with the flag table's items (70 bytes) and bit 7.
 
 A road split by a flag ([Roads](roads.md#a-flag-on-a-road)) leaves the half without the old carrier with its road bytes at the

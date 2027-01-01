@@ -51,6 +51,35 @@ public sealed class LayoutTests
             .Be((new Terrain { Code = 11 }, new Terrain { Code = 11 }));
     }
 
+    [TestMethod]
+    [DataRow(4, 128, 64)]
+    [DataRow(8, 512, 256)]
+    public void ALargeMapIsDrawnByItsSizeValue(int size, int width, int height)
+    {
+        static string Rows(string row, int count) =>
+            "[" + string.Join(", ", Enumerable.Repeat($"\"{row}\"", count)) + "]";
+
+        var map = Built(
+            Text(
+                size: $"{size}",
+                height: Rows(new string('1', width), height),
+                terrain: Rows(new string('g', width - 1) + 'm', height)
+            )
+        );
+
+        ((map.Size.Width, map.Size.Height)).Should().Be((width, height));
+        map.At(width - 1, height - 1).Upper.Should().Be(new Terrain { Code = 11 });
+    }
+
+    [TestMethod]
+    public void ASizeThatIsNoNumberIsRefusedNamingTheSizes1To8()
+    {
+        Layout
+            .Read(Text(size: "\"big\""), "t.jsonc")
+            .Problems.Should()
+            .Equal(["t.jsonc: size: must be a whole number from 1 to 8"]);
+    }
+
     // The letters of docs/rules/map-form.md, in the order of the terrain codes 0 to 15.
     const string Letters = "wxyzbghijkpmnoqs";
 
@@ -411,7 +440,7 @@ public sealed class LayoutTests
     public static System.Collections.Generic.IEnumerable<object[]> BrokenEntries =>
         [
             ["size is a string", Text(size: "\"big\""), "size"],
-            ["size not offered", Text(size: "4"), "size"],
+            ["size not offered", Text(size: "9"), "size"],
             ["seed is a number", Text(seed: "5"), "seed"],
             ["seed is no seed", Text(seed: "\"abc\""), "seed"],
             ["height row too short", Text(height: Grid('1', (3, "111"))), "height[3]"],

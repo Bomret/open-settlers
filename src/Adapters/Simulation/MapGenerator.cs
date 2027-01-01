@@ -681,7 +681,9 @@ public static class MapGenerator
             };
 
         // MapGen_KeepMainLand (0x4223de): keeps the first land mass that covers a quarter of the map and turns
-        // the rest into water. Where the scan finds none, the original scans without end; this throws.
+        // the rest into water. Where the scan finds none, the original scans without end; this throws. The original floods
+        // from every land tile it scans. This skips a tile that an earlier flood reached: its mass is judged already, and
+        // another flood from it would reach nothing new, yet on a large map the repeated floods would take minutes.
         void KeepMainLand()
         {
             var reached = new byte[Tiles];
@@ -700,14 +702,14 @@ public static class MapGenerator
                 start = Move(start, 1, 0);
                 if (start % _width != 0)
                 {
-                    flood = _heights[start] != 0;
+                    flood = _heights[start] != 0 && reached[start] == 0;
                     continue;
                 }
 
                 start = Move(start, 0, 1);
                 if (start != 0)
                 {
-                    flood = _heights[start] != 0;
+                    flood = _heights[start] != 0 && reached[start] == 0;
                     continue;
                 }
 

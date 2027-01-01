@@ -19,7 +19,7 @@ public sealed class LayoutRefusalTests
     const string Good = "{\"x\", \"y\", \"place\": 0 to 7, \"good\": a stable name}";
     const string Directions = "directions must be a list of one or more whole numbers from 0 to 5";
 
-    static string SizeProblem => MapSize.TryFromValue(4, out _, out var problem) ? "" : problem;
+    static string SizeProblem => MapSize.TryFromValue(9, out _, out var problem) ? "" : problem;
 
     static string[] Problems(string text) => [.. Layout.Read(text, "t.jsonc").Problems];
 
@@ -187,7 +187,7 @@ public sealed class LayoutRefusalTests
         const string Text = """
             {
               "goods": [3], "bogus": 1, "objects": 3, "lakes": 3, "terrainLower": 3, "terrain": 3, "height": 3,
-              "size": 4, "flags": [3, {"x": 1}], "size": 1, "castle": 3, "buildings": 3,
+              "size": 9, "flags": [3, {"x": 1}], "size": 1, "castle": 3, "buildings": 3,
               "settlers": 3, "roads": 3
             }
             """;

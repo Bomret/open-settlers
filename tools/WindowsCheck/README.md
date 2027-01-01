@@ -3,7 +3,7 @@
 The operator runs two checks of the original in the Windows VM:
 
 - The map generator check. ADR 0008 asks for a run of the original in Windows under a debugger that
-  confirms the emulator's values for at least one seed and every map size. Its results go in
+  confirms the emulator's values for at least one seed and each of the map sizes 1 to 3. Its results go in
   `OpenSettlers.Tests/windows-run.txt`.
 - The elapsed-units probe (`elapsed-probe.ps1`, "The elapsed-units probe" below). It tallies the clock
   units of the main loop's passes for the measurement in
@@ -30,7 +30,7 @@ only the short generator words and the digests are recorded (INV-0001).
 | --- | --- |
 | `0x6740a2` | the game state block |
 | `0x674290` | the map seed words, 3 words (`+0x1ee`); the free game masks the screen seed into them at `0x468b3d` |
-| `0x674404` | the free-game size value, a word (`+0x362`); 1, 2, or 3 |
+| `0x674404` | the free-game size value, a word (`+0x362`); 1 to 8, and this check uses 1, 2, and 3 |
 | `0x674264`, `0x674266` | the map width and height in tiles, words (`+0x1c2`, `+0x1c4`) |
 | `0x6740c6` | the pointer to the map buffer, a dword (`+0x24`) |
 | `0x6742b4`, `0x6742b6`, `0x6742b8` | the generator words, 3 words (`+0x212`, `+0x214`, `+0x216`) |

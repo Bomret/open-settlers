@@ -869,10 +869,23 @@ public sealed class ProgramTablesTests
         var tables = TestProgram.Tables();
         var exe = TestProgram.OpenInstall().ReadAll(Install.Program);
 
-        // peek:43f208:320 (the 160 words from the step shape -32), peek:43c92b:64, and peek:421d28:16.
+        // peek:43f208:320 (the 160 words from the step shape -32), peek:43c92b:64, and peek:421d28:16 (the scan window words 0 to 7).
         Fnv([.. tables.StepTimes.SelectMany(BitConverter.GetBytes)]).Should().Be(0x05BF5D4714B4FBADUL);
         Fnv(ProgramTablesImporter.DoorSpeedBytes(exe)).Should().Be(0x993304FEA7F369C8UL);
-        Fnv([.. tables.ScanWindows.SelectMany(BitConverter.GetBytes)]).Should().Be(0x5AC52FC0C8AECD88UL);
+        Fnv([.. tables.ScanWindows.Take(8).SelectMany(BitConverter.GetBytes)]).Should().Be(0x5AC52FC0C8AECD88UL);
+    }
+
+    // The words 1 to 8 of the program's table at 0x421d28, by map size value (docs/rules/map-form.md, "The scan window").
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheInstallHoldsAScanWindowForEachOfTheEightMapSizes()
+    {
+        var tables = TestProgram.Tables();
+
+        MapSize
+            .Offered.Select(size => (int)tables.ScanWindow(size.Value))
+            .Should()
+            .Equal([16, 30, 55, 90, 150, 220, 350, 500]);
     }
 
     [TestMethod]

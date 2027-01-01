@@ -25,7 +25,7 @@ zoom before 1/4.
 ### Seed and size
 
 - The seed field takes 16 digits from 1 to 8, as the original's screen shows the seed. Press Enter to apply it.
-- The size picker offers the three map sizes. A new size applies at once and keeps the last applied seed.
+- The size picker offers the eight map sizes, from 1 (32 x 32 tiles) to 8 (512 x 256). A new size applies at once and keeps the last applied seed.
 
 A valid seed or a new size makes a new map. An invalid seed shows its reason and keeps the last map. Text typed in
 the seed field and not applied with Enter stays unapplied. The arrow keys do not move the view while the seed field

@@ -672,6 +672,19 @@ public sealed class BasicContentSetPlayTests
         Failure(folder.Root).Should().BeNull();
     }
 
+    // A content set made for the map sizes 1 to 3 names no scan window above 64x64.
+    [TestMethod]
+    public void AContentSetWithTheScanWindowsOfThreeSizesPlaysOnItsOwnAndOnTheLargestMap()
+    {
+        using var folder = new RuleFolder();
+        folder.ReplacePattern(OpenSettlersRuleTables.WorldFile, "\"(128|256|512)x[0-9]+\": [0-9]+,", "");
+        var tables = new OpenSettlersRuleTables(folder.Root).Read();
+
+        ((int)tables.ScanWindow(8)).Should().Be(tables.ScanWindow(3));
+        MapSizeGameTests.BuildsAHut(tables, 3, 63, 59, 0);
+        MapSizeGameTests.BuildsAHut(tables, 8, 500, 255, 0);
+    }
+
     [TestMethod]
     public void AZeroStepTimeFailsTheLoops()
     {

@@ -31,8 +31,12 @@ public sealed class MapImporterTests
         },
     ];
 
+    // The import works node by node, so the sizes 1 to 3 take every seed and the largest map one.
     public static IEnumerable<object[]> SizesAndSeeds =>
-        MapSize.Offered.SelectMany(size => Seeds.Select(seed => new object[] { size, seed }));
+        MapSize
+            .Offered.Take(3)
+            .SelectMany(size => Seeds.Select(seed => new object[] { size, seed }))
+            .Append([MapSize.Offered[^1], Seeds[0]]);
 
     [TestMethod]
     [DynamicData(nameof(SizesAndSeeds))]
