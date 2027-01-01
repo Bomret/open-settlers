@@ -15,8 +15,8 @@ public sealed class CameraTests
     {
         var camera = new Camera(Largest);
 
-        camera.PeriodX.Should().Be(64 * 32);
-        camera.PeriodY.Should().Be(64 * 20);
+        camera.PeriodX.Should().Be(512 * 32);
+        camera.PeriodY.Should().Be(256 * 20);
     }
 
     [TestMethod]
@@ -95,9 +95,10 @@ public sealed class CameraTests
         copies.Should().HaveCount(35);
         copies.Should().Contain((0, 0));
         copies.Should().Contain((camera.PeriodX, 0));
-        copies.Should().Contain((-16 * 64, 20 * 64));
+        copies.Should().Contain((-16 * Largest.Height, 20 * Largest.Height));
     }
 
+    // Each size takes the same number of points, 128 by 128 over the view: every 16 by 10 pixels on the smallest map.
     [TestMethod]
     public void TheCopiesCoverAViewOfTwoMapsAtEveryCameraCorner()
     {
@@ -108,9 +109,9 @@ public sealed class CameraTests
                 var camera = new Camera(size);
                 camera.Move(cx * (camera.PeriodX - 1), cy * (camera.PeriodY - 1));
                 var copies = camera.Copies().ToList();
-                for (var py = camera.Y - camera.PeriodY; py <= camera.Y + camera.PeriodY; py += 10)
+                for (var py = camera.Y - camera.PeriodY; py <= camera.Y + camera.PeriodY; py += camera.PeriodY / 64)
                 {
-                    for (var px = camera.X - camera.PeriodX; px <= camera.X + camera.PeriodX; px += 16)
+                    for (var px = camera.X - camera.PeriodX; px <= camera.X + camera.PeriodX; px += camera.PeriodX / 64)
                     {
                         copies
                             .Any(copy => Covers(size, copy, px, py))
