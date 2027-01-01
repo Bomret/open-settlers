@@ -86,10 +86,12 @@ public sealed class GameSurfaceTests
             "SettlerRoom",
             "Settlers",
             "Sink",
+            "Statistics",
             "Storages",
             "SupplyState",
             "Tables",
             "TickCount",
+            "Winner",
         ];
 
         properties.ToArray().Should().Equal([.. expected.Order()]);
