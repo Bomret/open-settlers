@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.MapView;
 
@@ -120,6 +121,21 @@ public sealed class MapViewStateTests
 
         // The free-game seed 3905,0577,7739 opens the screen with the rate 16 (opponents:3905,0577,7739, byte +0x37c).
         state.SettlerRate.Should().Be(16);
+    }
+
+    [TestMethod]
+    public void TheOpponentsAreDerivedAgainFromEachAppliedSeed()
+    {
+        var state = MapViewState.Open(MadeProgram.Made(), Seed, 1);
+
+        // The characters of opponents:3905,0577,7739 and opponents:C6FA,FA88,88C6, the free-game seeds of the two screen seeds.
+        state.Opponents.Select(seat => seat.Computer!.Value.Character.Value).Should().Equal(6, 7, 7);
+
+        state.Apply("8765432187654321", 1).Should().BeTrue();
+        state.Opponents.Select(seat => seat.Computer!.Value.Character.Value).Should().Equal(2);
+
+        state.Apply("9", 1).Should().BeFalse();
+        state.Opponents.Should().ContainSingle(because: "a refused seed keeps the last world and its opponents");
     }
 
     [TestMethod]

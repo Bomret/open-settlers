@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using OpenSettlers.Domain;
 
@@ -40,6 +41,9 @@ public sealed class MapViewState
 
     /// <summary>The settler rate of the human player of a game on the applied seed (<see cref="StartStock.SettlerRateOf"/>).</summary>
     public int SettlerRate => StartStock.SettlerRateOf(_applied);
+
+    /// <summary>The computer players the original derives from the applied seed (<see cref="DerivedOpponents.Of"/>).</summary>
+    public IReadOnlyList<PlayerSetup> Opponents => DerivedOpponents.Of(_applied);
 
     /// <summary>The map of <see cref="SeedText"/> and <see cref="SizeValue"/>; null when the opening seed or size was refused.</summary>
     public Map? Map { get; private set; }
