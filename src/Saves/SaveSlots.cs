@@ -51,10 +51,40 @@ public sealed class SaveSlots(string folder)
     /// <returns>Null, or why the save failed.</returns>
     public string? Write(int number, Save save, RuleTables tables)
     {
-        Directory.CreateDirectory(folder);
-        File.WriteAllBytes(PathOf(number), SaveFile.Written(save, tables));
+        var path = PathOf(number);
+        // The save is whole on the disk before it takes the slot's place, so a full disk or a power cut costs no earlier save.
+        var fresh = path + ".new";
+        try
+        {
+            Directory.CreateDirectory(folder);
+            using (var file = new FileStream(fresh, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                file.Write(SaveFile.Written(save, tables));
+                file.Flush(flushToDisk: true);
+            }
 
-        return null;
+            File.Move(fresh, path, overwrite: true);
+
+            return null;
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+        {
+            Discard(fresh);
+
+            return $"The game was not saved to slot {number}: {failed.Message}";
+        }
+    }
+
+    static void Discard(string file)
+    {
+        try
+        {
+            File.Delete(file);
+        }
+        catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
+        {
+            // The next save to the slot writes over it.
+        }
     }
 
     string PathOf(int number)

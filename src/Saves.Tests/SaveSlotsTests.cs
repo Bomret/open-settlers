@@ -68,6 +68,27 @@ public sealed class SaveSlotsTests : IDisposable
             .Be("The save in slot 3 has the format version 0, and this engine reads version 1.");
     }
 
+    [TestMethod]
+    public void AWriteThatFailsSaysSoAndTheSlotKeepsItsEarlierSave()
+    {
+        Slots.Write(3, PlainSaves.Save(Tables, "the earlier game"), Tables);
+        // A folder in the place of the new file: no system writes a file there.
+        var blocked = Directory.CreateDirectory(FileOf(3) + ".new");
+
+        Slots
+            .Write(3, PlainSaves.Save(Tables, "the later game"), Tables)
+            .Should()
+            .StartWith("The game was not saved to slot 3: ");
+        Slots.TryRead(3, Tables, out var kept, out _);
+        kept!.Name.Should().Be("the earlier game");
+
+        blocked.Delete();
+        Slots.Write(3, PlainSaves.Save(Tables, "the later game"), Tables).Should().BeNull();
+        Slots.TryRead(3, Tables, out var replaced, out _);
+        replaced!.Name.Should().Be("the later game");
+        Directory.GetFileSystemEntries(Path.Combine(_folder, "saves")).Should().Equal(FileOf(3));
+    }
+
     string FileOf(int slot) => Path.Combine(_folder, "saves", $"slot-{slot:00}.save");
 
     // What the slot 3 says of a file with these bytes.
