@@ -107,6 +107,11 @@ public sealed class MapViewState
     }
 
     /// <summary>
+    /// Shows the map of a restored game in place of the map it was taken from. The seed and the size stay the applied ones.
+    /// </summary>
+    public void Show(Map map) => Map = map;
+
+    /// <summary>
     /// Applies a typed seed and a size. Returns true when a new map was generated, false when the change was refused
     /// (see <see cref="Problem"/>) or the seed, in any screen form, and size are the ones already applied.
     /// </summary>

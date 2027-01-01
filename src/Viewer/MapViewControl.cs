@@ -494,14 +494,40 @@ public partial class MapViewControl(
             return problem;
         }
 
-        _ticks.Text = SeedBarTime.Of(_game.TickCount, _pacer.Paused);
-        _logs.Text = CastleReadout.Bar(_game);
+        ShowGame(_game);
+
+        return problem;
+    }
+
+    /// <summary>
+    /// A play run's <c>reload</c> step: the view goes on with a game restored from the state of its own. The camera, the pressed tools, the open storage
+    /// panel, and the pause are the view's and stay; a road being drawn is dropped. Null when it is done; else the problem.
+    /// </summary>
+    public string? Reload(ReloadStep step)
+    {
+        if (step.Apply(_game, _gameView, out var restored) is { } problem)
+        {
+            return problem;
+        }
+
+        _game = restored!;
+        _state.Show(_game.Map);
+        _storage = _storage is { } open && _game.Storages.IsUsed(open.Slot) ? _game.Storages[open.Slot] : null;
+        TakeGame(_game);
+        ShowGame(_game);
+
+        return null;
+    }
+
+    // Shows what the game holds now, after a step that ran or replaced it between two frames.
+    void ShowGame(Game game)
+    {
+        _ticks.Text = SeedBarTime.Of(game.TickCount, _pacer.Paused);
+        _logs.Text = CastleReadout.Bar(game);
         RefreshResult(seconds: 0);
         RefreshSettings();
         RefreshStoragePanel();
         Redraw();
-
-        return problem;
     }
 
     /// <summary>A play run has taken a shot: a game held by a fast-forward runs on, and a paused one stays paused.</summary>
@@ -888,22 +914,28 @@ public partial class MapViewControl(
                 return;
             }
 
-            _drawing = new RoadDrawing(_game!);
-            _castlesDrawn = 0;
-            _flagsDrawn = 0;
-            _objectWatch = new();
-            _roadsDrawn = 0;
-            _buildingsDrawn = 0;
+            TakeGame(_game!);
             ReleaseToolsExcept(null);
             // The original clears the overlay's bit when it sets up a view at the start of a game (View_Setup, 0x41f86b).
             _buildHelpButton.ButtonPressed = false;
             _workAreasButton.ButtonPressed = false;
             _settingsButton.ButtonPressed = false;
-            _revisionDrawn = 0;
-            DrawPreview();
             _pacer.Reset();
-            _resultMessage = new ResultMessage(_game!.Winner);
         }
+    }
+
+    // What the view keeps of a game starts anew with the game it takes: the road being drawn, what was drawn last, and the told result.
+    void TakeGame(Game game)
+    {
+        _drawing = new RoadDrawing(game);
+        _castlesDrawn = 0;
+        _flagsDrawn = 0;
+        _objectWatch = new();
+        _roadsDrawn = 0;
+        _buildingsDrawn = 0;
+        _revisionDrawn = 0;
+        DrawPreview();
+        _resultMessage = new ResultMessage(game.Winner);
     }
 
     /// <inheritdoc/>

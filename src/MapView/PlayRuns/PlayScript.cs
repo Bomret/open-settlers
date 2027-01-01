@@ -702,6 +702,10 @@ public sealed class PlayScript
                     : Wrong(words[0], "1 argument", args.Length);
             case "fast-forward":
                 return ParseFastForward(args, number);
+            case "reload":
+                return args.Length == 0
+                    ? (new ReloadStep { Line = number }, null)
+                    : Wrong(words[0], "no argument", args.Length);
             case "expect":
                 return args.Length > 0 && args[0].Contains('.')
                     ? ParseExpectThing(args, number, declared)
