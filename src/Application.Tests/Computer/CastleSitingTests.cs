@@ -104,4 +104,22 @@ public sealed class CastleSitingTests
         world.Surveys.Should().Be(1, because: "every turn of state 0 surveys first");
         world.Castle().Should().Be(places ? (20, 20) : null);
     }
+
+    // 0x474c5c to 0x474cf9: the entry of the greatest score goes first, and one whose node is no castle site any more, as the land of another
+    // player's castle is none, gives way to the next best in the same turn.
+    [TestMethod]
+    public void ASiteAnotherPlayerTookGivesWayToTheNextBestEntry()
+    {
+        var world = new World();
+        world.Goals.Put(CastleGoal, 2, 300, 40, 40);
+        world.Goals.Put(CastleGoal, 3, 100, 8, 8);
+        world.Goals.Put(CastleGoal, 5, 200, 20, 20);
+        GameBench.Do(world.Game, CommandKind.PlaceCastle, 40, 42);
+
+        world.Turn(10000, new FixedDraws(0));
+
+        world.Castle().Should().Be((20, 20));
+        world.Goals[CastleGoal, 2].Score.Should().Be(0);
+        world.Goals[CastleGoal, 3].Score.Should().Be(100, because: "the turn ends at the first site that holds");
+    }
 }

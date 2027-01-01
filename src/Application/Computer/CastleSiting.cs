@@ -43,36 +43,37 @@ public sealed class CastleSiting(
             return;
         }
 
-        var goals = players.GoalsOf(player)!;
-        if (goals.Best(CastleGoal) is not { } entry)
-        {
-            return;
-        }
-
         var fields = players.FieldsOf(player)!;
-        var site = goals[CastleGoal, entry];
-        goals.Clear(CastleGoal, entry);
-        var verdict = BuildSite.Evaluate(tables, map, site.X, site.Y, player, hasCastle: false, buildings, fields);
-        if (verdict.Site != SiteClass.Castle)
+        var goals = players.GoalsOf(player)!;
+        while (goals.Best(CastleGoal) is { } entry)
         {
+            var site = goals[CastleGoal, entry];
+            goals.Clear(CastleGoal, entry);
+            var verdict = BuildSite.Evaluate(tables, map, site.X, site.Y, player, hasCastle: false, buildings, fields);
+            if (verdict.Site != SiteClass.Castle)
+            {
+                // 0x474cf9: no castle fits there any more, as where another player took the land.
+                continue;
+            }
+
+            // The searches refill the player's counters, which the digest holds. The original scores the site again and compares the score with the
+            // entry's word it has just cleared, so the comparison (0x474d51) never turns the site down.
+            _searches.Run(fields.Counters, player, site.X, site.Y, SiteClass.Castle);
+            // The handler sets the executor's state 1 and the count 24 (0x474d7e to 0x474d9d).
+            send(
+                new Command
+                {
+                    Tick = 0,
+                    Player = player,
+                    Kind = CommandKind.PlaceCastle,
+                    X = site.X,
+                    Y = site.Y,
+                },
+                Cause
+            );
+
             return;
         }
-
-        // The searches refill the player's counters, which the digest holds. The original scores the site again and compares the score with the
-        // entry's word it has just cleared, so the comparison (0x474d51) never turns the site down.
-        _searches.Run(fields.Counters, player, site.X, site.Y, SiteClass.Castle);
-        // The handler sets the executor's state 1 and the count 24 (0x474d7e to 0x474d9d).
-        send(
-            new Command
-            {
-                Tick = 0,
-                Player = player,
-                Kind = CommandKind.PlaceCastle,
-                X = site.X,
-                Y = site.Y,
-            },
-            Cause
-        );
     }
 
     // Whether the turn goes on to the sites (0x474c06 to 0x474c50). The clock is a 16-bit word, so the wait comes again after each wrap.
