@@ -1,0 +1,31 @@
+# Three players with their own start stock levels and settler rates (layouts/start-parameters.jsonc), on the basic content set with no
+# install. Run it with:
+#   sh tools/play-run.sh basic-start-parameters --layout layouts/start-parameters.jsonc --content content/basic --fps 10
+# The castles stand at 10,10 (player 0, level 0, rate 0), 10,26 (player 1, level 40, rate 40), and 26,10 (player 2, its exact goods beside the
+# level 40, the seed's rate 16). Each castle starts with its castle settler alone.
+wait 0.3
+name castle0 10 10 castle
+name castle1 10 26 castle
+name castle2 26 10 castle
+
+# The start stock rows of the levels 0 and 40 (content/basic/rules/goods.jsonc), less the 7 planks and 2 stones of the castle.
+expect castle0.stock:plank = 5
+expect castle0.stock:stone = 4
+expect castle0.stock:grain = 0
+expect castle1.stock:plank = 21
+expect castle1.stock:stone = 16
+expect castle1.stock:grain = 5
+
+# The goods a castle names win over the level it names.
+expect castle2.stock:plank = 0
+expect castle2.stock:grain = 3
+shot start0 10 10 8 2
+shot start1 10 26 8 2
+
+# A player gains a settler every 375 ticks at rate 0, every 275 at rate 16, and every 125 at rate 40, so by tick 800 the players have gained 2, 2,
+# and 6. With the three castle settlers that makes 13 settlers.
+fast-forward until ticks >= 800 max 900
+wait 0.3
+expect-count settler = 13
+list arrivals
+shot arrivals1 10 26 8 2

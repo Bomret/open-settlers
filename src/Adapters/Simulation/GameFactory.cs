@@ -12,17 +12,17 @@ public static class GameFactory
 {
     /// <summary>
     /// A game on <paramref name="map"/> with the rule tables of <paramref name="tables"/> (read from the install's program), at
-    /// tick 0 with no command queued and no castle. The castle will hold the stock of <paramref name="stockLevel"/>
-    /// (<see cref="StartStock.At"/>), and a computer player whose setup names no level takes the same level
-    /// (<see cref="OpponentFields.StartStock"/>). The game changes the map it is given: placing the castle writes the castle, its flag,
+    /// tick 0 with no command queued and no castle. Each player's castle will hold the stock (<see cref="StartStock.At"/>) of
+    /// the level its setup names (<see cref="PlayerSetup.StockLevel"/>), else of <paramref name="stockLevel"/>, and a computer player
+    /// reads the same level (<see cref="OpponentFields.StartStock"/>). The game changes the map it is given: placing the castle writes the castle, its flag,
     /// the heights, and the territory into the map. With <paramref name="everyPassTurns"/> each pass gives the settlers in
     /// motion one more turn (<see cref="MainPass.EveryPassTurns"/>). <paramref name="digest"/> is the game's digest port,
     /// <see cref="GameDigest"/> by default. With <paramref name="handsOutGoods"/> the pass of the last phase of each cycle runs the
     /// original's phase routine. That routine draws once from the generator and hands the storages' goods out to the requests of building
     /// sites (<see cref="StorageDistribution"/>). The scenarios that compare a game with an emulator verb that skips the phase routine
-    /// leave it off. With <paramref name="settlerSupply"/> the player's storages gain new settlers and knights over time at the settler rate
-    /// <paramref name="settlerRate"/>, 0 to 40 (<see cref="SettlerSupply"/>). A rate outside that range is refused. Without the supply
-    /// the rate is not read. The games that
+    /// leave it off. With <paramref name="settlerSupply"/> each player's storages gain new settlers and knights over time at the settler
+    /// rate its setup names (<see cref="PlayerSetup.SettlerRate"/>), else at <paramref name="settlerRate"/>, 0 to 40
+    /// (<see cref="SettlerSupply"/>). A rate outside that range is refused. Without the supply no rate is read. The games that
     /// replay a recording made without the supply leave it off. <paramref name="withoutModulesOf"/> names job types whose rules module the
     /// game leaves out. The tests of the converter worker use it to play an original converter without its own module (ADR 0022), and a
     /// game of play never gives it. The <paramref name="setup"/> names the players in the game and any second party, which is
@@ -170,7 +170,16 @@ public static class GameFactory
         );
         var territory = new Territory(map, buildings, tables);
         var supplies = settlerSupply
-            ? new SettlerSupplies(settlerRate, clock, storages, buildings, settlers, history, players, territory)
+            ? new SettlerSupplies(
+                OfEachPlayer(setup, entry => entry.SettlerRate, settlerRate),
+                clock,
+                storages,
+                buildings,
+                settlers,
+                history,
+                players,
+                territory
+            )
             : null;
         var removal = new Removal(
             movement,
@@ -360,7 +369,10 @@ public static class GameFactory
         [
             .. Enumerable.Range(0, Territory.Players).Select(player => new RoadPlanner(tables, map, players, player)),
         ];
-        var startStock = StartStock.At(tables, stockLevel);
+        IReadOnlyDictionary<Good, int>[] startStocks =
+        [
+            .. OfEachPlayer(setup, entry => entry.StockLevel, stockLevel).Select(level => StartStock.At(tables, level)),
+        ];
         game = new Game(
             new GameParts
             {
@@ -398,7 +410,7 @@ public static class GameFactory
                         tables,
                         map,
                         storages,
-                        startStock,
+                        startStocks,
                         flags,
                         buildings,
                         roster,
@@ -498,6 +510,16 @@ public static class GameFactory
         int y,
         IReadOnlyList<int> directions
     ) => new RoadPlanner(tables, map, players, player).Check(x, y, directions, flagAtEnd: true) == RoadStatus.Complete;
+
+    // A start parameter of each player by its number: the value its setup names, else the game's.
+    static int[] OfEachPlayer(GameStart? setup, Func<PlayerSetup, byte?> named, int ofTheGame) =>
+        [
+            .. Enumerable
+                .Range(0, Territory.Players)
+                .Select(player =>
+                    setup?.Players.Where(entry => entry.Player == player).Select(named).FirstOrDefault() ?? ofTheGame
+                ),
+        ];
 
     // The build task (0x469a7a): its placement sends the player's commands through the game's sink, which exists once
     // the game does. Its road search sends a flag where the road ends at a new one. Then it sends the take-in of roads

@@ -136,7 +136,16 @@ static class GameBench
         );
         var territory = new Territory(map, buildings, tables);
         var supplies = settlerSupply
-            ? new SettlerSupplies(settlerRate, clock, storages, buildings, settlers, history, players, territory)
+            ? new SettlerSupplies(
+                [.. Enumerable.Repeat(settlerRate, Territory.Players)],
+                clock,
+                storages,
+                buildings,
+                settlers,
+                history,
+                players,
+                territory
+            )
             : null;
         var removal = new Removal(
             movement,
@@ -339,7 +348,7 @@ static class GameBench
                         tables,
                         map,
                         storages,
-                        startStock,
+                        [.. Enumerable.Repeat(startStock, Territory.Players)],
                         flags,
                         buildings,
                         roster,

@@ -100,7 +100,9 @@ outside every function of the dump.
 
 ## In the engine
 
-`Game` takes the program's tables (`RuleTables`), the map, and a start stock level: the launch flag `--stock`
+`GameFactory.Create` takes the program's tables (`RuleTables`), the map, and the game's setup. Each player's castle holds the stock of
+the start stock level its setup names (`PlayerSetup.StockLevel`), which a layout's castle entry sets with `stockLevel`
+([Layouts](layouts.md#the-castles-start-parameters)). A player whose setup names none takes the game's level: the launch flag `--stock`
 (`LaunchArgs.Stock`), which stands in for the bar of the free-game screen, or else the level the seed draws
 (`MapViewState.StockLevel`). `CommandKind.PlaceCastle`
 with the node in `Command.X` and `Command.Y` places the castle through `BuildSite.Evaluate` and
