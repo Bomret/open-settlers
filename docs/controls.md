@@ -322,8 +322,8 @@ counts. The game runs on from the tick it stopped at and does not catch up on th
 
 Press `F5` to save the game. It goes to the first empty one of ten save slots, and its name is the world number with the game time,
 as in `1234567812345678, 1:20.00`. A line under the seed bar shows the slot and the name for 10 seconds. When all ten slots
-hold a save, the line says so, and no save is replaced. Delete a slot's file to empty the slot. When the file cannot be written, the line says why, and the earlier
-saves stay. Saving changes nothing in the game. It works in a pause too, and the orders you gave in the pause are saved with the
+hold a save, the line says so, and no save is replaced. Delete a slot's file to empty the slot. When the file cannot be written, or the game is in a state
+that no load would take, the line says why, and the earlier saves stay. Saving changes nothing in the game. It works in a pause too, and the orders you gave in the pause are saved with the
 game. The key does nothing while the seed field has the focus. The map view has no game to save.
 
 Start the game view with `--load <1..10>` to go on with the game of a slot. The game goes on exactly as the saved one would have: its

@@ -97,8 +97,10 @@ For a field of such a shape, do one of these:
 `src/Saves/` writes each public member of the state records to the save file, so a new member is saved with no code there. Two
 steps go with it:
 
-- Give a whole number its range in `StateRanges`, so that a save with a number that no game can have is refused at the load. A test
-  names an `int` or `long` member without a range.
+- Give a whole number its range in `StateRanges`. A state with a number out of its range is refused at the save and at the load. A
+  test names an `int` or `long` member without a range. Bind a slot by the length of its table only where a rule finds the thing by
+  it unchecked. A table gets shorter where its last thing goes, so a slot that is kept after its thing went takes the range the
+  table can ever hold (`FormerFlag`). Show with a test that the kept slot is saved and loaded.
 - Raise `Envelope.Version` when a released engine wrote saves without the member. Do the same for every other change of the
   form of a save.
 
