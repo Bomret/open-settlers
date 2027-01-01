@@ -175,7 +175,7 @@ for example a woodcutter's hut 2, a guard hut 3, a toolmaker 9, a large castle 1
 - `Player_MakeSettlers` (`0x428a75`) sets the counter back to 0, as it does the owned nodes `+0x112` and the strength `+0x11a`, when it has reached
   `0xffff0000` (a take-down of a building the counter never counted wraps it below 0).
 
-The decay above reads it, and so do the statistics routines `0x425cb9` and `0x42639a`, which sum it over the four players (not ported).
+The decay above reads it, and so do the statistics routines `0x425cb9` and `0x42639a`, which sum it over the four players ([Statistics and the winner](statistics.md)).
 
 **In the engine:** `PlayerBlocks.Weight` holds it; `BuildingEntry.Weight` holds the table (`ProgramTablesImporter` reads `0x41e615`; the basic set states
 `weight` of each building in `content/basic/rules/buildings.jsonc` as a **stand-in** of its own making, never read from the table: 1 for a small

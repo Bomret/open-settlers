@@ -158,8 +158,8 @@ either those units or the elapsed units at `+0x284`. They count in three ways:
   adding the period to the old value, so the remainder carries into the next period. A rule that fires
   by a countdown repeats until the countdown is no longer below zero: `0x428d10` with a period of 20
   units, and a timer of each player block in `0x428a75`. A rule that compares the clock with a stored
-  mark fires at most once per pass and moves the mark by the period: `Stats_RecordHistory` every 1500
-  units, and `0x42639a` every 6000 units.
+  mark fires at most once per pass and moves the mark by the period: `Stats_RecordHistory` takes the shares every 1500
+  units and moves the goods made every 6000 units ([Statistics and the winner](statistics.md)).
 
 The constants that start these counts include 6000, 180000, and 360000 units. The 20-unit period and
 the 1500-unit interval are not multiples of 8.

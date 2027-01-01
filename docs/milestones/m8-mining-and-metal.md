@@ -25,7 +25,5 @@ Goal and done condition: [roadmap, M8](../roadmap.md#m8-mining-and-metal). Marks
   - The toolmaker's requests, ranks, work, and pick: [Toolmaking](../rules/toolmaking.md).
   - The weaponsmith's requests, ranks, work, and the alternation of the sword and the shield: [Weaponsmithing](../rules/weaponsmithing.md).
   - The building types of the mines, the smelters, the toolmaker, and the weaponsmith: [Mining buildings](../rules/mining-buildings.md).
-- Not ported, and so left open:
-  - The player statistic of the goods made.
 - What does the rule data at `+0xb0` hold? `0x41e8e0` fills it with 199 entries, and `0x43f537` reads
   it. It may hold per-building rules.

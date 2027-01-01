@@ -207,7 +207,7 @@ world verbs. A command whose verb drops a setting it carries ends with an error 
 and a `SWITCHES` field that is not three hexadecimal parts. A flag entry `X,Y,PLAYER` with a player other than 0 needs a node that
 player owns, as the flag button of player 0 puts the flag there. Some verbs take no `stores`, `slots`, `dummy`, or `castle` setting
 and end with an error where one is given. These are the verbs that build no game (`rng`, `parse`), the verbs `entry` and
-`cycle`, `seeded`, and the verbs that build their world through `searchWorld` (`search`, `actions`, `choose`, `update`, `place`).
+`cycle`, `seeded`, `stats`, and the verbs that build their world through `searchWorld` (`search`, `actions`, `choose`, `update`, `place`).
 
 - `castle=STOCK/WAITING` sets the storage of player 0's castle after its placement. `STOCK` and `WAITING` take the forms of a `stores`
   entry below, and either may be empty. The value holds the two fields and the `/` between them: any other count ends in an error. `STOCK` entry 8 is the boats (good 9), so `castle=8=1/` holds one boat. `castle=/1=1` holds one
@@ -243,6 +243,10 @@ It writes after the castle and before the flags and the roads, so that a scenari
 world with `startWorld`, such as `home`, `worker`, `airoad`, and `remove`. The setting `boatmen=coming` (the verbs `home`, `worker`, and `remove`)
 marks both ends of every water road of ROADS as expecting its carrier. Then no flag asks for a boatman. A waiting boatman that the
 setting `castle=` enters takes no place in the castle's list of waiting boatmen, so a scenario records him from a storehouse.
+
+The setting `stats=on` runs the statistics routine `Stats_RecordHistory` (`0x425cb9`) at the end of each pass, as the main loop does. It applies to the verbs that run whole
+passes of a game, such as `remove` and `mine`, and adds a line `EMU stats` for each pass that recorded something. A command whose verb does not apply it ends with an error.
+`src/Adapters.Tests/statistics-games.txt` holds its games.
 
 The setting `down=PASS@X,Y;...` (the verbs `home` and `supply`) takes the building at the node X,Y down with `Building_Remove` (`0x4617fd`) before the pass PASS, after the settler was sent home where PASS is its `AT`.
 The setting `switch=PASS@X,Y,A;...` (the verbs `home`, `worker`, `wood`, and `goods`) presses the storage panel's button A (195 to 200, as the click `u@x,y,A` of `remove`) on the storage whose building stands on the node X,Y before the pass PASS. Each press prints the line `EMU switch=PASS@X,Y,A item1=.. f42=.. f44=..`: byte 1 of the storage's item and the bytes `+0x42` and `+0x44` of its flag after the press, in hexadecimal. A command whose verb does not apply it ends with an error.
@@ -340,6 +344,8 @@ castle a computer player places and the state after every EVERY passes (`src/Ada
 `prune:CLASSES:NODES:LISTS` runs `0x46bab8` on a 32 by 32 map and site lists it writes (`computer-prune.txt`).
 `review:CURSOR:BUILDINGS:NODES:WORDS` runs the building review `0x46aaca` and records its take-downs (`computer-review.txt`). `storereview:CURSOR:BUILDINGS:NODES:WORDS:STORE` runs the same review over a storehouse with the flag search `0x45d3ea` and the pick `0x45d09b` recorded and skipped, and records the storage item's switches, the flag's bytes, and the player's word `+0x1b2` (`computer-review-storehouse.txt`; the header of `EmulateMapStart.java` states STORE).
 `aiattack:RNG:WORDS:STOCK:LISTS:BUILDINGS:NODES:SETTLERS:COUNTED` runs the attack task `0x46c262` for player 1, with its counting, search, and launch calls recorded and skipped, each node address it forms recorded (`N`), and the map's first 8 bytes after the run (`m=`) and row shift (`s=`) printed (`computer-attack.txt`).
+`stats:PASSES:WINNER:CHANGES` runs `Stats_RecordHistory` alone, once in each pass, on four player blocks that CHANGES writes before the passes it names. It lists the shares,
+the winner, and the goods made of each pass that recorded something, and every ring after the last pass (`src/Application.Tests/statistics.txt`, [Statistics and the winner](../../docs/rules/statistics.md)).
 `distribute:OWNED:FRONT:STOCK` runs `0x473795`, `settings:RNG:BLOCK:BUILDINGS:SETTLERS:STORAGES` runs `0x46cf43` with the recruiting call skipped,
 and `recruit:COUNT:SETTLERS:STORAGES` runs `0x447770` (`computer-settings.txt`). The header of `EmulateMapStart.java`
 gives each encoding.
