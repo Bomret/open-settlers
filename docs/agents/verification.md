@@ -494,6 +494,9 @@ script alone. Add a layout only where none of them holds the situation.
   two players with the same economy on mirrored ground, player 1's castle 16 rows south of player 0's. Both castles draw, each
   woodcutter and sawmill has its worker, and each sawmill saws logs of its own woodcutter into planks for its own castle. The run line is in each
   script's header.
+- `layouts/start-parameters.jsonc` with `play/basic-start-parameters.play` (`--content content/basic`, no install): three players with their own
+  start stock levels and settler rates. Each castle holds the goods of its own level, or the exact goods it names, and the settlers of all
+  players by tick 800 are those their own rates give.
 - `layouts/military.jsonc` with `play/military-layout.play` (the install) and `play/basic-military-layout.play`
   (`--content content/basic`, no install): the three military types standing finished from a layout, a finished large castle
   taken down with the Remove button, and a large castle site and a watchtower site built to their ends from a castle stock of 20 planks and 20 stones.
@@ -599,7 +602,8 @@ applies it to a game. A layout that does not load therefore fails the unit tests
 The entries follow, and the game applies them in the file's order:
 
 - `castle`: `{"x","y"}`, optionally with `stock`, the goods it holds by name, and `settlers`, the settlers that wait in it by job name
-  ([The layout rules](../rules/layouts.md#the-castles-goods)).
+  ([The layout rules](../rules/layouts.md#the-castles-goods)). `stockLevel` and `rate`, each 0 to 40, set its player's start stock level and
+  settler rate ([The castle's start parameters](../rules/layouts.md#the-castles-start-parameters)).
 - `flags`.
 - `roads`: `{"x","y","directions"}`, the start flag and one direction for each step.
 - `buildings`: finished-building entries `{"type","x","y"}`. The type is the stable name of a building type the content set can place,

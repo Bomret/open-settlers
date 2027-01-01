@@ -19,4 +19,10 @@ sealed record LayoutStep
 
     // A castle entry's computer key: the player's character and intelligence, or null for a player a person plays.
     public ComputerPlayer? Computer { get; init; } = null;
+
+    // A castle entry's stockLevel key: the player's start stock level, or null where the entry names none.
+    public byte? StockLevel { get; init; } = null;
+
+    // A castle entry's rate key: the player's settler rate, or null where the entry names none.
+    public byte? SettlerRate { get; init; } = null;
 }

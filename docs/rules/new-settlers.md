@@ -172,8 +172,9 @@ The three dwords `+0x112`, `+0x116`, and `+0x11a` go back to 0 when they reach `
 
 `SettlerSupply` (`src/Application/Settlers/SettlerSupply.cs`) holds a player's supply as typed state: the rate, the period, the
 countdown, the clock of its last turn, the knight accumulator, and the knights owed. It names the original's constants with
-their addresses. `SettlerSupplies` holds one supply for each of the four players, all at one rate. A game runs them where
-`GameFactory.Create` is given `settlerSupply` and a settler rate from 0 to 40, and refuses any other rate. A game without them
+their addresses. `SettlerSupplies` holds one supply for each of the four players, each at its player's own rate. A game runs them where
+`GameFactory.Create` is given `settlerSupply`. A player takes the rate its setup names (`PlayerSetup.SettlerRate`), else the rate
+`GameFactory.Create` is given. A rate outside 0 to 40 is refused. A game without them
 reads no rate, makes no new settler and digests as before.
 
 - `PlaceCastleHandler` starts the placing player's supply at the castle's placement, with the clock of the placement. Before
@@ -202,10 +203,11 @@ reads no rate, makes no new settler and digests as before.
   the player holds fewer. One player's cap is C. From `SettlerSupply.Start` until the first phase-32 update, it may make them.
   A try the cap bars makes nothing, and its period passes.
 - The digest mixes the supply's state where the game runs it, and each player 1 to 3 in the game with an economy adds its own.
-- The game view runs the supply in every game, its play runs included. Its rate is the launch flag `--rate`
+- The game view runs the supply in every game, its play runs included. The rate of a player whose setup names none is the launch flag `--rate`
   (`LaunchArgs.Rate`), which stands in for the free-game screen's bar, or else the rate the seed draws
-  (`StartStock.SettlerRateOf`, `MapViewState.SettlerRate`). A layout's game takes the rate of the layout's seed. The play-run
-  wrapper takes no rate, so a play run takes the seed's rate.
+  (`StartStock.SettlerRateOf`, `MapViewState.SettlerRate`). A layout's castle entry names its player's rate with `rate`
+  ([Layouts](layouts.md#the-castles-start-parameters)), and a player whose entry names none takes the rate of the layout's seed. The play-run
+  wrapper takes no rate, so a play run takes the layout's rates or the seed's.
 - `SettlerSupplyRecordingTests` matches `settler-supply.txt` pass by pass: the new settlers' bytes, the timer, the stock of
   goods 25 and 26 (the recording's numbers, read through the History Edition catalog's entries), and the generator's words. `SettlerSupplyTests` holds the rules the recording does not reach.
 

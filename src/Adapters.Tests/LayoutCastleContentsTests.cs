@@ -65,6 +65,116 @@ public sealed class LayoutCastleContentsTests
         game.CastleStock.Stock.ToArray().Should().Equal([.. expected]);
     }
 
+    static string TwoCastles(string keys0, string keys1) =>
+        "[{\"x\": 10, \"y\": 10" + keys0 + "}, {\"x\": 10, \"y\": 26, \"player\": 1" + keys1 + "}]";
+
+    // The layout's game on the made tables, whose good of the code 5 counts 10 times the start stock row plus 4, with the level 20 and the rate
+    // 20 for a castle that names none.
+    static Game GameOfCastles(string castles)
+    {
+        var layout = Read("\"castle\": " + castles);
+        var game = GameFactory.Create(
+            MadeProgram.MadeTables(),
+            layout.BuildMap(),
+            stockLevel: 20,
+            settlerSupply: true,
+            settlerRate: 20,
+            setup: layout.Setup
+        );
+        layout.Apply(game).Should().BeNull();
+
+        return game;
+    }
+
+    [TestMethod]
+    [DataRow(", \"stockLevel\": 0", ", \"stockLevel\": 40", 4, 44)]
+    [DataRow(", \"stockLevel\": 40", "", 44, 24)]
+    [DataRow("", ", \"stockLevel\": 0", 24, 4)]
+    public void ACastleHoldsTheStartStockOfTheLevelItNamesAndElseOfTheGames(
+        string keys0,
+        string keys1,
+        int count0,
+        int count1
+    )
+    {
+        var game = GameOfCastles(TwoCastles(keys0, keys1));
+
+        new[] { game.Storages.Of(0), game.Storages.Of(1) }
+            .Select(castle => castle.Count(TestCatalog.GoodOf(5)))
+            .Should()
+            .Equal(count0, count1);
+    }
+
+    // In 800 passes a player gains a settler every 375 passes at rate 0, every 250 at rate 20, and every 125 at rate 40.
+    [TestMethod]
+    [DataRow(", \"rate\": 0", ", \"rate\": 40", 2, 6)]
+    [DataRow(", \"rate\": 40", "", 6, 3)]
+    [DataRow("", ", \"rate\": 0", 3, 2)]
+    public void ACastlesPlayerGainsSettlersAtTheRateItNamesAndElseAtTheGames(
+        string keys0,
+        string keys1,
+        int gained0,
+        int gained1
+    )
+    {
+        var game = GameOfCastles(TwoCastles(keys0, keys1));
+        int[] Counts() =>
+            [.. Enumerable.Range(0, 2).Select(player => game.Settlers.Count(settler => settler.Player == player))];
+        var before = Counts();
+
+        for (var pass = 0; pass < 800; pass++)
+        {
+            game.Tick();
+        }
+
+        Counts().Zip(before, (after, start) => after - start).Should().Equal(gained0, gained1);
+    }
+
+    [TestMethod]
+    public void ACastleThatNamesItsGoodsAndALevelHoldsTheGoodsAndItsComputerPlayerWeighsTheLevel()
+    {
+        var game = GameOfCastles(
+            TwoCastles(
+                "",
+                ", \"stock\": {\"grain\": 3}, \"stockLevel\": 7, \"computer\": {\"character\": 3, \"intelligence\": 20}"
+            )
+        );
+
+        game.Storages.Of(1).Stock.Sum().Should().Be(3);
+        game.Storages.Of(1).Count(Good.Grain).Should().Be(3);
+        game.Players.FieldsOf(1)!.StartStock.Should().Be(7);
+    }
+
+    [TestMethod]
+    [DataRow("stockLevel", "-1")]
+    [DataRow("stockLevel", "41")]
+    [DataRow("stockLevel", "2.5")]
+    [DataRow("stockLevel", "\"20\"")]
+    [DataRow("rate", "-1")]
+    [DataRow("rate", "41")]
+    [DataRow("rate", "2.5")]
+    [DataRow("rate", "\"20\"")]
+    public void ALevelOrARateThatIsNoWholeNumberFrom0To40IsOneProblemThatNamesTheEntryAndTheKey(
+        string key,
+        string value
+    )
+    {
+        Problems(TwoCastles("", $", \"{key}\": {value}"))
+            .Should()
+            .Equal([$"t.jsonc: castle[1]: {key} must be a whole number from 0 to 40"]);
+    }
+
+    [TestMethod]
+    [DataRow("stockLevel")]
+    [DataRow("rate")]
+    public void AnEntryThatIsNoCastleTakesNoLevelAndNoRate(string key)
+    {
+        Layout
+            .Read(LayoutText.Text(extra: $"\n\"flags\": [{{\"x\": 1, \"y\": 1, \"{key}\": 1}}]"), "t.jsonc")
+            .Problems.Should()
+            .Equal([$"t.jsonc: flags[0]: unknown key {key}, an entry is {{\"x\", \"y\"}}"]);
+    }
+
     [TestMethod]
     public void AnEmptyStockLeavesTheCastleWithNoGoods()
     {

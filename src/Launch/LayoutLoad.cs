@@ -50,10 +50,10 @@ public static class LayoutLoad
     }
 
     /// <summary>
-    /// Builds the game of a played run over <paramref name="tables"/> and <paramref name="map"/> with the start stock level
-    /// <paramref name="stockLevel"/> and the settler rate <paramref name="settlerRate"/>, as the game view does (every pass turns, the
-    /// castle hands its goods out, and new settlers come at the rate), and starts it from <paramref name="layout"/> as
-    /// <see cref="Start(Layout, Game, out Game, out string)"/> does.
+    /// Builds the game of a played run over <paramref name="tables"/> and <paramref name="map"/>, as the game view does (every pass turns,
+    /// the castle hands its goods out, and new settlers come), and starts it from <paramref name="layout"/> as
+    /// <see cref="Start(Layout, Game, out Game, out string)"/> does. A player whose castle entry names no start stock level takes
+    /// <paramref name="stockLevel"/>, and one whose entry names no settler rate takes <paramref name="settlerRate"/>.
     /// </summary>
     public static int Start(
         Layout? layout,

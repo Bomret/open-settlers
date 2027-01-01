@@ -34,8 +34,8 @@ namespace OpenSettlers.Viewer;
 /// <param name="seedText">The seed the view opens on, as the seed field shows it.</param>
 /// <param name="sizeValue">The map size the view opens on.</param>
 /// <param name="gameView">Whether a game ticks on the shown map.</param>
-/// <param name="stockLevel">The start stock level of the game's castle; null takes the level the seed draws.</param>
-/// <param name="settlerRate">The settler rate of the game's settler supply; null takes the rate the seed draws.</param>
+/// <param name="stockLevel">The start stock level of a player whose setup names none; null takes the level the seed draws.</param>
+/// <param name="settlerRate">The settler rate of a player whose setup names none; null takes the rate the seed draws.</param>
 public partial class MapViewControl(
     IRuleTablesSource tablesSource,
     Func<RuleTables?, GraphicsLoad> loadGraphics,
