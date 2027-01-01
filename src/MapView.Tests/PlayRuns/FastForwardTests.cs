@@ -283,6 +283,23 @@ public sealed class FastForwardTests
     }
 
     [TestMethod]
+    public void AFastForwardRunsItsTicksInAPauseAndTheGameStaysPausedAfterTheShot()
+    {
+        var game = WoodcuttingWorld.World(true, out _);
+        var start = game.TickCount;
+        var pacer = new TickPacer();
+        pacer.TogglePause();
+
+        var problem = Step("fast-forward woodcutter state 0x11 max 5000").Apply(game, true, pacer, Unread);
+        pacer.ShotTaken();
+
+        problem.Should().BeNull();
+        game.TickCount.Should().BeGreaterThan(start);
+        pacer.Paused.Should().BeTrue();
+        pacer.Due(2).Should().Be(0);
+    }
+
+    [TestMethod]
     public void TheMapViewRefusesTheStepAndHoldsNothing()
     {
         var pacer = new TickPacer();

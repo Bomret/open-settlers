@@ -70,4 +70,6 @@ list sites
 dump sites
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
-expect digest = 730a601daad14825
+# Re-pinned for the order of a player's commands of one tick (CommandQueue): they apply in the order given, so the sites of one tick take their slots and flags
+# in the order of the clicks. Moved parts: the applied commands, the buildings' and the flags' slots, and the map's flag layer. With the earlier queue the earlier pin holds.
+expect digest = b708c3ba89035a17

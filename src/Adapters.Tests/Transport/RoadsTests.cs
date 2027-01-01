@@ -216,7 +216,7 @@ public sealed class RoadsTests
     }
 
     [TestMethod]
-    public void CommandsOfTheSameRoadAreEqualAndTheOrderOfTheirEnqueueingDoesNotMatter()
+    public void CommandsOfTheSameRoadAreEqualAndARefusedOrRepeatedRoadChangesNothing()
     {
         var a = new Command
         {

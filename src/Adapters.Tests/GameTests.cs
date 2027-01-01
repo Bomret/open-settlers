@@ -18,7 +18,9 @@ public sealed class GameTests
             Y = y,
         };
 
-    static Game Run(params Command[] commands)
+    static Game Run(params Command[] commands) => RunWith(null, commands);
+
+    static Game RunWith(GameStart? setup, params Command[] commands)
     {
         var game = GameFactory.Create(
             MadeProgram.Made(),
@@ -31,7 +33,8 @@ public sealed class GameTests
                     W2 = 0xB4FA,
                 },
                 MapSize.Offered[0]
-            )
+            ),
+            setup: setup
         );
         foreach (var command in commands)
         {
@@ -61,12 +64,16 @@ public sealed class GameTests
     }
 
     [TestMethod]
-    public void TheOrderOfEnqueueingCommandsOfOneTickDoesNotChangeTheDigest()
+    public void TheOrderInWhichTheCommandsOfTwoPlayersArriveDoesNotChangeTheDigest()
     {
+        var setup = new GameStart { Players = [new PlayerSetup { Player = 0 }, new PlayerSetup { Player = 1 }] };
         var a = Place(5, 17, 0);
-        var b = Place(5, 18, 0);
+        var b = Place(5, 18, 0, player: 1);
 
-        Run(b, a).Digest().Should().Be(Run(a, b).Digest());
+        var game = RunWith(setup, b, a);
+
+        game.Digest().Should().Be(RunWith(setup, a, b).Digest());
+        game.AppliedCommands[0].Player.Should().Be(0);
     }
 
     [TestMethod]

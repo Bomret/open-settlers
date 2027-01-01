@@ -341,7 +341,7 @@ static class GameBench
                 Hut = hut,
                 Placement = placement,
                 RoadPlanner = planners[0],
-                Queue = new CommandQueue(tables.Catalog),
+                Queue = new CommandQueue(),
                 Handlers =
                 [
                     new PlaceCastleHandler(

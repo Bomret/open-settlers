@@ -1,0 +1,74 @@
+# The pause, from a fresh game, with no install: P stops the ticks and the seed bar shows "Paused". A shot leaves the game paused, and so does a
+# fast-forward, which runs its ticks in the pause. Orders given in the pause all apply after it: both switches of the castle, ten presses of one
+# setting, and a flag. The dumps "paused" and "paused-orders" hold the same ticks and the same digest. It needs no install and no SIEDLER_DIR. Run
+# it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh basic-pause --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+# On that map the castle stands at 24,3 with its flag at 25,4, as in basic-storehouse. The rules are the basic set's stand-ins (ADR 0018).
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+fast-forward until ticks >= 300 max 400
+wait 0.3
+shot running
+name castle 24 3 castle
+press P
+wait 0.3
+expect ticks = 300
+dump paused
+shot paused
+wait 10
+expect ticks = 300
+
+# The person looks around and gives orders. None applies in the pause.
+click-tile 24 3
+wait 0.3
+button Settlers refuse
+button Goods refuse
+button Close storage
+button Settings
+press-setting construction-planks -
+press-setting construction-planks -
+press-setting construction-planks -
+press-setting construction-planks -
+press-setting construction-planks -
+press-setting construction-planks -
+press-setting construction-planks -
+press-setting construction-planks -
+press-setting construction-planks -
+press-setting construction-planks -
+button Settings
+button Flag
+click-tile 26 2
+button Flag
+scroll up 2
+wait 0.3
+expect ticks = 300
+expect-count flag = 1
+shot paused-orders
+dump paused-orders
+scroll down 2
+
+# The game runs on from the same tick: 0.4 s are 5 ticks, and the pause adds none.
+press P
+wait 0.4
+expect ticks <= 306
+expect ticks >= 304
+expect-event castle switch-set
+expect-count flag = 2
+events castle castle
+click-tile 24 3
+wait 0.3
+shot resumed
+
+press P
+wait 0.3
+fast-forward until ticks >= 400 max 200
+wait 0.3
+shot fast-forwarded
+wait 2
+expect ticks = 400
+press P
+wait 0.4
+expect ticks > 400

@@ -46,9 +46,8 @@
 //                 computer opponent's threshold decay reads the counter. The castle's is no key: the code states it (StandInRules,
 //                 12). A stand-in, the project's own numbers: a small building weighs 1, a large one 2, a mine 3, and a military
 //                 building the knights it holds (the castle holds more than the large castle).
-//   tieRank       the rank that breaks a tie between two building types, the lower first, 1 to 255, one each: two commands of
-//                 one tick that differ only in the type they place come in its order. A stand-in: the ranks follow the order
-//                 the History Edition gives the same types, so that both sets break the tie alike.
+//   tieRank       the type's place in an order of the building types, 1 to 255, one each. No rule reads it. A stand-in: the
+//                 ranks follow the order the History Edition gives the same types.
 {
   "buildings": {
     "castle": {

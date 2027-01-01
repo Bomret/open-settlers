@@ -69,8 +69,7 @@ public static class RemovalGame
                 Y = castle[1],
             }
         );
-        // The flags take their slots in the order the verb lists them, which the order of the commands of one tick (by node) would
-        // change: each is applied at once.
+        // The castle stands before the steps that follow, and the flags take their slots in the order the verb lists them.
         game.ApplyCommands();
         converter?.TakeUp(game);
         // The harness writes the castle's storage, then the terrain, the flags (a storage's added where the list lacks it), and the storages, and

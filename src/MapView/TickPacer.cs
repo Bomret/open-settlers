@@ -17,6 +17,15 @@ public sealed class TickPacer
     public int Speed { get; private set; } = 1;
 
     /// <summary>
+    /// Whether the person has paused the game: no tick falls due, and the time of the frames is dropped (ADR 0012). It stands apart from
+    /// <see cref="Hold"/>, so <see cref="ShotTaken"/> leaves it. It starts false.
+    /// </summary>
+    public bool Paused { get; private set; }
+
+    /// <summary>Pauses the game, or resumes a paused one. The fraction of a tick carried before the pause stays.</summary>
+    public void TogglePause() => Paused = !Paused;
+
+    /// <summary>
     /// Doubles <see cref="Speed"/>, and takes 8 back to 1 (stand-in: the order of the History Edition's switch is not
     /// recovered).
     /// </summary>
@@ -28,7 +37,7 @@ public sealed class TickPacer
     /// </summary>
     public int Due(double seconds)
     {
-        if (_held)
+        if (_held || Paused)
         {
             return 0;
         }
@@ -59,13 +68,14 @@ public sealed class TickPacer
         _carry = 0;
     }
 
-    /// <summary>A shot has been taken: lets a held game run on.</summary>
+    /// <summary>A shot has been taken: lets a held game run on, unless it is paused.</summary>
     public void ShotTaken() => _held = false;
 
-    /// <summary>Drops the carry and releases a hold, as a new game starts. The speed stays.</summary>
+    /// <summary>Drops the carry and ends a hold and a pause, as a new game starts. The speed stays.</summary>
     public void Reset()
     {
         _carry = 0;
         _held = false;
+        Paused = false;
     }
 }

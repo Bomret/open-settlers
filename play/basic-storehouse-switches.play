@@ -52,7 +52,8 @@ set-switch 25 1 settlers empty-out
 set-switch 24 3 goods empty-out
 set-switch 24 3 settlers empty-out
 set-switch 20 20 goods refuse
-fast-forward until ticks >= 20400 max 40000
+# The castle hands out its planks before its stones, so the stones fall late.
+fast-forward until ticks >= 25000 max 40000
 wait 0.3
 expect-event store switch-set
 name castle 24 3 castle
@@ -60,4 +61,7 @@ expect-event castle switch-set
 expect stones < 3
 # The digest of the game after the four switch commands and the refused one, pinned from this run: the switch states of the three storages are part of it.
 # The digest mixes every storage past a player's first (stock, waiting settlers, counts of leaving and jobless settlers), so this pin moves with a storehouse's holdings.
-expect digest = bf073eb45541ea9c
+# Re-pinned because two commands of one tick never merge (CommandQueue): both switches of the castle and both of the storehouse apply, where one of each applied
+# before. The storages empty their settlers out too, so the stock, the settlers, and the generator's draws move, and the script runs to tick 25000. With the
+# earlier queue the earlier pin holds at tick 20400.
+expect digest = bde58b83497bfc0e

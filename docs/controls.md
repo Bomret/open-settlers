@@ -280,8 +280,8 @@ occupation below the kept minimum of its line, or a kept minimum above its occup
 these names too, and `expect setting:<name> = <value>` reads the value (the attackers as 0 or 1).
 
 The command applies at the next tick, and the row shows the new word after it.
-Two presses of one setting in one tick both count, and the second applies one tick later than the first. A military press that the other
-value of its line holds back (an occupation press and a kept press of one line) counts the value the first press queued and applies one tick after it.
+Presses before the next tick all count and apply at that tick, in the order you made them. A military press that the other value of its line
+holds back (an occupation press and a kept press of one line) counts the value the last press of that other value queued.
 Pressing Settings leaves the other buttons as they are. Settings changes nothing in the game itself. The map view has no Settings button.
 
 ### The storage panel
@@ -296,6 +296,16 @@ closes the panel. Only the buttons take a click. A click on the rest of the pane
 storage, on a site, or with any button on (Flag, Road, a building, Remove, Geologist, Attack) opens no panel. The panel is a stand-in for the
 original's storage window. The map view has no storage panel. In the play script the `button` step presses the six switch buttons and
 Close storage by these labels while the panel is open.
+
+### Pause
+
+Press `P` to pause the game, and press it again to resume. The seed bar shows `Paused` after the tick count while the game is
+paused. The key does nothing while the seed field has the focus. A new game starts unpaused. The map view has no game to pause.
+
+While the game is paused, no tick runs. You can move the view, zoom, open panels, and give orders. An order takes effect when the
+game resumes, so the map, the Settings list, and the storage panel show its result after the pause. For example, a road can end
+at a flag you placed in the pause only after you resume. All your orders apply in the order you gave them, and each repeat
+counts. The game runs on from the tick it stopped at and does not catch up on the time of the pause.
 
 ### Speed
 

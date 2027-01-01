@@ -6,7 +6,8 @@ namespace OpenSettlers.Application;
 
 /// <summary>
 /// A game: a <see cref="Map"/> and a queue of <see cref="Command"/>s, advanced one tick (ADR 0005) at a time, the commands due
-/// at a tick applied in a total order so that the order of <see cref="Enqueue"/> calls does not change the game (INV-0002).
+/// at a tick applied player by player, each player's in the order of the <see cref="Enqueue"/> calls, so that the order in which the
+/// commands of different players arrive does not change the game (INV-0002).
 /// The game only applies commands, runs the tick in the original's order, and builds the digest: each kind of command has its
 /// handler, the tick is the main pass, the digest is the port's, and everything else a caller reaches is a read-only part or a
 /// read-only query (<see cref="SearchOf"/>).
@@ -318,8 +319,8 @@ public sealed class Game(GameParts parts)
         Tables.WorkerOf(type) is { } request ? _parts.Hut.RulesOf(request.Job)?.Search : null;
 
     /// <summary>
-    /// Queues a command for its tick. Throws <see cref="ArgumentOutOfRangeException"/> when that tick has run. A command equal
-    /// to one already queued is the same command and queues once.
+    /// Queues a command for its tick, after the commands its player has waiting for that tick. Throws
+    /// <see cref="ArgumentOutOfRangeException"/> when that tick has run. Every command is kept, also one equal to another.
     /// </summary>
     public void Enqueue(Command command) => _parts.Queue.Add(command, TickCount);
 

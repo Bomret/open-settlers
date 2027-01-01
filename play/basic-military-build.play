@@ -78,4 +78,6 @@ shot built 25 3 4 2
 list built
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
-expect digest = fa44edc72b8edd2b
+# Re-pinned for the order of a player's commands of one tick (CommandQueue): they apply in the order given, so the roads of one tick stand in the order of the
+# clicks. Moved parts: the applied commands and the order of the roads. With the earlier queue the earlier pin holds.
+expect digest = cfa78f177f6da3c5

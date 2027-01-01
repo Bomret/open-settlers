@@ -59,6 +59,67 @@ public sealed class TickPacerTests
         pacer.Due(0.3).Should().Be(3);
     }
 
+    // Runs the ticks that fall due in frames of 0.1 s, as the game view does.
+    static void RunFrames(TickPacer pacer, Game game, int frames)
+    {
+        for (var frame = 0; frame < frames; frame++)
+        {
+            for (var due = pacer.Due(0.1); due > 0; due--)
+            {
+                game.Tick();
+            }
+        }
+    }
+
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(1000)]
+    public void APausedGameKeepsItsDigestHoweverLongThePauseLastsAndRunsOnFromItsTickWithNoBacklog(int frames)
+    {
+        var game = WoodcuttingWorld.World(true, out _);
+        var pacer = new TickPacer();
+        RunFrames(pacer, game, 8);
+        var (tick, digest) = (game.TickCount, game.Digest());
+
+        pacer.TogglePause();
+        RunFrames(pacer, game, frames);
+
+        pacer.Paused.Should().BeTrue();
+        game.TickCount.Should().Be(tick);
+        game.Digest().Should().Be(digest);
+
+        pacer.TogglePause();
+        RunFrames(pacer, game, 8);
+
+        pacer.Paused.Should().BeFalse();
+        game.TickCount.Should().Be(tick + 10, because: "0.8 s are 10 ticks, and the pause adds none");
+    }
+
+    [TestMethod]
+    public void AShotOfAPausedGameLeavesItPaused()
+    {
+        var pacer = new TickPacer();
+        pacer.TogglePause();
+
+        pacer.ShotTaken();
+
+        pacer.Due(0.3).Should().Be(0);
+        pacer.Paused.Should().BeTrue();
+    }
+
+    [TestMethod]
+    public void ANewGameStartsUnpaused()
+    {
+        var pacer = new TickPacer();
+        pacer.TogglePause();
+        pacer.Paused.Should().BeTrue();
+
+        pacer.Reset();
+
+        pacer.Paused.Should().BeFalse();
+        pacer.Due(0.3).Should().Be(3);
+    }
+
     [TestMethod]
     public void TheSpeedStepsThroughTheFactorsOfTheHistoryEditionAndBackToNormal()
     {

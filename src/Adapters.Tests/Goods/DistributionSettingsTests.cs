@@ -146,37 +146,22 @@ public sealed class DistributionSettingsTests
     }
 
     [TestMethod]
-    public void TwoCommandsOfOneTickBothApplyInTheOrderOfTheSettingThenTheValue()
+    public void TheCommandsOfOneTickAllApplyInTheOrderGiven()
     {
-        var first = NewGame();
-        var second = NewGame();
-        var a = Set(first, DistributionSetting.CoalMineFood, 5);
-        var b = Set(first, DistributionSetting.CoalMineFood, 20);
-        var c = Set(first, DistributionSetting.GoldMineFood, 7);
+        var game = NewGame();
+        var larger = Set(game, DistributionSetting.CoalMineFood, 20);
+        var another = Set(game, DistributionSetting.GoldMineFood, 7);
+        var smaller = Set(game, DistributionSetting.CoalMineFood, 5);
 
-        foreach (var command in new[] { a, b, c })
+        foreach (var command in new[] { larger, another, smaller })
         {
-            first.Enqueue(command);
+            game.Enqueue(command);
         }
 
-        foreach (var command in new[] { c, b, a })
-        {
-            second.Enqueue(command);
-        }
+        game.Tick();
 
-        first.Tick();
-        second.Tick();
-
-        first.AppliedCommands.Count.Should().Be(3, because: "both commands of the same setting apply, and the third");
-        second
-            .AppliedCommands.ToArray()
-            .Should()
-            .Equal(first.AppliedCommands.ToArray(), because: "the order does not depend on the queueing");
-        first
-            .Settings.Word(DistributionSetting.CoalMineFood)
-            .Should()
-            .Be((ushort)26200, because: "the larger value, applied last, stands");
-        second.Digest().Should().Be(first.Digest());
+        game.AppliedCommands.Should().Equal(larger, another, smaller);
+        game.Settings.Step(DistributionSetting.CoalMineFood).Should().Be(5, because: "the value given last stands");
     }
 
     [TestMethod]

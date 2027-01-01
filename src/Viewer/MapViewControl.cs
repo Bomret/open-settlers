@@ -489,7 +489,7 @@ public partial class MapViewControl(
             return problem;
         }
 
-        _ticks.Text = SeedBarTime.Of(_game.TickCount);
+        _ticks.Text = SeedBarTime.Of(_game.TickCount, _pacer.Paused);
         _logs.Text = CastleReadout.Bar(_game);
         RefreshSettings();
         RefreshStoragePanel();
@@ -498,7 +498,7 @@ public partial class MapViewControl(
         return problem;
     }
 
-    /// <summary>A play run has taken a shot: a game held by a fast-forward runs on.</summary>
+    /// <summary>A play run has taken a shot: a game held by a fast-forward runs on, and a paused one stays paused.</summary>
     public void ShotTaken() => _pacer.ShotTaken();
 
     // The map view lists map objects only; the game view lists every kind of the game.
@@ -907,7 +907,7 @@ public partial class MapViewControl(
                 _game.Tick();
             }
 
-            _ticks.Text = SeedBarTime.Of(_game.TickCount);
+            _ticks.Text = SeedBarTime.Of(_game.TickCount, _pacer.Paused);
             _logs.Text = CastleReadout.Bar(_game);
             RefreshSettings();
             RefreshStoragePanel();
@@ -987,6 +987,7 @@ public partial class MapViewControl(
             Key.KpAdd => MapKey.KeypadAdd,
             Key.Minus => MapKey.Minus,
             Key.KpSubtract => MapKey.KeypadSubtract,
+            Key.P => MapKey.P,
             _ => MapKey.Other,
         };
         switch (MapKeys.Action(bare, key.Pressed, key.Echo, _seed.HasFocus()))
@@ -1000,6 +1001,10 @@ public partial class MapViewControl(
                 break;
             case MapKeyAction.ZoomOut:
                 ZoomAt(1 / Zoom.Step, _canvas.Size / 2f);
+                break;
+            // The map view has no game and ticks nothing by this pacer, so the key does nothing there.
+            case MapKeyAction.TogglePause:
+                _pacer.TogglePause();
                 break;
         }
     }
