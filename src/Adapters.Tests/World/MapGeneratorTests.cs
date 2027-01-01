@@ -42,17 +42,26 @@ public sealed class MapGeneratorTests
     [TestMethod]
     public void TheOfferedSizesAreThoseTheEmulatorFindsFromTheSizeValue()
     {
-        // Emulator: gen:1:... gives width=32 height=32, gen:2:... 64 by 32, gen:3:... 64 by 64.
+        // Emulator: the first line of gen:N:1234,5678,9ABC gives the width and the height of the size value N.
         MapSize
             .Offered.Select(size => (size.Value, size.Width, size.Height))
             .ToArray()
             .Should()
-            .Equal([(1, 32, 32), (2, 64, 32), (3, 64, 64)]);
+            .Equal([
+                (1, 32, 32),
+                (2, 64, 32),
+                (3, 64, 64),
+                (4, 128, 64),
+                (5, 128, 128),
+                (6, 256, 128),
+                (7, 256, 256),
+                (8, 512, 256),
+            ]);
     }
 
     [TestMethod]
     [DataRow(0)]
-    [DataRow(4)]
+    [DataRow(9)]
     [DataRow(-1)]
     public void ASizeOutsideTheOriginalsSetIsRefusedWithAMessage(int value)
     {
@@ -60,7 +69,7 @@ public sealed class MapGeneratorTests
 
         accepted.Should().BeFalse();
         size.Should().BeNull();
-        problem.Should().Be($"the map size {value} is not one of the sizes the original offers: 1, 2, 3");
+        problem.Should().Be($"the map size {value} is not one of the sizes the original offers: 1 to 8");
     }
 
     [TestMethod]
@@ -76,7 +85,7 @@ public sealed class MapGeneratorTests
                 W1 = 2,
                 W2 = 3,
             },
-            4,
+            9,
             (_, _, _) => passes++,
             out var map,
             out var problem

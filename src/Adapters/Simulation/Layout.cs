@@ -21,7 +21,7 @@ public sealed record LayoutResult
 /// and a key this type does not know is refused, so a later entry (the castle, flags, roads, buildings, settlers,
 /// goods) is a new key that <see cref="Read"/> learns.
 /// <list type="bullet">
-/// <item><c>size</c> (required): a map size value the original offers, 1, 2, or 3 (<see cref="MapSize"/>).</item>
+/// <item><c>size</c> (required): a map size value the original offers, 1 to 8 (<see cref="MapSize"/>).</item>
 /// <item><c>seed</c> (required): the seed of the game's random generator, a string in the free-game screen form.</item>
 /// <item><c>height</c> (required): one string for each row of the map, one character for each tile, <c>0</c>-<c>9</c>
 /// and <c>a</c>-<c>v</c> for the heights 0 to 31.</item>
