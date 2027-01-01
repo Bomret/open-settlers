@@ -11,10 +11,11 @@ namespace OpenSettlers.Domain.Transport;
 public sealed class FlagTable : IReadOnlyList<Flag>
 {
     /// <summary>
-    /// The number of flags the table holds. simplicity: the link keeps the slot in one byte, so a table holds 256 flags.
-    /// The original's limit is set from the machine's memory at start-up and is not recovered (<c>docs/rules/flags.md</c>).
+    /// The number of flags the table holds, the same for every map size. The original's table has 16391 slots (the word <c>+0x258</c>,
+    /// which <c>0x41dbea</c> sets at the program's start) and gives its first slot to a dummy, which this table lacks: the slot n here is the
+    /// slot n + 1 there (<c>docs/rules/item-tables.md</c>).
     /// </summary>
-    public const int Capacity = 256;
+    public const int Capacity = 16390;
 
     readonly List<Flag> _flags = [];
 

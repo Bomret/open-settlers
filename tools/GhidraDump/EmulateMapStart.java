@@ -40,11 +40,19 @@
 //                            whose object has a size byte below 3, for a player without a castle: for each pair
 //                            (node state, site) the evaluator leaves, how many tiles put a flag (the routine goes to
 //                            0x4422c5) and how many refuse it (it goes to 0x44c768)
-//   flagput:N:S0,S1,S2:L:cx,cy:x,y;x,y;...
+//   flaglimit:BYTES:SLOTS    the slot limit of the flag table (docs/rules/item-tables.md) for a game buffer of BYTES bytes
+//                            (decimal; Platform_RunGame hands over 4194304): Game_Entry (0x41da10) up to Game_InitOnce, with the
+//                            memory class and the limit it leaves at +0x258. Then the allocator (0x45d7ad) twice on a table whose
+//                            last slot alone is free: each call's slot, or FULL. Then the flag pass (0x46414d) in the phases 0 to 31
+//                            on a table that holds flags in the slots SLOTS (decimal, comma separated) alone: each slot's phases
+//   flagput:N:S0,S1,S2:L:cx,cy:x,y;x,y;...[:LIMIT]
 //                            the flag button (0x442244 with the placement 0x4422c5 to its end) on that map after a
 //                            castle at cx,cy (0x442704), on each tile in turn without resetting between them: the
 //                            outcome (PLACED or REFUSED), the evaluator's pair, the link word the node holds, the
-//                            total of resource 1 (+0x4c), and the bytes the tile's attempt changed
+//                            total of resource 1 (+0x4c), and the bytes the tile's attempt changed. LIMIT (decimal, 100
+//                            without it) is the slot limit of the flag table. With it a line before the tiles lists the slots
+//                            in use of the storage, building, and flag tables after the castle and how many map bytes the
+//                            castle changed, and the run ends there where the castle took no flag slot
 //   road:N:S0,S1,S2:L:cx,cy:x,y;x,y;...:sx,sy,D;sx,sy,D;...
 //                            road drawing (docs/rules/roads.md) on that map after a castle at cx,cy (0x442704) and the
 //                            flags the flag button (0x442244) puts on the listed tiles. Each road is a start flag sx,sy and
@@ -526,6 +534,7 @@ public class EmulateMapStart extends GhidraScript {
                     case "territory" -> territory(rest);
                     case "offsets" -> offsets(rest);
                     case "flag" -> flag(rest);
+                    case "flaglimit" -> flaglimit(rest);
                     case "flagput" -> flagput(rest);
                     case "road" -> road(rest);
                     case "airoad" -> airoad(rest);
@@ -1361,6 +1370,77 @@ public class EmulateMapStart extends GhidraScript {
         return " pairs=" + text.toString().trim();
     }
 
+    /** The slot limit of the flag table, its allocator at the limit, and the slots of the flag pass (flaglimit:BYTES:SLOTS). */
+    private void flaglimit(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        // Game_Entry keeps its registers and the game state at fixed addresses and takes the buffer's size and start there.
+        long block = 0x674000L;
+        prepare();
+        emu.writeRegister("EDI", block);
+        putInt(block, Long.parseLong(parts[0]));
+        putInt(block + 0x20, TABLES);
+        putInt(block + 0x24, PLAYERS);
+        // The pointer to the loaded archive: the layout looks one of its rows up, and a row of zeros names no entry.
+        zero(MAP, 0x1000);
+        putInt(0x6812ecL, MAP);
+        runTo(0x41da10, 0x41e6c0);
+        long state = getInt(block + 0x34);
+        int limit = getWord(state + 0x258);
+        StringBuilder line = new StringBuilder("EMU flaglimit bytes=" + parts[0] + " class="
+                + (emu.readMemory(toAddr(state + 0x30c), 1)[0] & 0xf) + " limit=" + limit);
+
+        prepare();
+        long bitmap = TABLES + 0x200000;
+        putInt(STATE + 0x98, TABLES);
+        putInt(STATE + 0xa4, bitmap);
+        putWord(STATE + 0x258, limit);
+        putWord(STATE + 0x25e, limit - 1);
+        zero(TABLES, limit * 70);
+        zero(bitmap, limit / 8 + 8);
+        for (int slot = 0; slot < limit - 1; slot++) {
+            takeSlot(bitmap, slot);
+        }
+        for (int i = 0; i < 2; i++) {
+            call(0x45d7ad);
+            boolean full = emu.readRegister("SF").intValue() != 0;
+            line.append(" allocate=").append(full ? "FULL" : Integer.toString(getWord(REGISTERS + 0x1c))).append("/count=")
+                    .append(getWord(STATE + 0x25e));
+        }
+
+        zero(bitmap, limit / 8 + 8);
+        String[] slots = parts[1].split(",");
+        for (String slot : slots) {
+            takeSlot(bitmap, Integer.parseInt(slot));
+        }
+        StringBuilder[] phases = new StringBuilder[slots.length];
+        for (int i = 0; i < slots.length; i++) {
+            phases[i] = new StringBuilder();
+        }
+        for (int phase = 0; phase < 32; phase++) {
+            // Bit 7 of byte 4 asks for a turn of the flag's goods, and the turn clears it.
+            for (String slot : slots) {
+                emu.writeMemory(toAddr(TABLES + 70L * Integer.parseInt(slot) + 4), new byte[] {(byte) 0x80});
+            }
+            putWord(STATE + 0x26c, phase);
+            call(0x46414d);
+            for (int i = 0; i < slots.length; i++) {
+                if (emu.readMemory(toAddr(TABLES + 70L * Integer.parseInt(slots[i]) + 4), 1)[0] >= 0) {
+                    phases[i].append(phases[i].length() == 0 ? "" : ",").append(phase);
+                }
+            }
+        }
+        for (int i = 0; i < slots.length; i++) {
+            line.append(" slot=").append(slots[i]).append("/phase=").append(phases[i].length() == 0 ? "-" : phases[i]);
+        }
+        println(line.toString());
+    }
+
+    /** Sets the bit of the slot in an item table's bitmap: the first slot of a byte is its top bit. */
+    private void takeSlot(long bitmap, int slot) throws Exception {
+        byte[] bits = emu.readMemory(toAddr(bitmap + slot / 8), 1);
+        emu.writeMemory(toAddr(bitmap + slot / 8), new byte[] {(byte) (bits[0] | 0x80 >> slot % 8)});
+    }
+
     /**
      * The flag button with the placement behind it (flagput:N:S0,S1,S2:L:cx,cy:x,y;x,y;...). It sets the game up as
      * castle: does, places the castle at cx,cy, and then runs the flag button (0x442244) for the player on each
@@ -1397,7 +1477,7 @@ public class EmulateMapStart extends GhidraScript {
         for (int i = 0; i < 4; i++) {
             putWord(PLAYERS + 0x1000 + 0x2000 * i, i);
         }
-        putWord(STATE + 0x258, 100);
+        putWord(STATE + 0x258, parts.length > 5 ? Integer.parseInt(parts[5]) : 100);
         putWord(STATE + 0x25a, 100);
         putWord(STATE + 0x25c, 100);
         putWord(STATE + 0x264, 100);
@@ -1416,7 +1496,20 @@ public class EmulateMapStart extends GhidraScript {
             println("EMU flagput castle=" + parts[3] + " REFUSED");
             return;
         }
+        byte[] bare = emu.readMemory(toAddr(MAP), bytes).clone();
         call(0x442704);
+        if (parts.length > 5) {
+            byte[] stands = emu.readMemory(toAddr(MAP), bytes);
+            int written = 0;
+            for (int i = 0; i < bytes; i++) {
+                written += stands[i] == bare[i] ? 0 : 1;
+            }
+            println("EMU flagput limit=" + parts[5] + " castle=" + parts[3] + " storages=" + getWord(STATE + 0x266) + " buildings="
+                    + getWord(STATE + 0x260) + " flags=" + getWord(STATE + 0x25e) + " written=" + written);
+            if (getWord(STATE + 0x25e) == 0) {
+                return;
+            }
+        }
         for (String tile : parts[4].split(";")) {
             String[] xy = tile.split(",");
             int x = Integer.parseInt(xy[0]);

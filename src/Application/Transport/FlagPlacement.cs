@@ -16,7 +16,7 @@ static class FlagPlacement
     const int MostAmount = 0x1f;
 
     /// <summary>
-    /// Puts a flag of table slot <paramref name="slot"/> (a byte: the link keeps one) on the node, which the build-site
+    /// Puts a flag of table slot <paramref name="slot"/> on the node, which the build-site
     /// evaluator judged to allow it.
     /// </summary>
     internal static void Apply(Map map, int x, int y, int slot)

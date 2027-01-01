@@ -44,8 +44,27 @@ public sealed class MapSizeGameTests
         BuildsAHut(TestProgram.Tables(), size, x, y, direction);
     }
 
-    // Plays from the castle at x, y until the hut three steps from it in the direction stands with its woodcutter inside.
-    internal static void BuildsAHut(RuleTables tables, int sizeValue, int x, int y, int direction)
+    // The flag limit (docs/rules/item-tables.md, "The slot limits"): the slots around 255, the slots from 1024 on, which the phase 0 serves
+    // after the slots from 0 on, and the table's last two slots.
+    [TestMethod]
+    [DataRow(255)]
+    [DataRow(1030)]
+    [DataRow(16388)]
+    public void ACarrierSuppliesAHutWhoseFlagTakesALateSlot(int otherFlags)
+    {
+        BuildsAHut(
+            new OpenSettlersRuleTables(PythonTool.InRepo("content", "basic")).Read(),
+            1,
+            31,
+            26,
+            0,
+            otherFlags: otherFlags
+        );
+    }
+
+    // Plays from the castle at x, y until the hut three steps from it in the direction stands with its woodcutter inside. The other flags
+    // are in the flag table before the castle's, off the map, so the castle's flag and the hut's take the slots after them.
+    internal static void BuildsAHut(RuleTables tables, int sizeValue, int x, int y, int direction, int otherFlags = 0)
     {
         Seed.TryParse(SeedText, out var seed, out var problem).Should().BeTrue(because: problem);
         MapGenerator
@@ -54,6 +73,10 @@ public sealed class MapSizeGameTests
             .BeTrue(because: problem);
         var game = GameFactory.Create(tables, map!, everyPassTurns: true, handsOutGoods: true);
         var (dx, dy) = Direction.Steps[direction];
+        for (var other = 0; other < otherFlags; other++)
+        {
+            game.Flags.Add(map!.Size.Width + other, 0);
+        }
 
         Do(CommandKind.PlaceCastle, x, y);
         Do(CommandKind.PlaceBuilding, x + 3 * dx, y + 3 * dy, building: BuildingType.Woodcutter);
@@ -68,6 +91,7 @@ public sealed class MapSizeGameTests
         hut.Constructing.Should().BeFalse();
         hut.WorkerInside.Should().BeTrue();
         game.Settlers.Should().Contain(settler => settler.Job is Carrier);
+        hut.Flag.Should().Be(otherFlags + 1, because: "the castle's flag and the hut's follow the other flags");
 
         void Do(int kind, int column, int row, int[]? directions = null, BuildingType? building = null)
         {
