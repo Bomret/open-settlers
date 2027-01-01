@@ -87,9 +87,9 @@ round, so a cycle's draws depend on the phase it starts from.
   computer player and calls the survey entry in the per-player update of phases 0 to 31 (`MainPass.Survey`) and the executor entry
   (`MainPass.Executor`); `GameFactory` sets the survey to `ComputerOpponent.Survey` and the executor to `ComputerExecutor` ([Computer executor](computer-executor.md)).
 - **Departures:** the original skips the per-player update of phases 0 to 31 while the clock step is 0 or `Table70_Count` is
-  50 or more. The engine skips the first as a pause. `MainPass` checks the second before it calls the survey of the phases 0 to 31 (`FlagTable.Count`, the
-  table's high-water mark, [Computer survey](computer-survey.md#the-survey)). The original's start takes the first slot of the flag table (`0x421530`), so
-  its count is one more than the flags of the map, and it reaches 50 one flag before the engine's. The player setup `0x42055e` sets the 25 goal timers
+  50 or more. The engine skips the first as a pause. `MainPass` checks the second before it calls the survey of the phases 0 to 31
+  ([Computer survey](computer-survey.md#the-survey)). The original's start takes the first slot of the flag table for a dummy (`0x421530`), which the
+  engine's table lacks, so `MainPass` adds it to `FlagTable.Count`: both stop at 49 standing flags. The player setup `0x42055e` sets the 25 goal timers
   (`+0x402`) to `0xffff`, and the engine starts them at 0, so a computer player's first flag and road goals can come later than in the original. The
   threshold word is held for a computer player only. The executor state starts at 0 and the castle's placement sets it to 1.
 - The rules of the game's own pass that run for the player with byte 2 bit 7 alone (the settler countdowns, the take-down of a site in a

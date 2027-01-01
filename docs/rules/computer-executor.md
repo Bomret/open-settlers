@@ -25,9 +25,10 @@ The count word wraps at 16 bits. The task of a turn runs in place of the survey 
 
 **Engine rule:** a game without a computer player never runs the executor.
 
-The executor calls the survey by itself, so its surveys run at every count of the flag table. The limit of 50 flags stops the surveys of the phases 0 to 31
-alone ([Computer survey](computer-survey.md#the-survey)). **Emulated:** the recordings `cycle-forty-nine-flags` and `cycle-fifty-flags`. At 50 the phases
-0 to 31 draw nothing, and the turns of the executor survey and draw as they do at 49.
+The executor calls the survey by itself, so its surveys run at every count of the flag table. The limit of the flag table's count, which 49 standing flags
+reach, stops the surveys of the phases 0 to 31 alone ([Computer survey](computer-survey.md#the-survey)). **Emulated:** the recordings
+`cycle-48-standing-flags` and `cycle-49-standing-flags`. With 49 the phases 0 to 31 draw nothing, and the turns of the executor survey and draw as they do
+with 48.
 
 ## The castle's siting
 

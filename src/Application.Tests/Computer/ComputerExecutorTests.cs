@@ -248,8 +248,10 @@ public sealed class ComputerExecutorTests
             game.Players.FieldsOf(player)!.ExecutorCount = (ushort)Hex(spec[3]);
         }
 
-        // The count of the flag table alone, as the verb writes it: the map holds none of these flags.
-        for (var flag = 0; arguments.Length > 7 && flag < int.Parse(arguments[7], CultureInfo.InvariantCulture); flag++)
+        // FLAGS is the count word of the original's flag table, whose first slot holds a dummy from the game's start on (0x421530), so the engine's table
+        // takes one flag less: 48 flags stand at the count 49, and 49 at the count 50. The map holds none of these flags, as in the verb.
+        var standing = arguments.Length > 7 ? int.Parse(arguments[7], CultureInfo.InvariantCulture) - 1 : 0;
+        for (var flag = 0; flag < standing; flag++)
         {
             game.Flags.Add(flag % 32, flag / 32);
         }
