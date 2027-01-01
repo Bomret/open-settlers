@@ -90,7 +90,7 @@ depends = ["build"]
 run = "{{ env.GODOT }} --path . -- --map"
 
 [tasks.game]
-description = "Open the game view: -- --content <folder> [--seed <seed>] [--size <n>] [--layout <file>]"
+description = "Open the game view: -- --content <folder> [--seed <seed>] [--size <n>] [--opponents <list>] [--layout <file>]"
 depends = ["build"]
 run = "{{ env.GODOT }} --path . -- --game-view"
 
