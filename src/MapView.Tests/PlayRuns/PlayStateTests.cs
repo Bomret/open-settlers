@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
 using OpenSettlers.MapView;
@@ -192,7 +193,7 @@ public sealed class PlayStateTests
             .Contain($"setting:mill-grain={game.Settings.Word(DistributionSetting.MillGrain)}\nsetting:attackers=0\n");
         dump.Should()
             .EndWith(
-                $"setting:front-line-kept=3\nsetting:castle-defenders={game.Players.Military[0].WantedDefenders}\nmorale=0\ngold-total=0\nstrength=0\nphases=33\ndigest={game.Digest():x16}\n"
+                $"setting:front-line-kept=3\nsetting:castle-defenders={game.Players.Military[0].WantedDefenders}\nmorale=0\ngold-total=0\nstrength=0\nphases=33\nwinner=0\ndigest={game.Digest():x16}\n"
             );
     }
 
@@ -223,7 +224,8 @@ public sealed class PlayStateTests
 
         var dump = (GameState with { Game = game }).Dump();
 
-        dump.Should().Contain("strength=0\nphases=49\ncomputer-2=character:7,intelligence:12,executor:0\ndigest=");
+        dump.Should()
+            .Contain("strength=0\nphases=49\ncomputer-2=character:7,intelligence:12,executor:0\nwinner=none\ndigest=");
         dump.Should().NotContain("computer-1").And.NotContain("computer-0");
     }
 
@@ -254,6 +256,29 @@ public sealed class PlayStateTests
             .Check(Expect("digest", "=", "0000000000000000"))
             .Should()
             .Be($"expect digest = 0000000000000000 failed: actual {digest}");
+    }
+
+    // A game without another player has player 0 as its winner from the start (docs/rules/statistics.md); with an opponent there is none yet.
+    [TestMethod]
+    [DataRow(false, "0", "none")]
+    [DataRow(true, "none", "0")]
+    public void AnExpectOnTheWinnerReadsThePlayersNumberOrNone(bool opponent, string winner, string other)
+    {
+        var game = GameFactory.Create(
+            MadeProgram.MadeTables(),
+            new Map(MapSize.Offered[0]),
+            setup: new GameStart
+            {
+                Players =
+                [
+                    .. Enumerable.Range(0, opponent ? 2 : 1).Select(player => new PlayerSetup { Player = player }),
+                ],
+            }
+        );
+        var state = GameState with { Game = game };
+
+        state.Check(Expect("winner", "=", winner)).Should().BeNull();
+        state.Check(Expect("winner", "=", other)).Should().Be($"expect winner = {other} failed: actual {winner}");
     }
 
     [TestMethod]
