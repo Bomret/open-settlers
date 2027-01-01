@@ -23,19 +23,20 @@ public static class GameStates
             return null;
         }
 
+        // Two collections are the same by their entries: a state read from a save holds other types of collection.
+        if (one is IDictionary entries && other is IDictionary otherEntries)
+        {
+            return DifferenceOfEntries(entries, otherEntries, path);
+        }
+
+        if (one is IEnumerable list and not string && other is IEnumerable otherList and not string)
+        {
+            return DifferenceOfLists([.. list.Cast<object?>()], [.. otherList.Cast<object?>()], path);
+        }
+
         if (one is null || other is null || one.GetType() != other.GetType() || one is string)
         {
             return Both(one, other, path);
-        }
-
-        if (one is IDictionary entries)
-        {
-            return DifferenceOfEntries(entries, (IDictionary)other, path);
-        }
-
-        if (one is IEnumerable list)
-        {
-            return DifferenceOfLists([.. list.Cast<object?>()], [.. ((IEnumerable)other).Cast<object?>()], path);
         }
 
         var properties = one.GetType()
