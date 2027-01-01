@@ -477,6 +477,8 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/basic-storehouse.play`, `play/basic-storehouse-split.play`, `play/basic-storehouse-switches.play` (with a pinned digest), and
   `play/basic-storage-panel.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1. They cover a storehouse built
   from a fresh game, the new settlers over two storages, the switch commands, and the storage panel.
+- `play/basic-pause.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: the game is paused, a shot
+  and a `fast-forward` leave it paused, and two switches, ten presses of one setting, and a flag given in the pause all apply after it.
 - `play/basic-goods-empty-out.play` on the game view with `--content content/basic`, seed `1234567812345634`, size 1: a castle with no road empties its
   goods out. The flag fills up, the keeper waits at the door, and the stock stays once both outstanding slots are taken.
 - `layouts/castle-falls.jsonc` with `play/castle-falls.play` (the install): a castle falls and its owner plays on with a storehouse.

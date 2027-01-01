@@ -297,6 +297,16 @@ storage, on a site, or with any button on (Flag, Road, a building, Remove, Geolo
 original's storage window. The map view has no storage panel. In the play script the `button` step presses the six switch buttons and
 Close storage by these labels while the panel is open.
 
+### Pause
+
+Press `P` to pause the game, and press it again to resume. The seed bar shows `Paused` after the tick count while the game is
+paused. The key does nothing while the seed field has the focus. A new game starts unpaused. The map view has no game to pause.
+
+While the game is paused, no tick runs. You can move the view, zoom, open panels, and give orders. An order takes effect when the
+game resumes, so the map, the Settings list, and the storage panel show its result after the pause. For example, a road can end
+at a flag you placed in the pause only after you resume. All your orders apply in the order you gave them, and each repeat
+counts. The game runs on from the tick it stopped at and does not catch up on the time of the pause.
+
 ### Speed
 
 The Speed button sets how fast the game runs. It shows the speed factor and starts at 1x, the original's normal speed
