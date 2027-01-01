@@ -118,6 +118,44 @@ public sealed class SaveSlotsTests : IDisposable
         Slots.Invoking(slots => slots.TryRead(11, Tables, out _, out _)).Should().Throw<ArgumentOutOfRangeException>();
     }
 
+    [TestMethod]
+    public void ASaveGoesToTheFirstEmptySlotAndToNoneWhereAllHoldASave()
+    {
+        Slots.Write(1, PlainSaves.Save(Tables, "the first"), Tables);
+        // A broken save is a person's file too.
+        File.WriteAllText(FileOf(3), "broken");
+
+        foreach (var expected in (int[])[2, 4, 5, 6, 7, 8, 9, 10])
+        {
+            Slots
+                .WriteToEmpty(Save.Of("1234567812345678", PlainSaves.State(Tables, 45000)), Tables)
+                .Should()
+                .Be($"Saved to slot {expected}: 1234567812345678, {GameTime.Of(45000)}.");
+        }
+
+        var files = Directory
+            .GetFiles(Path.Combine(_folder, "saves"))
+            .Order()
+            .ToDictionary(file => file, File.ReadAllBytes);
+        files.Should().HaveCount(10);
+
+        Slots
+            .WriteToEmpty(PlainSaves.Save(Tables, "one too many"), Tables)
+            .Should()
+            .Be("The game was not saved: none of the 10 save slots is empty.");
+        Directory.GetFiles(Path.Combine(_folder, "saves")).Order().Should().Equal(files.Keys);
+        files.Should().OnlyContain(file => File.ReadAllBytes(file.Key).SequenceEqual(file.Value));
+    }
+
+    [TestMethod]
+    public void ASaveToAnEmptySlotThatFailsSaysSo()
+    {
+        // A file in the place of the folder.
+        File.WriteAllText(Path.Combine(_folder, "saves"), "");
+
+        Slots.WriteToEmpty(PlainSaves.Save(Tables), Tables).Should().StartWith("The game was not saved to slot 1: ");
+    }
+
     string FileOf(int slot) => Path.Combine(_folder, "saves", $"slot-{slot:00}.save");
 
     // What the slot 3 says of a file with these bytes.

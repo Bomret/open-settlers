@@ -64,7 +64,9 @@ public sealed class SaveSlots(string folder)
     /// <param name="save">The save.</param>
     /// <param name="tables">The rules the game runs on.</param>
     /// <returns>Null, or why the save failed.</returns>
-    public string? Write(int number, Save save, RuleTables tables)
+    public string? Write(int number, Save save, RuleTables tables) => Write(number, save, tables, replaces: true);
+
+    string? Write(int number, Save save, RuleTables tables, bool replaces)
     {
         var path = PathOf(number);
         // The save is whole on the disk before it takes the slot's place, so a full disk or a power cut costs no earlier save.
@@ -78,7 +80,7 @@ public sealed class SaveSlots(string folder)
                 file.Flush(flushToDisk: true);
             }
 
-            File.Move(fresh, path, overwrite: true);
+            File.Move(fresh, path, replaces);
 
             return null;
         }
@@ -90,11 +92,25 @@ public sealed class SaveSlots(string folder)
         }
     }
 
+    /// <summary>Saves to the first empty slot. Where none is empty it saves nothing.</summary>
+    /// <param name="save">The save.</param>
+    /// <param name="tables">The rules the game runs on.</param>
+    /// <returns>The message for the person: the slot and the name of the save, or why there is none.</returns>
+    public string WriteToEmpty(Save save, RuleTables tables) =>
+        List().FirstOrDefault(slot => slot.IsEmpty) is { Number: var number }
+            ? Write(number, save, tables, replaces: false) ?? $"Saved to slot {number}: {save.Name}."
+            : $"The game was not saved: none of the {Count} save slots is empty.";
+
     // The file of a slot, or none: with a problem where it is refused, and without one where the slot is empty.
     SaveFile? Opened(int number, out string? problem)
     {
         var path = PathOf(number);
         problem = null;
+        if (!Path.Exists(path))
+        {
+            return null;
+        }
+
         try
         {
             if (!SaveFile.TryOpen(File.ReadAllBytes(path), out var file, out var reason))
@@ -103,10 +119,6 @@ public sealed class SaveSlots(string folder)
             }
 
             return file;
-        }
-        catch (Exception missing) when (missing is FileNotFoundException or DirectoryNotFoundException)
-        {
-            return null;
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
