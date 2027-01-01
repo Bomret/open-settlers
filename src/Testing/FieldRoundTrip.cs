@@ -38,7 +38,8 @@ public sealed class FieldRoundTrip
     public IReadOnlyList<string> Problems(IReadOnlyList<FieldInfo> fields)
     {
         var names = fields.Select(MutableFields.NameOf).ToHashSet();
-        var places = Places(Sample());
+        // The places of the restored objects: an object made at its first use stands in the sample alone.
+        var places = Places(Restored(Sample()));
 
         return
         [
@@ -161,18 +162,20 @@ public sealed class FieldRoundTrip
             return FieldsOf(value.GetType()).Select(field => (new Step(field), field.GetValue(value)));
         }
 
-        // A list of numbers or of texts holds no object of a library.
         return value switch
         {
             IDictionary entries => entries.Keys.Cast<object>().ToList().Select(key => (new Step(key), entries[key])),
-            IList { Count: > 0 } list when list[0] is not (null or string) && !list[0]!.GetType().IsPrimitive =>
-            // The first entry stands for the others of a long list, such as the nodes of a map.
-            Enumerable
+            // The first entries stand for the others of a long list, such as the nodes of a map.
+            IList list when HoldsObjects(list) => Enumerable
                 .Range(0, Math.Min(list.Count, 16))
                 .Select(index => (new Step(index), list[index])),
             _ => [],
         };
     }
+
+    static bool HoldsObjects(IList list) =>
+        list.Cast<object?>().FirstOrDefault(entry => entry is not null) is { } first
+        && !(first is string || first.GetType().IsPrimitive);
 
     // An array's assembly is its elements', and it is a collection here.
     static bool IsOf(HashSet<Assembly> libraries, Type type) => !type.IsArray && libraries.Contains(type.Assembly);
@@ -218,7 +221,12 @@ public sealed class FieldRoundTrip
             case IDictionary entries:
                 return ChangedEntry(entries, entries.Keys.Cast<object>().FirstOrDefault());
             case IList list:
-                return ChangedEntry(list, list.Count > 0 ? 0 : null);
+                return ChangedEntry(
+                    list,
+                    list.Count == 0
+                        ? null
+                        : Math.Max(0, list.Cast<object?>().ToList().FindIndex(entry => entry is not null))
+                );
             case null:
                 return type == typeof(string) ? "x" : RuntimeHelpers.GetUninitializedObject(type);
         }
@@ -232,7 +240,8 @@ public sealed class FieldRoundTrip
         return other;
     }
 
-    // The collection with its first entry changed. An entry that is an object with fields of its own is changed through them, one by one.
+    // The collection with an entry changed; null where it has none to change. An entry that is an object with fields of its own is changed through
+    // them, one by one.
     object? ChangedEntry(object collection, object? key)
     {
         if (key is null)
@@ -247,13 +256,16 @@ public sealed class FieldRoundTrip
             return Changed(entry.GetType(), entry) is null ? null : collection;
         }
 
-        var type = entry?.GetType() ?? collection.GetType().GetGenericArguments().LastOrDefault();
-        if (entry is not null && type is { IsClass: true } && type != typeof(string) && !Values.ContainsKey(type))
+        var type =
+            entry?.GetType()
+            ?? collection.GetType().GetElementType()
+            ?? collection.GetType().GetGenericArguments().Last();
+        if (type.IsClass && type != typeof(string) && !Values.ContainsKey(type))
         {
-            return collection;
+            return entry is null ? null : collection;
         }
 
-        step.Put(collection, Changed(type ?? collection.GetType().GetElementType()!, entry));
+        step.Put(collection, Changed(type, entry));
 
         return collection;
     }

@@ -94,6 +94,42 @@ public sealed class SettlerSupply
     /// <summary>Whether the cap lets the supply make settlers (bit 2 of byte 3 of the player block).</summary>
     public bool MayMake { get; private set; }
 
+    /// <summary>The whole state of the supply as values.</summary>
+    public SupplyState State() =>
+        new()
+        {
+            Period = Period,
+            Countdown = Countdown,
+            LastClock = LastClock,
+            KnightAccumulator = KnightAccumulator,
+            KnightsOwed = KnightsOwed,
+            Running = Running,
+            Cap = Cap,
+            MayMake = MayMake,
+        };
+
+    /// <summary>
+    /// The supply goes on from the state. Throws <see cref="ArgumentException"/> where its period is not the one of this supply's settler rate.
+    /// </summary>
+    internal void Restore(SupplyState state)
+    {
+        if (state.Period != Period)
+        {
+            throw new ArgumentException(
+                $"A supply at the settler rate {Rate} has the period {Period}, and the state holds {state.Period}.",
+                nameof(state)
+            );
+        }
+
+        Countdown = state.Countdown;
+        LastClock = state.LastClock;
+        KnightAccumulator = state.KnightAccumulator;
+        KnightsOwed = state.KnightsOwed;
+        Running = state.Running;
+        Cap = state.Cap;
+        MayMake = state.MayMake;
+    }
+
     /// <summary>The castle is placed: the supply counts from the clock now (<c>Castle_Place</c> stores it, <c>0x442e4c</c>).</summary>
     public void Start()
     {

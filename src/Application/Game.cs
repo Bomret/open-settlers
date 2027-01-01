@@ -122,19 +122,7 @@ public sealed class Game(GameParts parts)
     {
         Territory.CheckPlayer(player);
 
-        return _parts.Supplies?.Of(player) is { } supply
-            ? new SupplyState
-            {
-                Period = supply.Period,
-                Countdown = supply.Countdown,
-                LastClock = supply.LastClock,
-                KnightAccumulator = supply.KnightAccumulator,
-                KnightsOwed = supply.KnightsOwed,
-                Running = supply.Running,
-                Cap = supply.Cap,
-                MayMake = supply.MayMake,
-            }
-            : null;
+        return _parts.Supplies?.Of(player).State();
     }
 
     /// <summary>The commands applied so far, in the order they were applied.</summary>
@@ -346,6 +334,82 @@ public sealed class Game(GameParts parts)
         _parts.Statistics.Record();
         TickCount++;
     }
+
+    /// <summary>
+    /// The full state of the game between two ticks as values (<see cref="GameState"/>), which the later ticks leave alone. Taking it changes nothing in
+    /// the game. A game built from it (<see cref="Restore"/>) goes on as this one does.
+    /// </summary>
+    public GameState State() =>
+        new()
+        {
+            Start = _parts.Start,
+            TickCount = TickCount,
+            Clock = Clock.Now,
+            Generator = RandomState,
+            Map = Map.State(),
+            Buildings = _parts.Buildings.State(),
+            Flags = Flags.State(),
+            Roads = Network.State(),
+            Settlers = _parts.Settlers.State(),
+            Storages = Storages.State(),
+            Players = Players.State(),
+            Supplies = _parts.Supplies?.State() ?? [],
+            OwnedNodes = _parts.Territory.State(),
+            OccupiedNodes = [.. _parts.Movement.Occupied],
+            ObjectPass = HutPassState,
+            PassPhase = PassPhase,
+            PassScanCursor = PassScanCursor,
+            CarrierFlagCursor = CarrierFlagCursor,
+            Statistics = Statistics.State(),
+            WaitingCommands = _parts.Queue.State(),
+            AppliedCommands = [.. _applied.Select(command => command.Copied())],
+            Fills = History.State(),
+        };
+
+    /// <summary>
+    /// A game that goes on from <paramref name="state"/>. Its <paramref name="parts"/> are new ones: the map, the building, flag, and settler tables, the
+    /// roads, and the random generator built from the state already, and every other part as for a new game with the state's start parameters. The
+    /// history starts anew, with one <see cref="EventType.Restored"/> event for each thing that stands. Throws <see cref="ArgumentException"/> where the
+    /// state does not fit the parts.
+    /// </summary>
+    public static Game Restore(GameParts parts, GameState state)
+    {
+        if (parts.Supplies is null && !state.Supplies.IsEmpty)
+        {
+            throw new ArgumentException("Supplies holds values, and the game runs no settler supply.", nameof(state));
+        }
+
+        var game = new Game(parts) { TickCount = state.TickCount };
+        game._applied.AddRange(state.AppliedCommands);
+        parts.Clock.Restore(state.Clock);
+        parts.Storages.Restore(state.Storages);
+        parts.Players.Restore(state.Players, parts.Tables.Catalog);
+        parts.Supplies?.Restore(state.Supplies);
+        parts.Territory.Restore(state.OwnedNodes);
+        parts.Movement.Restore(state.OccupiedNodes);
+        parts.Hut.Restore(state.ObjectPass);
+        parts.Pass.Restore(state.PassPhase, state.PassScanCursor);
+        parts.Carriers.Restore(state.CarrierFlagCursor);
+        parts.Statistics.Restore(state.Statistics);
+        foreach (var command in state.WaitingCommands)
+        {
+            parts.Queue.Add(command, state.TickCount);
+        }
+
+        parts.History.Restore(
+            state.Fills,
+            state.TickCount,
+            Used(parts.Settlers, settler => settler.Activity is Freed),
+            Used(parts.Buildings, building => building.IsFree),
+            Used(parts.Flags, flag => flag.IsFree)
+        );
+
+        return game;
+    }
+
+    // The slots of a table that are not free.
+    static IEnumerable<int> Used<T>(IReadOnlyList<T> table, Func<T, bool> isFree) =>
+        Enumerable.Range(0, table.Count).Where(slot => !isFree(table[slot]));
 
     /// <summary>The FNV-1a 64-bit fingerprint of the game state the ticks have produced (a command still queued is no part of it).</summary>
     public ulong Digest() => _parts.Digest.Of(this);

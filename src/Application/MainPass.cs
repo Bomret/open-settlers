@@ -79,6 +79,13 @@ public sealed class MainPass(
     /// </summary>
     public bool EveryPassTurns { get; init; }
 
+    /// <summary>The next pass goes on from the phase and the scan cursor of the state of a game.</summary>
+    internal void Restore(int phase, int scanCursor)
+    {
+        Phase = phase;
+        ScanCursor = scanCursor;
+    }
+
     /// <summary>Runs one pass.</summary>
     public void Run()
     {

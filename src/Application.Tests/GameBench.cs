@@ -65,7 +65,20 @@ static class GameBench
         return map;
     }
 
-    // The game on the map with the tables, at tick 0 with no castle.
+    // The game in the state the other bench game left, wired with what that one was started with.
+    public static Game Restored(RuleTables tables, GameState state) =>
+        Create(
+            tables,
+            new Map(state.Map),
+            state.Start.EveryPassTurns,
+            state.Start.HandsOutGoods,
+            state.Start.SettlerSupply,
+            state.Start.SettlerRate,
+            state.Start.Setup,
+            state: state
+        );
+
+    // The game on the map with the tables, at tick 0 with no castle, or in the state given.
     public static Game Create(
         RuleTables tables,
         Map map,
@@ -75,19 +88,23 @@ static class GameBench
         int settlerRate = 0,
         GameStart? setup = null,
         Action<int>? survey = null,
-        IRandomDraws? passDraws = null
+        IRandomDraws? passDraws = null,
+        GameState? state = null
     )
     {
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
         var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults, tables.Characters);
         var settings = players.Distribution;
-        var flags = new FlagTable();
-        var network = new RoadNetwork();
-        var buildings = new BuildingTable();
-        var settlers = new SettlerTable { Capacity = SettlerTable.SizeOf(map.Size) };
+        var flags = new FlagTable(state is null ? [] : state.Flags);
+        var network = new RoadNetwork(state is null ? [] : state.Roads);
+        var buildings = new BuildingTable(state is null ? [] : state.Buildings);
+        var settlers = new SettlerTable(state is null ? [] : state.Settlers)
+        {
+            Capacity = SettlerTable.SizeOf(map.Size),
+        };
         var behaviours = new ActivityRegistry();
-        var draws = new GeneratorDraws(map.Generator);
+        var draws = new GeneratorDraws(state?.Generator ?? map.Generator);
         Game? game = null;
         var history = new GameHistory(new StateSnapshots(settlers), () => game!.TickCount);
         var movement = new SettlerMovement(map, buildings, tables, () => clock.Now, activity => activity.Residue);
@@ -319,81 +336,79 @@ static class GameBench
         // simplicity: the castle's stock is the row 0 of the tables as it stands; StartStock in the adapters also takes away what the
         // castle's construction and first settlers use. A test that needs a stock names it in its castle command (Command.Stock).
         var startStock = tables.StartStock[0].ToDictionary(entry => entry.Key, entry => (int)entry.Value);
-        game = new Game(
-            new GameParts
+        var parts = new GameParts
+        {
+            Start = new StartParameters
             {
-                Tables = tables,
-                Map = map,
-                Storages = storages,
-                Flags = flags,
-                Network = network,
-                Buildings = buildings,
-                Territory = territory,
-                Garrison = garrison,
-                Attacks = attacks,
-                Players = players,
-                Settlers = settlers,
-                History = history,
-                Causes = causes,
-                Clock = clock,
-                Statistics = statistics,
-                Draws = draws,
-                Movement = movement,
-                Behaviours = behaviours,
-                Pass = pass,
-                Roster = roster,
-                Carriers = carriers,
-                Goods = goods,
-                Removal = removal,
-                WalkHome = walkHome,
-                Walks = walks,
-                Hut = hut,
-                Placement = placement,
-                RoadPlanner = planners[0],
-                Queue = new CommandQueue(),
-                Handlers =
-                [
-                    new PlaceCastleHandler(
-                        tables,
-                        map,
-                        storages,
-                        [.. Enumerable.Repeat(startStock, Territory.Players)],
-                        flags,
-                        buildings,
-                        roster,
-                        history,
-                        causes,
-                        territory,
-                        players,
-                        supplies
-                    ),
-                    new PlaceFlagHandler(tables, map, players, flags, history, causes, removal, buildings),
-                    new BuildRoadHandler(planners, network, carriers, history, causes),
-                    new PlaceBuildingHandler(placement),
-                    new RemoveFlagHandler(removal),
-                    new RemoveBuildingHandler(removal),
-                    new RemoveRoadHandler(removal),
-                    new TakeInRoadsHandler(map, flags, history, causes, removal),
-                    new SetSettingHandler(players, storages, history, causes),
-                    new SendGeologistHandler(tables, map, players, roster, history, causes),
-                    new AttackHandler(attacks),
-                    new RecruitHandler(settlers, storages, players, history, causes),
-                    new SetSwitchHandler(
-                        movement,
-                        settlers,
-                        buildings,
-                        storages,
-                        flags,
-                        tables,
-                        history,
-                        causes,
-                        removal
-                    ),
-                ],
-                Supplies = supplies,
-                Digest = new NoDigest(),
-            }
-        );
+                StockLevel = 0,
+                EveryPassTurns = everyPassTurns,
+                HandsOutGoods = handsOutGoods,
+                SettlerSupply = settlerSupply,
+                SettlerRate = settlerRate,
+                Setup = setup ?? GameStart.Default,
+            },
+            Tables = tables,
+            Map = map,
+            Storages = storages,
+            Flags = flags,
+            Network = network,
+            Buildings = buildings,
+            Territory = territory,
+            Garrison = garrison,
+            Attacks = attacks,
+            Players = players,
+            Settlers = settlers,
+            History = history,
+            Causes = causes,
+            Clock = clock,
+            Statistics = statistics,
+            Draws = draws,
+            Movement = movement,
+            Behaviours = behaviours,
+            Pass = pass,
+            Roster = roster,
+            Carriers = carriers,
+            Goods = goods,
+            Removal = removal,
+            WalkHome = walkHome,
+            Walks = walks,
+            Hut = hut,
+            Placement = placement,
+            RoadPlanner = planners[0],
+            Queue = new CommandQueue(),
+            Handlers =
+            [
+                new PlaceCastleHandler(
+                    tables,
+                    map,
+                    storages,
+                    [.. Enumerable.Repeat(startStock, Territory.Players)],
+                    flags,
+                    buildings,
+                    roster,
+                    history,
+                    causes,
+                    territory,
+                    players,
+                    supplies
+                ),
+                new PlaceFlagHandler(tables, map, players, flags, history, causes, removal, buildings),
+                new BuildRoadHandler(planners, network, carriers, history, causes),
+                new PlaceBuildingHandler(placement),
+                new RemoveFlagHandler(removal),
+                new RemoveBuildingHandler(removal),
+                new RemoveRoadHandler(removal),
+                new TakeInRoadsHandler(map, flags, history, causes, removal),
+                new SetSettingHandler(players, storages, history, causes),
+                new SendGeologistHandler(tables, map, players, roster, history, causes),
+                new AttackHandler(attacks),
+                new RecruitHandler(settlers, storages, players, history, causes),
+                new SetSwitchHandler(movement, settlers, buildings, storages, flags, tables, history, causes, removal),
+            ],
+            Supplies = supplies,
+            Digest = new NoDigest(),
+        };
+        game = state is null ? new Game(parts) : Game.Restore(parts, state);
 
         return game;
     }

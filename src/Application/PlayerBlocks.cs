@@ -27,6 +27,8 @@ public sealed class PlayerBlocks
     readonly OpponentFields?[] _fields = new OpponentFields?[Territory.Players];
     readonly CharacterTable? _characters;
     readonly int? _setupShare;
+    readonly IReadOnlyDictionary<MilitarySetting, int> _militaryDefaults;
+    readonly IReadOnlyDictionary<DistributionSetting, ushort> _distributionDefaults;
     readonly PlayerCastles _castles = new();
     readonly PlayerEmergencyCountdowns _emergencyCountdowns = new();
 
@@ -53,9 +55,13 @@ public sealed class PlayerBlocks
     {
         _characters = characters;
         _setupShare = setup?.MoraleShare;
+        _militaryDefaults = militaryDefaults;
         Military = [.. Enumerable.Range(0, Territory.Players).Select(_ => new MilitarySettings(militaryDefaults))];
-        var distribution = distributionDefaults ?? new Dictionary<DistributionSetting, ushort>();
-        Distribution = [.. Enumerable.Range(0, Territory.Players).Select(_ => new DistributionSettings(distribution))];
+        _distributionDefaults = distributionDefaults ?? new Dictionary<DistributionSetting, ushort>();
+        Distribution =
+        [
+            .. Enumerable.Range(0, Territory.Players).Select(_ => new DistributionSettings(_distributionDefaults)),
+        ];
         foreach (var entry in (setup ?? GameStart.Default).Players)
         {
             if (!Valid(entry.Player))
@@ -134,6 +140,91 @@ public sealed class PlayerBlocks
 
         // The setup is fixed when the game starts, so the count is too.
         InGame = Enumerable.Range(0, Territory.Players).Count(HasGameBit);
+    }
+
+    /// <summary>The whole state of the blocks as values.</summary>
+    internal PlayersState State() =>
+        new() { DecayClock = _decayClock, Blocks = [.. Enumerable.Range(0, Territory.Players).Select(BlockOf)] };
+
+    PlayerState BlockOf(int player) =>
+        new()
+        {
+            Weight = Weight[player],
+            Strength = Strength[player],
+            GoldInBuildings = GoldInBuildings[player],
+            GoldRoom = GoldRoom[player],
+            CastleGold = CastleGold[player],
+            JoblessCountdown = JoblessCountdown[player],
+            Morale = Morale[player],
+            StrengthRatio = StrengthRatio[player],
+            GoldTotal = GoldTotal[player],
+            MoraleAdjustment = MoraleAdjustment[player],
+            CastleSettler = CastleSettler[player],
+            Defenders = Defenders[player],
+            KnightsAt = [.. KnightsAt[player]],
+            FreedCastleItem = FreedCastleItem[player]?.State(),
+            Military = Military[player].State(),
+            Distribution = Distribution[player].State(),
+            ExecutorState = _executorState[player],
+            Castle = CastleOf(player),
+            Emergency = Emergency(player).State(),
+            Countdowns = Countdowns(player).State(),
+            Opponent = _fields[player]?.State(_goals[player]!),
+        };
+
+    /// <summary>
+    /// Takes back the state <see cref="State"/> gave into the blocks of a new game with the same setup; <paramref name="catalog"/> is the one of its
+    /// storages. Throws <see cref="ArgumentException"/> where the state holds more or fewer blocks or values, or an opponent for other players than the
+    /// computer players of the setup.
+    /// </summary>
+    internal void Restore(PlayersState state, ContentCatalog catalog)
+    {
+        StateList.Check(state.Blocks, Territory.Players, nameof(state.Blocks));
+        _decayClock = state.DecayClock;
+        for (var player = 0; player < Territory.Players; player++)
+        {
+            RestoreBlock(player, state.Blocks[player], catalog);
+        }
+    }
+
+    void RestoreBlock(int player, PlayerState block, ContentCatalog catalog)
+    {
+        if (block.Opponent is null != _fields[player] is null)
+        {
+            throw new ArgumentException(
+                $"The state's Opponent of player {player} does not fit the setup, which makes the player {(_fields[player] is null ? "no" : "a")} computer player.",
+                nameof(block)
+            );
+        }
+
+        Weight[player] = block.Weight;
+        Strength[player] = block.Strength;
+        GoldInBuildings[player] = block.GoldInBuildings;
+        GoldRoom[player] = block.GoldRoom;
+        CastleGold[player] = block.CastleGold;
+        JoblessCountdown[player] = block.JoblessCountdown;
+        Morale[player] = block.Morale;
+        StrengthRatio[player] = block.StrengthRatio;
+        GoldTotal[player] = block.GoldTotal;
+        MoraleAdjustment[player] = block.MoraleAdjustment;
+        CastleSettler[player] = block.CastleSettler;
+        Defenders[player] = block.Defenders;
+        StateList.Take(block.KnightsAt, KnightsAt[player], nameof(block.KnightsAt));
+        FreedCastleItem[player] = block.FreedCastleItem is { } freed ? new StorageItem(catalog, freed) : null;
+        Military[player] = new MilitarySettings(_militaryDefaults, block.Military);
+        Distribution[player] = new DistributionSettings(_distributionDefaults, block.Distribution);
+        _executorState[player] = block.ExecutorState;
+        if (block.Castle is { } castle)
+        {
+            PlaceCastle(player, castle);
+        }
+
+        Emergency(player).Restore(block.Emergency);
+        Countdowns(player).Restore(block.Countdowns);
+        if (block.Opponent is { } opponent)
+        {
+            _fields[player]!.Restore(opponent, _goals[player]!);
+        }
     }
 
     static bool Valid(int player) => player is >= 0 and < Territory.Players;

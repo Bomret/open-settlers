@@ -131,34 +131,37 @@ public sealed class Statistics(
         };
 
     /// <summary>
-    /// Takes back the state <paramref name="state"/> holds, as the loading of a saved game does. Throws <see cref="ArgumentException"/> where a ring or
-    /// a list has another length than this game's, or a good of the game is missing.
+    /// Takes back the state <paramref name="state"/> holds, as the loading of a saved game does. Throws <see cref="ArgumentException"/>, changing nothing,
+    /// where a ring or a list has another length than this game's, or a good of the game is missing.
     /// </summary>
     internal void Restore(StatisticsState state)
     {
-        Take(state.Shares, _shares, nameof(state.Shares));
-        Take(state.SharePositions, _sharePositions, nameof(state.SharePositions));
-        Take(state.ShareCountdowns, _shareCountdowns, nameof(state.ShareCountdowns));
+        StateList.Check(state.Shares, _shares.Length, nameof(state.Shares));
+        StateList.Check(state.SharePositions, _sharePositions.Length, nameof(state.SharePositions));
+        StateList.Check(state.ShareCountdowns, _shareCountdowns.Length, nameof(state.ShareCountdowns));
         foreach (var good in _made.Keys)
         {
-            Take(state.Made.GetValueOrDefault(good, []), _made[good], nameof(state.Made));
-            Take(state.Production.GetValueOrDefault(good, []), _production[good], nameof(state.Production));
+            StateList.Check(state.Made.GetValueOrDefault(good, []), _made[good].Length, nameof(state.Made));
+            StateList.Check(
+                state.Production.GetValueOrDefault(good, []),
+                _production[good].Length,
+                nameof(state.Production)
+            );
+        }
+
+        state.Shares.CopyTo(_shares);
+        state.SharePositions.CopyTo(_sharePositions);
+        state.ShareCountdowns.CopyTo(_shareCountdowns);
+        foreach (var good in _made.Keys)
+        {
+            state.Made[good].CopyTo(_made[good]);
+            state.Production[good].CopyTo(_production[good]);
         }
 
         Winner = state.Winner;
         _sharesStamp = state.SharesStamp;
         _goodsStamp = state.GoodsStamp;
         _productionPosition = state.ProductionPosition;
-    }
-
-    static void Take<T>(ImmutableArray<T> from, T[] to, string name)
-    {
-        if (from.Length != to.Length)
-        {
-            throw new ArgumentException($"{name} holds {from.Length} values where this game has {to.Length}.", name);
-        }
-
-        from.CopyTo(to);
     }
 
     /// <summary>A settler of the player made the good (<c>0x43e20d</c>, <c>0x436c22</c>). The count stays at 255 until the next goods turn.</summary>

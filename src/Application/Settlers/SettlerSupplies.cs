@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 
 namespace OpenSettlers.Application.Settlers;
@@ -52,6 +53,19 @@ public sealed class SettlerSupplies(
 
     /// <summary>The supply of the player. Throws <see cref="ArgumentOutOfRangeException"/> for a player outside 0 to 3, naming it.</summary>
     public SettlerSupply Of(int player) => _supplies[Territory.CheckPlayer(player)];
+
+    /// <summary>The state of each player's supply, by its number.</summary>
+    internal ImmutableArray<SupplyState> State() => [.. _supplies.Select(supply => supply.State())];
+
+    /// <summary>Each player's supply goes on from its state. Throws <see cref="ArgumentException"/> where a player has none.</summary>
+    internal void Restore(ImmutableArray<SupplyState> state)
+    {
+        StateList.Check(state, _supplies.Length, nameof(GameState.Supplies));
+        for (var player = 0; player < _supplies.Length; player++)
+        {
+            _supplies[player].Restore(state[player]);
+        }
+    }
 
     // The players whose byte 2 bit 6 is set, in player order: the only ones Player_MakeSettlers (0x428a75) acts on. A player out of the game
     // (PlayerSetup.OutOfGame) gives commands but takes no part.

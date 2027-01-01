@@ -28,6 +28,29 @@ public sealed class ComputerCountdowns
     // The word's value where the first stretch ends (0x428b6e).
     const int FirstStretchEnd = 0x3ff;
 
+    /// <summary>The whole state as values.</summary>
+    internal CountdownState State() =>
+        new()
+        {
+            First = First,
+            Second = Second,
+            Surge = Surge,
+            SurgeRuns = SurgeRuns,
+            SurgeEarly = SurgeEarly,
+            SurgeLate = SurgeLate,
+        };
+
+    /// <summary>Takes back the state <see cref="State"/> gave.</summary>
+    internal void Restore(CountdownState state)
+    {
+        First = state.First;
+        Second = state.Second;
+        Surge = state.Surge;
+        SurgeRuns = state.SurgeRuns;
+        SurgeEarly = state.SurgeEarly;
+        SurgeLate = state.SurgeLate;
+    }
+
     /// <summary>Counts the two words down by one, each to 0 and no further.</summary>
     internal void StepWords()
     {

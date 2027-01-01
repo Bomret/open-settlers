@@ -394,6 +394,15 @@ public static class GameFactory
         game = new Game(
             new GameParts
             {
+                Start = new StartParameters
+                {
+                    StockLevel = stockLevel,
+                    EveryPassTurns = everyPassTurns,
+                    HandsOutGoods = handsOutGoods,
+                    SettlerSupply = settlerSupply,
+                    SettlerRate = settlerRate,
+                    Setup = setup ?? GameStart.Default,
+                },
                 Tables = tables,
                 Map = map,
                 Storages = storages,

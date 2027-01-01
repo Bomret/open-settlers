@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 
 namespace OpenSettlers.Application.Computer;
 
@@ -18,6 +19,13 @@ public sealed class OpponentCounters
     public const int ArrayWords = 44;
 
     readonly ushort[] _words = new ushort[Arrays * ArrayWords];
+
+    /// <summary>The words of the arrays, one array after the other.</summary>
+    internal ImmutableArray<ushort> State() => [.. _words];
+
+    /// <summary>Takes back the words <see cref="State"/> gave. Throws <see cref="ArgumentException"/> where they are more or fewer.</summary>
+    internal void Restore(ImmutableArray<ushort> words) =>
+        StateList.Take(words, _words, nameof(OpponentState.Counters));
 
     /// <summary>The word of an array, counted from 0; the counter at byte offset 2 * <paramref name="word"/>.</summary>
     public ushort this[int array, int word] => _words[(array * ArrayWords) + word];

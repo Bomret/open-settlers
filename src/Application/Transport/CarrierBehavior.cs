@@ -55,6 +55,9 @@ public sealed class CarrierBehavior(
     /// <summary>The flag the scan that clears the flags' retry bits goes on from at the next pass.</summary>
     public int FlagCursor { get; private set; }
 
+    /// <summary>The next scan goes on from the cursor of the state of a game.</summary>
+    internal void Restore(int flagCursor) => FlagCursor = flagCursor;
+
     /// <summary>Registers the behaviour of the carriers' activities.</summary>
     public void Register(ActivityRegistry registry)
     {

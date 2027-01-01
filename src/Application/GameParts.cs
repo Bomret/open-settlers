@@ -8,6 +8,9 @@ namespace OpenSettlers.Application;
 /// </summary>
 public sealed class GameParts
 {
+    /// <summary>What the game is started with.</summary>
+    public required StartParameters Start { get; init; }
+
     /// <summary>The rule tables.</summary>
     public required RuleTables Tables { get; init; }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.Application.Military;
@@ -41,6 +42,12 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
     /// it. Null where nothing stands to be taken down (a test of the update alone).
     /// </summary>
     public Action<int, int>? TakeDownLost { get; set; }
+
+    /// <summary>The count of nodes each player owns, by its number.</summary>
+    internal ImmutableArray<int> State() => [.. _owned];
+
+    /// <summary>The counts go on from <paramref name="owned"/>. Throws <see cref="ArgumentException"/> where it has no count for each player.</summary>
+    internal void Restore(ImmutableArray<int> owned) => StateList.Take(owned, _owned, nameof(GameState.OwnedNodes));
 
     /// <summary>The number of nodes the player owns, as the update counted them (0 to 3).</summary>
     public int OwnedNodes(int player) => _owned[player];

@@ -73,6 +73,46 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
             Fill = FillOf(_flagFills, slot),
         };
 
+    /// <summary>How often each slot was filled. The events and their causes are no part of a game's state.</summary>
+    internal ThingFills State() =>
+        new()
+        {
+            Settlers = [.. _settlerFills],
+            Buildings = [.. _buildingFills],
+            Flags = [.. _flagFills],
+        };
+
+    /// <summary>
+    /// Starts the history of a game restored at <paramref name="tick"/>: every slot goes on from its fills, so each thing keeps its ID, and each thing
+    /// that stands has one event, which names its state.
+    /// </summary>
+    internal void Restore(
+        ThingFills fills,
+        long tick,
+        IEnumerable<int> settlers,
+        IEnumerable<int> buildings,
+        IEnumerable<int> flags
+    )
+    {
+        _settlerFills.AddRange(fills.Settlers);
+        _buildingFills.AddRange(fills.Buildings);
+        _flagFills.AddRange(fills.Flags);
+        foreach (var slot in buildings)
+        {
+            Record(EventType.Restored, BuildingId(slot), _snapshots.Building(slot), Cause.Restore, null, tick);
+        }
+
+        foreach (var slot in flags)
+        {
+            Record(EventType.Restored, FlagId(slot), _snapshots.Flag(slot), Cause.Restore, null, tick);
+        }
+
+        foreach (var slot in settlers)
+        {
+            Record(EventType.Restored, SettlerId(slot), _snapshots.Settler(slot), Cause.Restore, null, tick);
+        }
+    }
+
     /// <summary>Counts a fill of the settler slot: its next settler takes the next count.</summary>
     internal void FillSettler(int slot) => Fill(_settlerFills, slot);
 
@@ -165,10 +205,13 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
     }
 
     void Record(string type, ThingId thing, ThingState state, Cause cause, string? other) =>
+        Record(type, thing, state, cause, other, _tickCount());
+
+    void Record(string type, ThingId thing, ThingState state, Cause cause, string? other, long tick) =>
         Events.Add(
             new ThingEvent
             {
-                Tick = _tickCount(),
+                Tick = tick,
                 Type = type,
                 Thing = thing,
                 State = state,
