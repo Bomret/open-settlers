@@ -6,7 +6,7 @@
 # A line "castle" is a castle a computer player's executor places: the player, the pass, the clock, the phase, and the node. The other lines are the state
 # after every EVERY passes: the phase, the generator's words, the count of the flag table (with the dummy item the original's start takes), and each
 # computer player's executor state and count (hexadecimal).
-# size1-characters-1-5-10 seeded:1:1234,5678,9ABC:12/0/40/0;1/20/20/20;5/10/40/20;10/30/10/30:1340:20
+# size1-characters-1-5-10 seeded:1:1234,5678,9ABC:12/0/40/0;1/20/20/20;5/10/40/20;10/30/10/30:1400:20
 start rng=DDEC,FD2A,75D1 flags=1
 pass=20 phase=20 rng=950D,B562,4544 flags=1 p1=0/0 p2=0/0 p3=0/0
 pass=40 phase=48 rng=E942,E1F3,7A4D flags=1 p1=0/0 p2=0/0 p3=0/0
@@ -77,6 +77,9 @@ pass=1280 phase=12 rng=E7AD,FF54,9B5D flags=4 p1=2/11 p2=1/15 p3=0/0
 pass=1300 phase=32 rng=1B0A,A0C4,01AC flags=4 p1=2/11 p2=1/15 p3=0/0
 pass=1320 phase=12 rng=81C3,47F3,C896 flags=4 p1=2/13 p2=1/11 p3=0/0
 pass=1340 phase=32 rng=74D6,E511,CD0D flags=4 p1=2/13 p2=1/11 p3=0/0
+pass=1360 phase=11 rng=E04C,580B,2DFB flags=4 p1=2/17 p2=1/d p3=0/0
+pass=1380 phase=31 rng=054A,1F91,9751 flags=4 p1=2/17 p2=1/d p3=0/0
+pass=1400 phase=10 rng=FF24,FB42,4BE8 flags=4 p1=2/19 p2=1/9 p3=0/0
 # size2-characters-3-8 seeded:2:0F0F,1111,2222:12/0/40/0;3/20/20/20;8/10/40/20:1400:20
 start rng=1638,6F5A,B719 flags=1
 pass=20 phase=20 rng=4397,C4BA,B5BB flags=1 p1=0/0 p2=0/0
@@ -282,7 +285,7 @@ pass=1240 phase=17 rng=07BB,1F3C,D8D8 flags=2 p1=1/6
 pass=1260 phase=2 rng=C80A,9AC5,26F6 flags=2 p1=1/4
 pass=1280 phase=22 rng=C588,7B36,A8AD flags=2 p1=1/4
 pass=1300 phase=7 rng=4BA0,E936,A1BC flags=2 p1=1/2
-# size3-characters-6-9-7 seeded:3:2718,2818,2845:12/0/40/0;6/0/20/10;9/40/0/40;7/15/25/5:1160:20
+# size3-characters-6-9-7 seeded:3:2718,2818,2845:12/0/40/0;6/0/20/10;9/40/0/40;7/15/25/5:1300:20
 start rng=5C42,E7A5,D3DE flags=1
 pass=20 phase=20 rng=0469,97BE,EC4B flags=1 p1=0/0 p2=0/0 p3=0/0
 pass=40 phase=48 rng=B349,6A46,81B5 flags=1 p1=0/0 p2=0/0 p3=0/0
@@ -345,3 +348,10 @@ pass=1100 phase=8 rng=E774,4969,04C5 flags=6 p1=2/19 p2=1/12 p3=2/19
 pass=1120 phase=28 rng=F6A0,C379,1520 flags=6 p1=2/19 p2=1/12 p3=2/19
 pass=1140 phase=9 rng=B2B5,50F6,8B8A flags=6 p1=2/1b p2=1/12 p3=2/1d
 pass=1160 phase=29 rng=C6D3,E8B9,6D1A flags=6 p1=2/1b p2=1/12 p3=2/1d
+pass=1180 phase=10 rng=AB36,3641,7AA0 flags=6 p1=2/1e p2=1/10 p3=2/1e
+pass=1200 phase=30 rng=93A7,D27A,578A flags=6 p1=2/1e p2=1/10 p3=2/1e
+pass=1220 phase=12 rng=F0D8,008D,1AAF flags=6 p1=2/20 p2=1/10 p3=2/21
+pass=1240 phase=32 rng=F967,13C3,02FD flags=6 p1=2/20 p2=1/10 p3=2/21
+pass=1260 phase=11 rng=0FC1,EBC9,DAC2 flags=6 p1=2/23 p2=1/e p3=2/24
+pass=1280 phase=31 rng=8091,F318,0D71 flags=6 p1=2/23 p2=1/e p3=2/24
+pass=1300 phase=12 rng=7BAB,CFAA,F268 flags=6 p1=2/25 p2=1/c p3=2/26

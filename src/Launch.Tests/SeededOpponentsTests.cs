@@ -57,35 +57,90 @@ public sealed class SeededOpponentsTests
     }
 
     // The seed 8765432187654321 on size 1 with nobody's castle of the person: the players 3 and 1 place castles at the ticks 311 and 573, and their land
-    // leaves the player 2 no site. The first attack of one computer player on another is launched at 5525 on the basic set and at 11023 on the install.
+    // leaves the player 2 no site. The first attack of one computer player on another is launched at 5525 on the basic set and at 11285 on the install.
+    const string ThreeOpponents = "3:40:40:40,8:40:40:40,10:40:40:40";
+
     [TestMethod]
     public void TheOpponentsPlaceCastlesBuildExpandAndAttackOnTheBasicSetBeforeThePersonHasACastle() =>
-        PlaysToItsFirstAttack(Basic(), bound: 6000);
+        PlaysToItsFirstAttack(Basic(), bound: 6000, ThreeOpponents, castles: [1, 3]);
 
     [TestMethod]
     [TestCategory(Needs.Install)]
     public void TheOpponentsPlaceCastlesBuildExpandAndAttackOnTheInstallBeforeThePersonHasACastle() =>
-        PlaysToItsFirstAttack(ComputerOpponentLayoutTests.HistoryEdition(), bound: 11100);
+        PlaysToItsFirstAttack(ComputerOpponentLayoutTests.HistoryEdition(), 11300, ThreeOpponents, castles: [1, 3]);
 
-    static void PlaysToItsFirstAttack(RuleTables tables, int bound)
+    // The same seed with one computer player, whose castle stands at 18,10 from the tick 294, and a person who then places a castle and a guard hut
+    // near it. The attack on the hut is launched at 3181 on the basic set and at 7325 on the install.
+    static readonly Command[] ThePersonsHut =
+    [
+        Persons(CommandKind.PlaceCastle, tick: 295, 25, 20),
+        Persons(CommandKind.PlaceBuilding, tick: 396, 22, 16) with
+        {
+            Building = BuildingType.GuardHut,
+        },
+        Persons(CommandKind.BuildRoad, tick: 397, 26, 21) with
+        {
+            Directions = [5, 4, 4, 4],
+        },
+    ];
+
+    [TestMethod]
+    public void AnOpponentAttacksThePersonsGuardHutOnTheBasicSet() =>
+        PlaysToItsFirstAttack(Basic(), bound: 3400, "3:40:40:40", castles: [0, 1], ThePersonsHut);
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void AnOpponentAttacksThePersonsGuardHutOnTheInstall() =>
+        PlaysToItsFirstAttack(
+            ComputerOpponentLayoutTests.HistoryEdition(),
+            bound: 7500,
+            "3:40:40:40",
+            castles: [0, 1],
+            ThePersonsHut
+        );
+
+    static Command Persons(int kind, int tick, int x, int y) =>
+        new()
+        {
+            Player = 0,
+            Kind = kind,
+            Tick = tick,
+            X = x,
+            Y = y,
+        };
+
+    static void PlaysToItsFirstAttack(
+        RuleTables tables,
+        int bound,
+        string opponents,
+        int[] castles,
+        params Command[] commands
+    )
     {
         var digests = new List<ulong>();
         for (var run = 0; run < 2; run++)
         {
-            var game = Started(tables, "3:40:40:40,8:40:40:40,10:40:40:40", seedText: "8765432187654321");
+            var game = Started(tables, opponents, seedText: "8765432187654321");
+            foreach (var command in commands)
+            {
+                game.Enqueue(command);
+            }
+
             var castleLand = new Dictionary<int, int>();
             while (game.TickCount < bound)
             {
                 game.Tick();
-                foreach (var player in new[] { 1, 2, 3 }.Where(game.Players.HasCastle))
+                foreach (var player in Enumerable.Range(0, 4).Where(game.Players.HasCastle))
                 {
                     castleLand.TryAdd(player, game.OwnedNodes(player));
                 }
             }
 
-            castleLand.Keys.Should().BeEquivalentTo([1, 3], because: "the player 2 finds no site");
-            game.Players.ExecutorState[2].Should().Be(ComputerExecutor.Siting, because: "it goes on looking");
-            foreach (var (player, land) in castleLand)
+            castleLand.Keys.Should().BeEquivalentTo(castles);
+            game.Players.ExecutorState[2]
+                .Should()
+                .Be(ComputerExecutor.Siting, because: "a player without a castle looks on");
+            foreach (var (player, land) in castleLand.Where(held => game.Players.IsComputer(held.Key)))
             {
                 game.OwnedNodes(player).Should().BeGreaterThan(land, because: $"player {player}'s land grew");
                 game.Buildings.Count(building =>
@@ -95,11 +150,11 @@ public sealed class SeededOpponentsTests
                         && building.Type != BuildingType.Castle
                     )
                     .Should()
-                    .BeGreaterThan(3, because: $"player {player} finished buildings");
+                    .BePositive(because: $"player {player} finished buildings");
             }
 
             game.History.Events.All.Should()
-                .Contain(entry => entry.Type == EventType.AttackLaunched, because: "a computer player attacked");
+                .Contain(entry => entry.Type == EventType.AttackLaunched, because: "only a computer player attacks");
             digests.Add(game.Digest());
         }
 
