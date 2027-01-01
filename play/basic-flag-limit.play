@@ -1,0 +1,21 @@
+# Flags past the 256th slot (docs/rules/flags.md, "The limit") on layouts/many-flags.jsonc with the basic content set and no install. Four castles and
+# their players' flags fill the flag table's slots 0 to 284. The last two are player 0's flags at 20,17 (slot 283) and 23,17 (slot 284), on the road from its
+# castle. A click puts one more flag at 14,17 and a click places a woodcutter's hut at 22,16, whose flag is the one at 23,17. The hut stands only once the
+# carriers of both roads have brought the castle's planks over the flags of the late slots. Run it with:
+#   sh tools/play-run.sh basic-flag-limit --layout layouts/many-flags.jsonc --content content/basic --fps 10
+wait 0.3
+expect-count flag = 285
+button Flag
+click-tile 14 17
+wait 0.3
+expect-at 14 17 flag
+expect-count flag = 286
+button Woodcutter
+click-tile 22 16
+wait 0.3
+expect-at 22 16 building
+fast-forward woodcutter state 0x12 max 4000
+wait 0.1
+expect-count carrier >= 2
+list built
+shot built 21 17 5 2
