@@ -461,6 +461,42 @@ military buildings sets it, as a share of all the gold in the game. Taking or lo
 knight's level.
 _Avoid_: motivation, moral, fighting strength, gold bonus
 
+**Share**
+A player's part, in percent, of what all players hold of one category: the land, the strength, the buildings, or the
+overall value that joins the three. It is a whole number from 0 to 99, and a player with exactly three quarters has
+74 (`docs/rules/statistics.md`).
+_Avoid_: score, percentage, ranking
+
+**Share check**
+The moment, every 1500 clock units (15 seconds), when the game takes each player's shares, writes them into the share
+rings, and looks for a winner.
+_Avoid_: statistics tick, snapshot, evaluation
+
+**Share ring**
+The history of one player's share of one category. It holds 112 entries, and a new entry takes the place of the oldest.
+Each category has four share rings, with 15 seconds, 1 minute, 5 minutes, and 25 minutes between two entries.
+_Avoid_: graph, curve, log
+
+**Winner**
+The player who won the game: the first one with a share of 75 or more of the land and of the strength at the same share
+check, once the weights of all players' buildings sum to 50. A winner stays the winner, and the game goes on. In a game
+without an opponent, player 0 is the winner from the start.
+_Avoid_: victor, champion, leader
+
+**Goods made**
+The number of goods of one kind that a player's workers made. A good counts once, when its maker steps out with it or
+lays it on a flag. A good that a storage hands out does not count.
+_Avoid_: output, yield, stock (the goods a storage holds)
+
+**Goods turn**
+The moment, every 6000 clock units (1 minute), when each count of goods made moves into its production ring and starts
+again at 0.
+_Avoid_: production tick, goods check
+
+**Production ring**
+The history of one player's goods made of one kind: 120 entries of one minute each.
+_Avoid_: graph, curve, log
+
 **Deposit**
 What a mountain node holds in the ground: its type (gold, iron ore, coal, or stone) and an amount that a mine's digging
 takes down. The map generator lays the deposits, and a geologist reads them.
@@ -595,6 +631,10 @@ _Avoid_: overview, radar
 **Message**
 A notice to one player that something happened in the game, with its kind, place, and time.
 _Avoid_: notification, alert, event (an event is a record of the game history)
+
+**Result message**
+The line of text in the game view that tells the person once that the game is won or lost, for 10 seconds of real time.
+_Avoid_: end screen, game over, message (a message is a notice about one happening in the game)
 
 **Reminder**
 A call back to a place, a panel, or a building that a person sets for a chosen time.
