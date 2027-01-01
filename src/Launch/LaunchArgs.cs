@@ -90,6 +90,9 @@ public sealed class LaunchArgs
     /// <summary>The flag that gives the settler rate of the human player in the game view.</summary>
     public const string RateFlag = "--rate";
 
+    /// <summary>The flag that names the computer players of the game view's games.</summary>
+    public const string OpponentsFlag = "--opponents";
+
     /// <summary>The flag that minimizes the window of a play run.</summary>
     public const string MinimizedFlag = "--minimized";
 
@@ -139,6 +142,12 @@ public sealed class LaunchArgs
     /// </summary>
     public int? Rate { get; init; }
 
+    /// <summary>
+    /// The setups of the computer players the opponents flag named, on the seats 1, 2, and 3 in turn (<see cref="Launch.Opponents"/>); empty when no
+    /// valid opponents flag was given, and the game then holds player 0 alone.
+    /// </summary>
+    public IReadOnlyList<PlayerSetup> Opponents { get; init; } = [];
+
     /// <summary>The play script path as given; null when no valid play flag was given.</summary>
     public string? Play { get; init; }
 
@@ -175,11 +184,22 @@ public sealed class LaunchArgs
         var stockGiven = false;
         int? rate = null;
         var rateGiven = false;
+        IReadOnlyList<PlayerSetup> opponents = [];
         var minimized = false;
         for (var i = 0; i < args.Length; i++)
         {
             var flag = args[i];
-            if (flag is ContentFlag or SeedFlag or SizeFlag or PlayFlag or LayoutFlag or StockFlag or RateFlag)
+            if (
+                flag
+                is ContentFlag
+                    or SeedFlag
+                    or SizeFlag
+                    or PlayFlag
+                    or LayoutFlag
+                    or StockFlag
+                    or RateFlag
+                    or OpponentsFlag
+            )
             {
                 // The value is the next argument unless it is missing or another flag; it is not consumed
                 // then, so a mode flag after the flag still selects its mode.
@@ -246,6 +266,10 @@ public sealed class LaunchArgs
                     {
                         problems.Add($"bad {RateFlag} '{value}': not a settler rate, use 0 to {MaxRate}");
                     }
+                }
+                else if (flag == OpponentsFlag)
+                {
+                    opponents = Launch.Opponents.Parse(value);
                 }
                 else if (flag == PlayFlag)
                 {
@@ -422,6 +446,7 @@ public sealed class LaunchArgs
             Size = size,
             Stock = stock,
             Rate = rate,
+            Opponents = opponents,
             Minimized = minimized,
             Problems = problems,
         };

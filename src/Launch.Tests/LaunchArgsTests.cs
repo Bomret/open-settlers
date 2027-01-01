@@ -840,4 +840,24 @@ public sealed class LaunchArgsTests
         args.Problems.Should().BeEmpty();
         ((args.Stock, args.Rate)).Should().Be((5, 30));
     }
+
+    // The free-game screen sets each opponent's character and three bars from 0 to 40; --opponents stands in for it, in the order of the seats.
+    [TestMethod]
+    public void TheOpponentsTakeTheSeats1To3InTurn()
+    {
+        var args = LaunchArgs.Parse(["--game-view", "--opponents", "1:0:40:20,10:40:0:40,3:15:20:0", .. Content]);
+
+        args.Problems.Should().BeEmpty();
+        args.Opponents.Select(seat =>
+                (
+                    seat.Player,
+                    seat.Computer!.Value.Character.Value,
+                    seat.Computer.Value.Intelligence.Value,
+                    seat.StockLevel,
+                    seat.SettlerRate
+                )
+            )
+            .Should()
+            .Equal((1, 1, 0, (byte?)40, (byte?)20), (2, 10, 40, (byte?)0, (byte?)40), (3, 3, 15, (byte?)20, (byte?)0));
+    }
 }
