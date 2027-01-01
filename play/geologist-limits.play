@@ -116,4 +116,6 @@ wait 0.3
 expect-count sign-type-3-small = 0
 list faded
 dump faded
-expect digest = d43c20f9ccf477dc
+# Re-pinned for the order of a player's commands of one tick (CommandQueue): they apply in the order given, so the four flags of one tick take their slots in the
+# order of the clicks. Moved parts: the applied commands, the flags' slots, and what names a slot (roads, two settlers). With the earlier queue the earlier pin holds.
+expect digest = 5f671ff4ba09f302

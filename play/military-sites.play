@@ -42,4 +42,6 @@ click-tile 22 5
 button Guard hut
 wait 0.3
 expect-count building = 4
-expect digest = 58717def33eef781
+# Re-pinned for the order of a player's commands of one tick (CommandQueue): they apply in the order given, so the sites of one tick take their slots and flags
+# in the order of the clicks. Moved parts: the applied commands, the buildings' and the flags' slots, and the map's flag layer. With the earlier queue the earlier pin holds.
+expect digest = 68fa9893a42d564b

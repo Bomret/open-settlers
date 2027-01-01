@@ -56,4 +56,6 @@ wait 0.3
 expect-count woodcutter-hut = 0
 shot shrunk 14 10 12 2
 list shrunk
-expect digest = ae10cd7f32b60fee
+# Re-pinned for the order of a player's commands of one tick (CommandQueue): they apply in the order given. Moved part: the order of the applied commands of one
+# tick, and nothing else. With the earlier queue the earlier pin holds.
+expect digest = 9c74769769d4fbc9

@@ -127,5 +127,7 @@ expect-count storehouse = 0
 expect-count castle = 1
 shot played-on 10 10 8 3
 # The digest of the game at tick 40000 after the storehouse's build, its switches, its take-down, the castle's capture, and the loss of the second party's storehouse with its land: the storage table, the switches, and the capture are part of it.
-expect digest = 1f64cce9d1c3cb82
+# Re-pinned for the order of a player's commands of one tick (CommandQueue): they apply in the order given and none merge. Moved part: the applied commands, which
+# hold both switches of the storehouse at tick 20003 and the settings of tick 26000 in the order given. With the earlier queue the earlier pin holds.
+expect digest = 98200999c1b5f5ea
 dump end
