@@ -93,6 +93,29 @@ public sealed class GameStateTests
                 Enumerable.Repeat(4, Tables.Catalog.Goods.Length).ToArray()
             ),
         },
+        Changes = new Dictionary<Type, Action<object>>
+        {
+            [typeof(Map)] = map => ((Map)map).Resource1Total++,
+            [typeof(FlagTable)] = flags => ((FlagTable)flags)[0].Player++,
+            [typeof(BuildingTable)] = buildings => ((BuildingTable)buildings)[0].EnemyDistance++,
+            [typeof(SettlerTable)] = settlers => ((SettlerTable)settlers)[0].Frame++,
+            [typeof(RoadNetwork)] = network =>
+                ((RoadNetwork)network).Add(
+                    new Road
+                    {
+                        FromSlot = 0,
+                        FromDirection = 0,
+                        ToSlot = 1,
+                        ToDirection = 3,
+                        Directions = [0],
+                        Water = false,
+                    }
+                ),
+            [typeof(MilitarySettings)] = settings =>
+                ((MilitarySettings)settings).TrySet(MilitarySetting.CastleDefenders, 7).Should().BeTrue(),
+            [typeof(DistributionSettings)] = settings =>
+                ((DistributionSettings)settings).TrySetWord(DistributionSetting.CoalMineFood, 1).Should().BeTrue(),
+        },
     };
 
     static RuleTables Tables => MadeProgram.MadeTables();

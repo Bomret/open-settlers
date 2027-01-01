@@ -51,23 +51,38 @@ public sealed class StateFieldTests
     [TestMethod]
     public void AFieldTheStateLeavesOutIsNamed()
     {
-        var check = new FieldRoundTrip
-        {
-            Sample = () => [new Planted()],
-            Restored = sample => [new Planted { Kept = ((Planted)sample[0]).Kept }],
-            Exempt = new Dictionary<string, string> { ["Planted._gone"] = "a field that was removed" },
-        };
-
-        var problems = check.Problems([
-            .. MutableFields.Of(typeof(Planted).Assembly).Where(field => field.DeclaringType == typeof(Planted)),
-        ]);
+        var problems = PlantedProblems(
+            new Dictionary<Type, Action<object>>
+            {
+                [typeof(MilitarySettings)] = settings =>
+                    ((MilitarySettings)settings).TrySet(MilitarySetting.CastleDefenders, 7).Should().BeTrue(),
+            }
+        );
 
         problems
             .Should()
-            .SatisfyRespectively(
-                problem => problem.Should().StartWith("Planted._gone: exempt"),
-                problem => problem.Should().StartWith("Planted._forgotten: the state does not hold it")
+            .BeEquivalentTo(
+                "Planted._gone: exempt, and no mutable field",
+                "Planted._forgotten: the state does not hold it",
+                "Planted._raised: the state does not hold it",
+                "Planted._items: the state does not hold it",
+                "Planted._notes: the state does not hold it",
+                "Planted._planned: the state does not hold it",
+                "Planted._reserve: the state does not hold it",
+                "PlantedItem.Stock: the state does not hold it in Planted._items, Planted._spare"
             );
+    }
+
+    [TestMethod]
+    public void AFieldThatHoldsAnObjectOfAnotherLibraryIsNamedWhereTheCheckHasNoChangeForIt()
+    {
+        var problems = PlantedProblems([]);
+
+        problems
+            .Where(problem => problem.Contains("that the check can change", StringComparison.Ordinal))
+            .Select(problem => problem.Split(':')[0])
+            .Should()
+            .BeEquivalentTo("Planted._planned", "Planted._reserve", "Planted.KeptSettings");
     }
 
     [TestMethod]
@@ -106,14 +121,74 @@ public sealed class StateFieldTests
         fewerSettings.Should().Throw<ArgumentException>().WithMessage($"*{MilitarySetting.All[0].Name}*");
     }
 
-    // A type with a field its state forgot, as a later change to the engine can leave one.
+    // What the check says of the planted types, without the values it shows.
+    static IEnumerable<string> PlantedProblems(Dictionary<Type, Action<object>> changes)
+    {
+        var check = new FieldRoundTrip
+        {
+            Sample = () => [new Planted().Raised()],
+            Restored = sample => [((Planted)sample[0]).Restored()],
+            Exempt = new Dictionary<string, string> { ["Planted._gone"] = "a field that was removed" },
+            Changes = changes,
+        };
+        var fields = MutableFields
+            .Of(typeof(Planted).Assembly)
+            .Where(field => field.DeclaringType == typeof(Planted) || field.DeclaringType == typeof(PlantedItem));
+
+        return check.Problems([.. fields]).Select(problem => problem.Split(" (")[0]);
+    }
+
+    // A type with fields its state forgot, as a later change to the engine can leave them: a number, one that the sample raised from its start, items of a
+    // type that its state holds in another place, notes that never change, and objects of another library.
     sealed class Planted
     {
         int _forgotten = 3;
+        int _raised;
+        readonly PlantedItem[] _items = [new(), new()];
+        readonly PlantedItem _spare = new();
+        readonly PlantedNote[] _notes = [new() { Text = "a" }];
+        readonly MilitarySettings[] _planned = [new(MilitaryDefaults)];
+        readonly MilitarySettings _reserve = new(MilitaryDefaults);
 
         public int Kept { get; set; } = 4;
 
-        public void Forget() => _forgotten++;
+        public PlantedItem KeptItem { get; private init; } = new();
+
+        public MilitarySettings KeptSettings { get; private init; } = new(MilitaryDefaults);
+
+        public Planted Raised()
+        {
+            _raised = 5;
+
+            return this;
+        }
+
+        public Planted Restored() =>
+            new()
+            {
+                Kept = Kept,
+                KeptItem = new PlantedItem { Stock = KeptItem.Stock },
+                KeptSettings = new MilitarySettings(MilitaryDefaults, KeptSettings.State()),
+            };
+
+        public int Forgotten() =>
+            _forgotten++
+            + _raised
+            + _items.Length
+            + _planned.Length
+            + _spare.Stock
+            + _notes.Length
+            + _reserve.WantedDefenders;
+    }
+
+    sealed class PlantedItem
+    {
+        public int Stock { get; set; }
+    }
+
+    sealed record PlantedNote
+    {
+        public required string Text { get; init; }
     }
 
     static object[] Sample()

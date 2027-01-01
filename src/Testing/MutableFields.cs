@@ -23,6 +23,7 @@ public static class MutableFields
     /// <summary>
     /// Every mutable field of the classes and structs of <paramref name="library"/>: one the compiler does not hold read-only, and a read-only one that
     /// holds an array or a collection a method can write into. A primary constructor's parameter that is kept as a field counts where a method writes it.
+    /// A read-only field that holds one object is not in the list: <see cref="FieldRoundTrip"/> finds it in the sample and checks the object there.
     /// </summary>
     public static IReadOnlyList<FieldInfo> Of(Assembly library) =>
         [
