@@ -594,16 +594,16 @@ public sealed class PlayNamedThingTests
     public void NameOnAMapSizeTheOriginalDoesNotOfferIsRefused()
     {
         var game = Castle();
-        var run = new PlayRun(Parse("name f 18 6 flag"), () => StateOfSize(game, 7), _out, _ => null);
+        var run = new PlayRun(Parse("name f 18 6 flag"), () => StateOfSize(game, 9), _out, _ => null);
         run.Advance(1.0 / 30);
 
-        Problem(run).Should().Contain("the map size 7 is not one the original offers");
+        Problem(run).Should().Contain("the map size 9 is not one the original offers");
     }
 
     [TestMethod]
     public void AnExpectAtStepOnAnUnofferedMapSizeIsRefused()
     {
-        var state = StateOfSize(Castle(), 7);
+        var state = StateOfSize(Castle(), 9);
         var what = ThingSelector.Parse("flag").Selector!;
 
         var problem = state.Check(
@@ -616,7 +616,7 @@ public sealed class PlayNamedThingTests
             }
         );
 
-        problem.Should().Contain("the map size 7 is not one the original offers");
+        problem.Should().Contain("the map size 9 is not one the original offers");
     }
 
     [TestMethod]
