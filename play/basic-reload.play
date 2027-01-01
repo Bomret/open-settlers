@@ -1,0 +1,55 @@
+# The running game is captured and goes on from the capture (the reload step, ADR 0030), on layouts/computer-opponent.jsonc with the basic content set's
+# art and rules. The first reload comes while player 1's knights walk to attack player 0's guard hut at 12,14 (launched at tick 2919), the second in a
+# pause with the castle's storage panel open. The names stay, the pause and the panel stay, and the run ends at the tick and the digest
+# play/basic-computer-opponent.play ends at without a reload (ComputerOpponentLayoutTests pins it). Run it with no install:
+#   sh tools/play-run.sh basic-reload --layout layouts/computer-opponent.jsonc --content content/basic --fps 10
+wait 0.3
+name home 22 14 castle
+name target 12 14 guard-hut
+fast-forward until ticks >= 2950 max 4000
+wait 0.3
+expect target.under-attack = true
+expect-event target attack-launched
+list before
+shot before 16 14 8
+fast-forward until ticks >= 2960 max 4000
+list attack
+reload
+list attack-reloaded
+mark reloaded
+expect target.under-attack = true
+expect target.player = 0
+expect home.player = 1
+expect-event target restored cause restore
+expect-event home restored cause restore
+expect target.x@reloaded = 12
+wait 0.3
+shot after 16 14 8
+fast-forward until ticks >= 13000 max 14000
+wait 0.3
+expect target.player = 1
+expect-event target captured
+name south 25 21 guard-hut
+expect south.knights >= 1
+shot captured 12 14 6
+
+# A paused game stays paused, and the open panel shows the storage of the restored game.
+name castle 10 10 castle
+press P
+wait 0.3
+click-tile 10 10
+wait 0.3
+shot paused
+dump paused
+reload
+wait 2
+dump paused-reloaded
+shot paused-reloaded
+button Close storage
+press P
+expect castle.player = 0
+expect south.player = 1
+fast-forward until ticks >= 19000 max 20000
+expect digest = 85e45ad827d263fd
+wait 0.3
+shot late 22 8 8

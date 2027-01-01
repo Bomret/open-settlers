@@ -31,6 +31,12 @@ The content catalog (`ContentCatalog`, ADR 0020) is built by a rule tables sourc
 `RuleTables.Catalog`. A rule identifies a good, building type, or job by its stable name and never reads an original
 code (INV-0014). The adapters take only the state names from the History Edition source (`JobTableNames`).
 
+A type that holds game state gives its part of it as values (`State()`) and takes it back: a table, a settler, or a building
+through a constructor, a class of the application through an internal `Restore`. `Game.State()` collects the parts into a
+`GameState`, and `GameFactory.Restore` builds a game from one (ADR 0030). A new mutable field joins the state of its type. The
+test `TheStateHoldsEveryMutableFieldOf…` of each library names a field that did not, and its list of exempt fields takes a
+field that holds no game state, with the reason.
+
 Place new code by what it does: a rule goes in the application, a type that states what a rule reads goes in the
 domain, and a conversion from or to the original's bytes goes in the adapters.
 

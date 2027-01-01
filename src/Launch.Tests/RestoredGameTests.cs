@@ -59,6 +59,8 @@ public sealed class RestoredGameTests
             ),
             game => game.Players.Emergency(0) is { Over: false, PlankShortage: true, Timer: > 0 }
         ),
+        // The computer player takes the last castle of player 0.
+        ["declared winner"] = new(OfLayout("game-lost"), game => game.Winner is not null),
         // The castle of player 1 held the storage slot 1, and its storehouse holds the slot 2.
         ["fallen castle"] = new(
             OfLayout("castle-falls"),
@@ -87,6 +89,7 @@ public sealed class RestoredGameTests
     [DataRow("road building")]
     [DataRow("emergency program")]
     [DataRow("fallen castle")]
+    [DataRow("declared winner")]
     public void ARestoredGameGoesOnAsTheOriginalOnTheBasicSet(string scenario) =>
         GoesOnAsTheOriginal(ComputerOpponentLayoutTests.Basic(), Scenarios[scenario]);
 
@@ -97,6 +100,7 @@ public sealed class RestoredGameTests
     [DataRow("road building")]
     [DataRow("emergency program")]
     [DataRow("fallen castle")]
+    [DataRow("declared winner")]
     public void ARestoredGameGoesOnAsTheOriginalOnTheInstall(string scenario) =>
         GoesOnAsTheOriginal(ComputerOpponentLayoutTests.HistoryEdition(), Scenarios[scenario]);
 
