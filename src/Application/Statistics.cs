@@ -202,18 +202,19 @@ public sealed class Statistics(
         }
     }
 
-    // The share check (0x425cde to 0x4260b6): the rings whose turn it is move on, then the shares of each category go into them.
+    // The share check (0x425cde to 0x4260b6): the rings whose turn it is move on, then the shares of each category go into all four rings. A ring that did
+    // not move on has its newest entry written again, so an entry of a wider ring ends as the share of the last check of its span.
     void TakeShares()
     {
-        var rings = MoveShareRings();
+        MoveShareRings();
         var land = OfEachPlayer(player => (uint)ownedNodes(player));
         var buildings = OfEachPlayer(player => players.Weight[player]);
         var strength = OfEachPlayer(player => ByMorale((uint)players.Strength[player], players.Morale[player]));
         var overall = OfEachPlayer(player => ((land[player] + strength[player]) >> 4) + buildings[player]);
-        Write(StatisticsCategory.Overall, overall, rings);
-        Write(StatisticsCategory.Land, land, rings);
-        Write(StatisticsCategory.Buildings, buildings, rings);
-        Write(StatisticsCategory.Strength, strength, rings);
+        Write(StatisticsCategory.Overall, overall);
+        Write(StatisticsCategory.Land, land);
+        Write(StatisticsCategory.Buildings, buildings);
+        Write(StatisticsCategory.Strength, strength);
     }
 
     // The end of the share check (0x42639a): the first player above three quarters of both the land and the strength.
@@ -240,21 +241,22 @@ public sealed class Statistics(
 
     static uint[] OfEachPlayer(Func<int, uint> value) => [.. Enumerable.Range(0, Territory.Players).Select(value)];
 
-    // Moves the ring of every check on, and each wider ring where the ring before it moved on and its countdown stands at 0, as at the start. Returns how
-    // many rings moved on.
-    int MoveShareRings()
+    // Moves the ring of every check on, and each wider ring where the ring before it moved on and its countdown stands at 0, as at the start.
+    void MoveShareRings()
     {
-        var ring = 0;
-        while (true)
+        for (var ring = 0; ring < Spacings; ring++)
         {
-            _sharePositions[ring] = (_sharePositions[ring] + 1) % ShareEntries;
-            ring++;
-            if (ring == Spacings || _shareCountdowns[ring - 1]-- > 0)
+            if (ring > 0)
             {
-                return ring;
+                if (_shareCountdowns[ring - 1]-- > 0)
+                {
+                    return;
+                }
+
+                _shareCountdowns[ring - 1] = Skipped[ring - 1];
             }
 
-            _shareCountdowns[ring - 1] = Skipped[ring - 1];
+            _sharePositions[ring] = (_sharePositions[ring] + 1) % ShareEntries;
         }
     }
 
@@ -268,7 +270,7 @@ public sealed class Statistics(
 
     // Stats_ComputeShares (0x4266d7): each value in percent of their sum, less the smallest step, so that the whole is 99 and three quarters are 74. The
     // values are halved until their sum fits 16 bits.
-    void Write(StatisticsCategory category, uint[] values, int rings)
+    void Write(StatisticsCategory category, uint[] values)
     {
         var sum = values.Aggregate((total, value) => total + value);
         var halvings = 0;
@@ -281,7 +283,7 @@ public sealed class Statistics(
         {
             var hundredfold = (uint)(ushort)(values[player] >> halvings) * 100;
             var share = hundredfold == 0 ? 0 : (hundredfold - 1) / Math.Max(1, sum >> halvings);
-            for (var ring = 0; ring < rings; ring++)
+            for (var ring = 0; ring < Spacings; ring++)
             {
                 Ring(player, (int)category, ring)[_sharePositions[ring]] = (byte)share;
             }

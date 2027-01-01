@@ -328,6 +328,7 @@ public sealed class StatisticsTests
         foreach (var world in new[] { played, taken })
         {
             world.Set(player: 2, land: 90, buildings: 30, strength: 4);
+            world.Set(player: 3, land: 50, buildings: 8, strength: 2);
             world.Statistics.CountMade(1, Good.Bread);
             world.RunTo(20000);
         }

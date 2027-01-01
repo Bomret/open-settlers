@@ -47,16 +47,18 @@ byte first. The buildings and the overall value set no mark.
 
 **Status:** confirmed, **emulated**.
 
-Each category keeps four rings of 112 entries for each player, one byte an entry, from `+0xac4` of the player block. The entry is the share of that check, with no average:
+Each category keeps four rings of 112 entries for each player, one byte an entry, from `+0xac4` of the player block. A ring's index moves to the next entry
+at the checks of the table. Every check then writes its share at the index of all four rings. So an entry of the rings 2 to 4 ends as the share of the last check before the index moves
+again. It is no average:
 
-| Ring | Index | A new entry | Span |
+| Ring | Index | The index moves | Span |
 | --- | --- | --- | --- |
 | 1 | `+0x320` | at every check, 15 seconds | 28 minutes |
 | 2 | `+0x322` | at every 4th check, 1 minute (`0x425d6e`) | 112 minutes |
 | 3 | `+0x324` | at every 20th check, 5 minutes (`0x425dc5`) | 9 hours 20 minutes |
 | 4 | `+0x326` | at every 100th check, 25 minutes (`0x425e18`) | 46 hours 40 minutes |
 
-The first check writes all four rings. The index moves before the write, so the first entry lies at 1. Every ring starts as zeros.
+The first check moves all four indices, so the first entry of each ring lies at 1. Every ring starts as zeros.
 
 ## The goods made
 
