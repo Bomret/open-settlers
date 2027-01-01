@@ -58,7 +58,8 @@ public sealed class SaveSlots(string folder)
     }
 
     /// <summary>
-    /// Saves to a slot and replaces the save in it. Where that fails, the slot keeps what it held.
+    /// Saves to a slot and replaces the save in it. Where that fails, or where the state is one that <see cref="TryRead"/> refuses, the slot keeps what it
+    /// held.
     /// </summary>
     /// <param name="number">The slot, 1 to 10.</param>
     /// <param name="save">The save.</param>
@@ -69,6 +70,12 @@ public sealed class SaveSlots(string folder)
     string? Write(int number, Save save, RuleTables tables, bool replaces)
     {
         var path = PathOf(number);
+        // The person learns it while the game still runs, and no later load finds the game lost.
+        if (StateCheck.Problem(save.State, tables) is { } wrong)
+        {
+            return $"The game was not saved to slot {number}: its state could not be loaded ({wrong}).";
+        }
+
         // The save is whole on the disk before it takes the slot's place, so a full disk or a power cut costs no earlier save.
         var fresh = path + ".new";
         try

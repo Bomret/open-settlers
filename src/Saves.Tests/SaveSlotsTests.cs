@@ -89,6 +89,22 @@ public sealed class SaveSlotsTests : IDisposable
         Directory.GetFileSystemEntries(Path.Combine(_folder, "saves")).Should().Equal(FileOf(3));
     }
 
+    // No load would take the save, so the person learns it while the game still runs.
+    [TestMethod]
+    public void AStateThatNoLoadTakesIsNotSavedAndTheSlotKeepsItsEarlierSave()
+    {
+        Slots.Write(3, PlainSaves.Save(Tables, "the earlier game"), Tables);
+        var later = PlainSaves.Save(Tables, "the later game");
+
+        Slots
+            .Write(3, later with { State = later.State with { PassScanCursor = -1 } }, Tables)
+            .Should()
+            .Be("The game was not saved to slot 3: its state could not be loaded (GameState.PassScanCursor is -1).");
+
+        Slots.TryRead(3, Tables, out var kept, out _);
+        kept!.Name.Should().Be("the earlier game");
+    }
+
     [TestMethod]
     public void TheListHoldsTheTenSlotsWithTheirNamesAndTheEmptyAndTheBrokenOnes()
     {

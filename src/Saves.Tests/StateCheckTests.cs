@@ -127,7 +127,8 @@ public sealed class StateCheckTests : IDisposable
     string? Problem(Save save)
     {
         var slots = new SaveSlots(_folder);
-        slots.Write(1, save, Tables).Should().BeNull();
+        // SaveSlots.Write refuses a broken state, so the file is written past it.
+        File.WriteAllBytes(Path.Combine(_folder, "slot-01.save"), SaveFile.Written(save, Tables));
         slots.TryRead(1, Tables, out _, out var problem);
 
         return problem;

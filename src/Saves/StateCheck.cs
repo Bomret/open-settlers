@@ -11,8 +11,8 @@ using OpenSettlers.Application.Storage;
 namespace OpenSettlers.Saves;
 
 /// <summary>
-/// Finds the value of a read state that no game can have. A rule of the running game would meet it at some later tick and stop the game with an error, so a
-/// save with one is refused. The check finds the values by reflection, and <see cref="StateRanges"/> holds their ranges.
+/// Finds the value of a state that no game can have. A rule of the running game would meet it at some later tick and stop the game with an error, so a state
+/// with one is neither loaded nor saved. The check finds the values by reflection, and <see cref="StateRanges"/> holds their ranges.
 /// </summary>
 static class StateCheck
 {
