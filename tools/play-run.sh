@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs a play script under Movie Maker, from the repository root, and reuses the stored result when its inputs
 # are unchanged (docs/agents/verification.md states the rest):
-#   sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] [--opponents <list>] --fps <n> [--fresh] [--repro] [--timeout <s>]
+#   sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] [--opponents <list|seed>] --fps <n> [--fresh] [--repro] [--timeout <s>]
 # A Godot run that has not ended after --timeout seconds (default 1800) is stopped, and the call exits 6.
 # The input hash does not cover the files of a content folder outside src/, scenes/ and content/, such as an install:
 # after an edit to one, pass --fresh. PLAY_RUN_MISE, PLAY_RUN_GODOT, and PLAY_RUN_DOTNET replace the mise, Godot, and
@@ -10,7 +10,7 @@ set -u
 
 usage() {
   echo "play-run.sh: $1" >&2
-  echo "usage: sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] [--opponents <list>] --fps <n> [--fresh] [--repro] [--timeout <s>]" >&2
+  echo "usage: sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] [--opponents <list|seed>] --fps <n> [--fresh] [--repro] [--timeout <s>]" >&2
   exit 2
 }
 

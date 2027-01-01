@@ -241,14 +241,14 @@ situation and takes named screenshots and dumps, then run it under Movie Maker t
 wrapper, from the repository root:
 
 ```sh
-sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <seed>] [--size <n>] [--opponents <list>] --fps <fps> [--fresh] [--repro] [--timeout <s>]
+sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <seed>] [--size <n>] [--opponents <list|seed>] --fps <fps> [--fresh] [--repro] [--timeout <s>]
 ```
 
 Without `--game-view` the wrapper runs the map view. `--game-view` runs the game view on `--seed` and `--size`.
 `--layout <file>` runs the game view on a layout and implies `--game-view`. A layout holds its own seed and size.
 The wrapper exits 2 on `--layout` with `--seed` or `--size`, on an empty value, and on a missing file.
-`--opponents <list>` names the computer players of a seeded game (`README.md`). The wrapper passes the list on unchecked. A bad
-list, or a list without `--game-view` or with a layout, ends the run with exit 4.
+`--opponents <list|seed>` names the computer players of a seeded game, or takes them from the seed (`README.md`). The wrapper passes the
+value on unchecked. A bad value, or a value without `--game-view` or with a layout, ends the run with exit 4.
 `--content <folder>` names the content folder of the run: `content/basic` for the basic set, `"$SIEDLER_DIR"` for the
 install. The wrapper reads no `SIEDLER_DIR` itself. It resolves the folder to its physical absolute path and passes that
 path to Godot, so `content/basic`, `./content/basic`, `content/basic/`, the absolute path, and a symlink to the folder
@@ -540,6 +540,9 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/seeded-opponents.play` on the game view with `--opponents 3:40:40:40`, seed `8765432187654321`, and size 1, with the install or
   `--content content/basic`: a computer player sites its own castle with no layout. A person builds a guard hut near it, and the computer player
   attacks the hut and captures it. A new seed starts a new game with the same computer player. The run lines are in the script's header.
+- `play/derived-opponents.play` on the game view with `--opponents seed`, seed `1234567812345678`, and size 1, with the install or
+  `--content content/basic`: the seed gives three computer players. A new seed starts a new game with the one computer player that it gives.
+  The dumps list the computer players. The run lines are in the script's header.
 - `play/waterways.play` (the install) and `play/waterways-basic.play` (`--content content/basic`, no install) on
   `layouts/waterways.jsonc`: the whole boat chain through the game view's controls. The computer player's boatman carries
   a log. A person builds a boat builder, raises its planks in the Settings list, and draws a water road with the Road

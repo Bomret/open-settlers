@@ -1,0 +1,22 @@
+# The computer players that the world number gives (docs/rules/map-start.md, "The opponents from the seed"), on the launch value seed. The number
+# 1234567812345678 fills the seats 1 to 3 with the characters 6, 7, and 7. The number 8765432187654321, typed in the view, fills seat 1 alone with the
+# character 2. The dumps list each computer player as computer-N.
+# Run it on the basic set and on the install:
+#   sh tools/play-run.sh derived-opponents --content content/basic --game-view --seed 1234567812345678 --size 1 --opponents seed --fps 10 --timeout 300
+#   sh tools/play-run.sh derived-opponents --content "$SIEDLER_DIR" --game-view --seed 1234567812345678 --size 1 --opponents seed --fps 10 --timeout 300
+wait 0.3
+expect-count building = 0
+dump three
+fast-forward until count building >= 1 max 3000
+wait 0.3
+shot sited
+
+seed 8765432187654321
+wait 0.3
+expect-count building = 0
+dump one
+fast-forward until count building >= 1 max 3000
+name castle 18 10 castle
+expect castle.player = 1
+wait 0.3
+shot new-number 18 10 6
