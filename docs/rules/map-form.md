@@ -278,9 +278,9 @@ beside it, `src/Domain/Owner.cs`, and `src/Domain/Transport/RoadSet.cs`), and `M
 through `Map.At`, the objects through `Map.Objects` (a column, a row, and an object for each node that holds one),
 and the deposits through `Map.Deposits`. The typed map keeps every bit of a layer as a named field or a raw value (an
 object code with no name, a terrain code, a deposit type), so the layers come back exactly. The lake detail and the
-deposit are one byte of the original, so the node holds them as one pair of values. The engine departs from the program in two places: it
-keeps columns and rows where the program keeps masked offsets, and it throws where the program would scan
-without end.
+deposit are one byte of the original, so the node holds them as one pair of values. The engine departs from the program in three
+places: it keeps columns and rows where the program keeps masked offsets, it floods no tile a second time in
+`MapGen_KeepMainLand`, and it throws where the program would scan without end.
 
 The harness command `gen:N:S0,S1,S2` in `tools/GhidraDump/EmulateMapStart.java` runs `MapGen_Generate`
 for the size value N and the map seed words from the original's size code through the end of

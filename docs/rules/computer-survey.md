@@ -199,7 +199,7 @@ names its own goods (a **stand-in** of [Layouts](layouts.md#the-castles-goods)),
 
 ## The survey
 
-**Status:** confirmed by the emulator (the verb `update`: nine scenarios of 12 to 60 calls of the whole `Ai_UpdatePlayer`, on maps of the three sizes and for the characters 1, 2, 3, 4, 5, 6, 7, 9, and 11, with
+**Status:** confirmed by the emulator (the verb `update`: nine scenarios of 12 to 60 calls of the whole `Ai_UpdatePlayer`, on maps of the sizes 1 to 3 and for the characters 1, 2, 3, 4, 5, 6, 7, 9, and 11, with
 the nodes, the evaluator's verdict, byte 3 of the block, the generator words after each call, the counter arrays, and the goal lists 0 to 34).
 
 `Ai_UpdatePlayer` (`0x474da3`) is called for the player `phase & 3` by `Ai_PhaseUpdate` (`0x429580`) where the player's byte 2 holds bits 7 and 6 (the
