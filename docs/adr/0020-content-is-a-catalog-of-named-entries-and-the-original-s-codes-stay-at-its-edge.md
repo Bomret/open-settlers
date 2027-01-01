@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0032](0032-a-players-commands-apply-in-the-order-given.md)
+
 Amends [ADR 0010](0010-open-settlers-names-what-the-original-left-as-codes.md),
 [ADR 0013](0013-the-simulation-is-typed-and-the-original-s-bytes-stay-at-its-edge.md),
 [ADR 0016](0016-jobs-are-types-and-each-layer-finds-its-job-modules.md), and

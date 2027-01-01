@@ -70,7 +70,7 @@ sealed record StandInBuilding
     /// <summary>Whether the builder of the site takes a second figure.</summary>
     public required bool SecondFigure { get; init; }
 
-    /// <summary>The rank that breaks a tie between two building types, the lower first, 1 to 255.</summary>
+    /// <summary>The building type's place in an order of the types, the lower first, 1 to 255. No rule reads it (ADR 0032).</summary>
     public required int TieRank { get; init; }
 
     /// <summary>How many knights the building holds, 1 to 15; 0 for a type that is no military building.</summary>
@@ -135,7 +135,7 @@ sealed record StandInRules
     /// <summary>The door speeds of the castle: standing, then constructing.</summary>
     public required (byte Standing, byte Constructing) CastleDoor { get; init; }
 
-    /// <summary>The castle's rank that breaks a tie between two building types, 1 to 255.</summary>
+    /// <summary>The castle's place in the order of the building types, 1 to 255 (<see cref="StandInBuilding.TieRank"/>).</summary>
     public required int CastleTieRank { get; init; }
 
     // The castle's weight (a stand-in, the project's own): a military building weighs the knights it holds, and the castle holds more than the

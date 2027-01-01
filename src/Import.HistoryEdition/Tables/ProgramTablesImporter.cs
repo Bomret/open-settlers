@@ -829,7 +829,7 @@ static class ProgramTablesImporter
                     Name = type.Name,
                     NameEvidence = type.Evidence,
                     OriginalCode = type.Code,
-                    // Two commands of one tick that differ only in the type come in the order of the original's codes.
+                    // The types' order is the order of the original's codes. No rule reads it (ADR 0032).
                     TieRank = type.Code,
                     Size =
                         tabled && sizes[type.Code] is 0 or 1 or 2 ? (BuildingSize)sizes[type.Code] : BuildingSize.None,
