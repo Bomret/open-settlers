@@ -84,8 +84,14 @@ esac
   --head <branch> --state open` (or `GET /repos/Bomret/open-settlers/pulls?head=Bomret:<branch>&state=open`).
   Leaving `state=open` off would surface closed and merged pull requests too, including an old one left
   over from a reused branch name — never widen the filter to catch one of those.
-- **`<tested-tip-sha>` above is never read from the host.** It is the local tip of the branch whose tests passed,
-  resolved with `git rev-parse <branch>`. The host's own head sha is never the merge's pin.
+- **Find every pull request of a head branch**, to learn whether a branch already has one: `gh pr list --head <branch>
+  --state all --limit 100 --json number,state,isDraft,isCrossRepository,headRefOid,title,url`. Leave out an entry with
+  `isCrossRepository` true, because its branch is another repository's. `state` reads `OPEN`, `CLOSED`, or `MERGED`. An old
+  one of a reused branch name is listed too, so compare each `headRefOid` with the branch's own commits. A failed call, or
+  one that returns 100 entries, is a failed listing and never "none".
+- **`<tested-tip-sha>` above is never read from the host.** It is the local tip of the branch whose tests passed, or whose
+  local suite result the operator waived for that commit, resolved with `git rev-parse <branch>`. The host's own head
+  sha is never the merge's pin.
 
 ## Check status
 
@@ -143,6 +149,8 @@ Only an open pull request is edited.
   A failed read, a merged or closed pull request, a failed producer, or an empty result stops the chain
   before the edit, and the body stays as it was. Never pass the body on stdin from a pipe: a pipe drops
   the producer's exit status, and an empty body would replace the pull request's own.
+- **Edit the title**: `gh pr edit <number> --title "$title"`, on an open pull request only, `title` set from the quoted
+  heredoc of **Open the PR**.
 
 ## Close the pull request
 
@@ -158,3 +166,8 @@ Close a pull request only when the operator says so. A close leaves it unmerged.
 
 A review of a scope branch compares its tip with the scope's range base, the commit the branch's own changes start
 from. The automated workflow computes it. For any other range, use `git merge-base <base> <scope-branch>`.
+
+## Seed deviations
+
+- Kept section: Merge gate — kept by the operator (2027-01-01)
+- Kept section: Compute the base — kept by the operator (2027-01-01)

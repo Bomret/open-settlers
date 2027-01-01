@@ -23,13 +23,13 @@ step makes, creating issues and writing anchor lines, live in `docs/agents/issue
   Default `triage`.
 - **Intent label:** `intent`, the label an **intent record** carries, and the only label it carries.
   Default `intent`.
-- **Tooling:** REST, sent through `gh api` (see *Tooling* below).
+- **Tooling:** REST, sent through `gh api`.
 
 ## Field mapping (slice → GitHub)
 
 - `id` ↔ the issue **`number`** (`#<n>`). The run ledger records the slice-id ↔ `#<n>` mapping.
-- `title` ↔ issue title. `spec` ↔ issue body ("What to build"). `acceptance` ↔ a `- [ ]` checklist in the
-  body.
+- `title` ↔ issue title. `spec` ↔ the issue body's `## What to build` section. `acceptance` ↔ the `- [ ]`
+  checklist of its `## Acceptance` section.
 - `test-applicability` ↔ a label: `behavior` | `mechanical` | `docs`.
 - `depends-on` ↔ a native **`blocked_by` dependency**, one per blocker. Sub-issues model the epic
   relation, a different relation from blocking.
@@ -39,7 +39,7 @@ step makes, creating issues and writing anchor lines, live in `docs/agents/issue
   - `**Blocked by feature:** #<n>`, the anchor dependency: another feature's scope anchor.
   - `**Deploy:** <target>[, <target>]` or `**Deploy:** none`: `docs/agents/deployment.md`'s targets.
   - `**Repairs:** #<n>`: the scope anchor of the feature this one repairs. It blocks nothing.
-  - `**Absorbs:** #<n>[, #<n>]`: every open triage record the scope absorbed. It blocks nothing.
+  - `**Absorbs:** #<n>[, #<n>]`: every open record the scope absorbed. It blocks nothing.
   - `**Intent:** #<n>[, #<n>]`: every intent record a plan of this feature was seeded from. It blocks nothing.
   - `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`: the plan's structural verdict. Every plan
     writes it, an anchor without it reads as unjudged, and it blocks nothing.
@@ -64,6 +64,7 @@ step makes, creating issues and writing anchor lines, live in `docs/agents/issue
     and is no slice.
   - **A lone anchor.** An anchor with no child that carries a `test-applicability` label is its own lone
     slice: read it with **Read a slice**.
+  - **An abandoned child.** A child whose `state_reason` is `not_planned` (**Close as abandoned**) is no slice.
   - **The sub-issue cap.** GitHub holds at most 100 sub-issues under one parent, so a feature holds at most
     100 slices (`docs/agents/issue-tracker-plan.md`'s plan calls refuse more before any create).
 - **Read a slice:** `GET /repos/Bomret/open-settlers/issues/<number>`. A record's parent anchor is the answer of
@@ -170,8 +171,8 @@ The identifier is a GitHub **login**.
 
 - **Resolve the operator:** `GET /user` and take its `login`.
 - **Read an issue's assignees:** the `assignees[].login` values on the issue object, an empty array for an
-  unassigned issue. The first read takes them from **List the candidates**, and a later read is a fresh
-  **Read a slice**.
+  unassigned issue. An anchor's first read takes them from **List the candidates**. A later read of it, and
+  every read of another issue, is a fresh **Read a slice**.
 - **Replace an issue's assignees:** write `{ "assignees": ["<login>"] }` to a file and send it with
   `PATCH /repos/Bomret/open-settlers/issues/<number>` (`gh api -X PATCH repos/Bomret/open-settlers/issues/<number> --input
   "$f"`), then read the `assignees` array back with **Read a slice**.
@@ -298,16 +299,6 @@ The implementation run moves each issue at every lifecycle point:
 The **epic** takes the label `in-progress` when the run starts and stays open through every slice merge.
 The wrap-up step closes it. A **single-slice feature has no epic**: its lone issue keeps the `in-progress`
 label through the merge, and closes once, when the wrap-up step runs.
-
-## Tooling — REST or `gh`
-
-REST is the documented path: it returns JSON, so `number` and `id` both come straight off the create
-response, which is what the ledger's slice-id mapping and both relation calls need.
-
-`gh` is a reasonable alternative when it's installed and already authenticated — `gh issue create
---parent <epic-number>` collapses create-and-link into one call, resolving the `sub_issue_id` for you.
-Its cost: `gh issue create` prints the issue URL rather than JSON, so the `number` has to be parsed off
-the URL and the global `id` fetched separately — and the dependency write needs that `id` regardless.
 
 ## When a skill says "load slices from the store"
 
