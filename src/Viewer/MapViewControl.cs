@@ -126,6 +126,8 @@ public partial class MapViewControl(
     LineEdit _seed = null!;
     OptionButton _size = null!;
     Label _message = null!;
+    Label _result = null!;
+    ResultMessage _resultMessage = new(winnerAtStart: null);
     Control _canvas = null!;
     Node2D _world = null!;
 
@@ -494,6 +496,7 @@ public partial class MapViewControl(
 
         _ticks.Text = SeedBarTime.Of(_game.TickCount, _pacer.Paused);
         _logs.Text = CastleReadout.Bar(_game);
+        RefreshResult(seconds: 0);
         RefreshSettings();
         RefreshStoragePanel();
         Redraw();
@@ -548,6 +551,9 @@ public partial class MapViewControl(
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
         };
         bar.AddChild(_message);
+        // The result has a line of its own under the bar, so it takes no width from a problem and the readouts.
+        _result = new Label { Visible = false };
+        column.AddChild(_result);
         _ticks = new Label { Visible = _gameView };
         bar.AddChild(_ticks);
         _logs = new Label { Visible = _gameView };
@@ -896,6 +902,7 @@ public partial class MapViewControl(
             _revisionDrawn = 0;
             DrawPreview();
             _pacer.Reset();
+            _resultMessage = new ResultMessage(_game!.Winner);
         }
     }
 
@@ -913,6 +920,7 @@ public partial class MapViewControl(
 
             _ticks.Text = SeedBarTime.Of(_game.TickCount, _pacer.Paused);
             _logs.Text = CastleReadout.Bar(_game);
+            RefreshResult(delta);
             RefreshSettings();
             RefreshStoragePanel();
             // Evaluated each frame, so the watch sees every change.
@@ -1287,6 +1295,13 @@ public partial class MapViewControl(
             settlers: _settlersProblem
         );
         _message.Modulate = new Color(1, 0.4f, 0.4f);
+    }
+
+    void RefreshResult(double seconds)
+    {
+        _resultMessage.Update(_game!.Winner, seconds);
+        _result.Text = _resultMessage.Text;
+        _result.Visible = _resultMessage.Text.Length > 0;
     }
 
     void Redraw()

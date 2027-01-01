@@ -27,6 +27,7 @@
     <Using Include="OpenSettlers.Domain.World" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="statistics.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
       Include="Jobs/boat-builder-emergency.txt"
       Link="boat-builder-emergency.txt"

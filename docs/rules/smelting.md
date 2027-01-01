@@ -101,6 +101,5 @@ counts the stretches left.
   class bytes with rank 0, and `RankOf` shifts a base rank by the goods one fill byte holds.
 - The coal's rank base is `DistributionSetting.IronSmelterCoal` or `GoldSmelterCoal`; a command that changes the setting changes the next
   requests ([Distribution settings](distribution.md)).
-- **Not ported:** the player's count of goods made, which the step out raises.
 - The basic set asks coal in class 7 of the first word, iron ore in class 0, gold ore in class 1, and iron in class 2 of the second word
   (**stand-ins**, `content/basic/rules/goods.jsonc`), with a step for each in the three distribution orders.

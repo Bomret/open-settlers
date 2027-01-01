@@ -7,7 +7,7 @@ namespace OpenSettlers.Application.Jobs;
 /// <c>0x42df73</c>) keeps the ranks of its flag's two requests, the start routine of job 10 at the door (<c>0x43d035</c>) writes them, and
 /// state 0x1e (<c>0x434133</c>) takes a coal and an ore out of the building's fill, works in stretches of 0x180 clock units, and sends the
 /// worker out with the iron or the gold (state 0xb, <c>0x43e1d0</c>), who lays it on the flag (state 0xd, <c>0x43c6aa</c>) and goes back in.
-/// **Not ported:** the player statistic the step out counts (the goods made). It is the rules module of the smelter worker job
+/// The step out counts the good for the player's statistics. It is the rules module of the smelter worker job
 /// (<see cref="JobRules{TJob}"/>) and takes the two-input request (<see cref="TwoInputRequest"/>) from its parts.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
@@ -138,7 +138,7 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
         _history.RecordSettler(slot, EventType.Smelts, Cause.Settlers);
         if (done)
         {
-            _hut.StepOutWithGood(slot, settler);
+            _hut.StepOutWithNewGood(slot, settler);
         }
     }
 

@@ -13,16 +13,9 @@ Goal and done condition: [roadmap, M13](../roadmap.md#m13-free-play-release). Ma
 - `0x468ba9`, `0x468c1c`: reset a start-screen page. likely
 - `0x4694f8`: an action of the start screen. likely
 
-## Win and loss
+## Win and loss, statistics
 
-- `0x42639a`: sums player `+0x116` over the four players and, above 49, checks `+0x5e` and `+0x380`.
-  The best candidate for the end of a game. guess
-- `0x4615cf`: see [M9](m9-military.md); a lost castle can end a game. guess
-
-## Statistics
-
-- `0x4266d7`, `0x426664`, `0x426350`, `0x42637e`: shares and helpers of `Stats_RecordHistory`
-  (known). likely
+Settled: [Statistics and the winner](../rules/statistics.md).
 
 ## Panels and messages
 

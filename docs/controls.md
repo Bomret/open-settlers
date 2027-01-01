@@ -143,7 +143,7 @@ and nothing on or around the node south-east of it but such a flag. Connect the 
 building site has no worker. A finished guard hut, watchtower, or large castle asks your storages for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). An occupied building
 then asks your storages for gold up to the room of its type and keeps what arrives ([Gold and morale](rules/military-gold.md)). The list of the things names each
-military building's `gold` and `gold-coming`, and the game's dump ends with the player's `morale`, `gold-total`, and `strength`, then `phases` (33, or 49 in a game with a computer player) and a `computer-N` line for each computer player with its character, intelligence, and executor state. The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
+military building's `gold` and `gold-coming`, and the game's dump ends with the player's `morale`, `gold-total`, and `strength`, then `phases` (33, or 49 in a game with a computer player), a `computer-N` line for each computer player with its character, intelligence, and executor state, and `winner`. The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
 The History Edition set has the 23 building buttons above, in that order. A content set that adds building types has one more
 button for each. The added buttons follow Boat builder, sorted among themselves by stable name. A button's text is the stable
@@ -300,6 +300,13 @@ closes the panel. Only the buttons take a click. A click on the rest of the pane
 storage, on a site, or with any button on (Flag, Road, a building, Remove, Geologist, Attack) opens no panel. The panel is a stand-in for the
 original's storage window. The map view has no storage panel. In the play script the `button` step presses the six switch buttons and
 Close storage by these labels while the panel is open.
+
+### Winning and losing
+
+You win when you hold more than 75% of the land that all players own and more than 75% of the strength of all knights. The game checks this every 15 seconds
+of game time. Nobody wins before the finished buildings of all players reach a minimum together. Another player wins in the same way, and then you lose
+([Statistics and the winner](rules/statistics.md)). A line under the seed bar then shows `You have won the game.` or `You have lost the game.` for 10 seconds, once, also
+while the game is paused. You can play on, and the winner stays the same. In a game without an opponent the line never shows.
 
 ### Pause
 

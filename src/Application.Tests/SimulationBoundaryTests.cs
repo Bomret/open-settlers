@@ -79,6 +79,7 @@ public sealed class SimulationBoundaryTests
             History = null!,
             Causes = null!,
             Clock = null!,
+            Statistics = null!,
             Draws = null!,
             Movement = null!,
             Behaviours = null!,

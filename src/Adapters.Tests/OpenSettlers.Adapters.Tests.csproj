@@ -127,6 +127,8 @@
     <None Include="Settlers/worker-walks.txt" Link="worker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Transport/carrier-walks.txt" Link="carrier-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="golden.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="statistics-games.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Application.Tests/statistics.txt" Link="statistics.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Military/attack-launches.txt" Link="attack-launches.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Storage/baker-materials.txt" Link="baker-materials.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Buildings/baker-removals.txt" Link="baker-removals.txt" CopyToOutputDirectory="PreserveNewest" />

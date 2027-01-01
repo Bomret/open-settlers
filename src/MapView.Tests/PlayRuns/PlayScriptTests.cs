@@ -401,6 +401,7 @@ public sealed class PlayScriptTests
     [DataRow("expect zoom = big", "not a number")]
     [DataRow("expect zoom = 1 2", "not a number")]
     [DataRow("expect seed < 3", "takes only '='")]
+    [DataRow("expect winner > 0", "'winner' takes only '=', not '>'")]
     [DataRow("expect digest < 3", "takes only '='")]
     public void ABadExpectIsAProblemNamingItsLine(string line, string reason)
     {

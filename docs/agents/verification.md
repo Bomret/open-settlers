@@ -494,6 +494,9 @@ script alone. Add a layout only where none of them holds the situation.
   The run line is in each script's header.
 - `play/military-settings.play` on the game view with the install (seed `1234567812345634`, size 1): the military settings of the Settings list, pressed and set, and the castle's defenders and the hinterland occupation changed. The basic set's counterpart is `play/basic-military-settings.play`, listed below.
 - `layouts/war.jsonc` with `play/war.play` (the install) and `play/basic-war.play` (`--content content/basic`, no install): the whole war. The castle sends gold to a border guard hut, the attackers setting is raised, knights attack a second party's guard hut, the fight is won, and the hut is captured, each script ending on a pinned digest. The territory is no play field; the captured hut's owner is the check. The run line is in each script's header.
+- `layouts/game-won.jsonc` with `play/basic-game-won.play` and `layouts/game-lost.jsonc` with `play/basic-game-lost.play` (`--content content/basic`, no install):
+  one side holds the land and all knights, and wins once the buildings it builds in the game bring the weights of all buildings to 50. The scripts read `winner` and
+  show the text of the result. `play/basic-game-alone.play` on the game view shows that a game without an opponent tells none.
 - `layouts/two-players.jsonc` with `play/two-players.play` (the install) and `play/basic-two-players.play` (`--content content/basic`, no install):
   two players with the same economy on mirrored ground, player 1's castle 16 rows south of player 0's. Both castles draw, each
   woodcutter and sawmill has its worker, and each sawmill saws logs of its own woodcutter into planks for its own castle. The run line is in each

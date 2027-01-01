@@ -10,8 +10,8 @@ namespace OpenSettlers.Application.Jobs;
 /// 0x28 (<c>0x432e04</c>) takes a plank and an iron out of the building's fill, works in three stretches of 0x600 clock units (the first 0x5ff),
 /// picks the tool by the player's nine tool weights with one draw of the game's generator, and sends the worker out with it (state 0xb,
 /// <c>0x43e1d0</c>), who lays it on the flag (state 0xd, <c>0x43c6aa</c>) and goes back in. In a plank emergency of the player's emergency
-/// program (<see cref="EmergencyState.PlankShortage"/>, <c>0x42e59d</c>, the test of the flag byte's bit 1) the handler sets the plank rank to 0. **Not ported:** the player
-/// statistic the step out counts (the goods made). It is the rules module of the toolmaker job (<see cref="JobRules{TJob}"/>) and takes the two-input request
+/// program (<see cref="EmergencyState.PlankShortage"/>, <c>0x42e59d</c>, the test of the flag byte's bit 1) the handler sets the plank rank to 0. The step out
+/// counts the good for the player's statistics. It is the rules module of the toolmaker job (<see cref="JobRules{TJob}"/>) and takes the two-input request
 /// (<see cref="TwoInputRequest"/>) from its parts.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
@@ -180,7 +180,7 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
         _history.RecordSettler(slot, EventType.MakesTools, Cause.Settlers);
         if (done)
         {
-            _hut.StepOutWithGood(slot, settler);
+            _hut.StepOutWithNewGood(slot, settler);
         }
     }
 

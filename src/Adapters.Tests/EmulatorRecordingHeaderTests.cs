@@ -12,8 +12,8 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed partial class EmulatorRecordingHeaderTests
 {
-    // The recordings that tests read through EmulatorFixture.Load. morale-formula.txt is read by Domain.Tests, computer-phases.txt by
-    // Application.Tests, and computer-characters.txt by Import.HistoryEdition.Tests; this project links them in.
+    // The recordings that tests read through EmulatorFixture.Load. morale-formula.txt is read by Domain.Tests, computer-phases.txt and
+    // statistics.txt by Application.Tests, and computer-characters.txt by Import.HistoryEdition.Tests; this project links them in.
     static readonly string[] Recordings =
     [
         "attack-launches.txt",
@@ -70,6 +70,8 @@ public sealed partial class EmulatorRecordingHeaderTests
         "settler-searches.txt",
         "slot-releases.txt",
         "smelter-removals.txt",
+        "statistics-games.txt",
+        "statistics.txt",
         "storage-searches.txt",
         "storage-switches.txt",
         "storehouse-stands.txt",

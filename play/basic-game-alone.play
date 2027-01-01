@@ -1,0 +1,9 @@
+# A game without an opponent (docs/rules/statistics.md) with the basic content set: player 0 is the winner from the start, and the game view tells nothing, also
+# after the checks (the shot "alone"). Run it with no install:
+#   sh tools/play-run.sh basic-game-alone --game-view --seed 1234567812345678 --size 1 --content content/basic --fps 10
+wait 0.3
+expect winner = 0
+fast-forward until ticks >= 800 max 1000
+expect winner = 0
+wait 0.3
+shot alone

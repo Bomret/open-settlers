@@ -118,4 +118,4 @@ given back), the goods on their way to the mine's flag are taken back (`ReleaseG
   byte as a deposit; the object test refuses such a node in both, so no try differs.
 - The basic set's `digs` keys, goods with class 0 for the food (`fish`, `meat`, `bread`), and its hand-out steps for that class are
   stand-ins (`content/basic/`).
-- **Not ported:** the player statistic of the goods made and the message slots.
+- **Not ported:** the message slots.

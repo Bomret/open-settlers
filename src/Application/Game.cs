@@ -94,6 +94,17 @@ public sealed class Game(GameParts parts)
     /// </summary>
     public GameHistory History => _parts.History;
 
+    /// <summary>
+    /// The statistics of the game: each player's shares, their history, and the goods made (<c>docs/rules/statistics.md</c>). They are outside
+    /// <see cref="Digest"/>; no rule reads them.
+    /// </summary>
+    public Statistics Statistics => _parts.Statistics;
+
+    /// <summary>
+    /// The number of the player who won, or null while none has (<see cref="Statistics.Winner"/>). Play goes on after it, and it never changes again.
+    /// </summary>
+    public int? Winner => _parts.Statistics.Winner;
+
     /// <summary>The game clock, in clock units (16 bits, 8 for each tick): the settlers' timers and stamps count in it.</summary>
     public GameClock Clock => _parts.Clock;
 
@@ -324,11 +335,15 @@ public sealed class Game(GameParts parts)
     /// </summary>
     public void Enqueue(Command command) => _parts.Queue.Add(command, TickCount);
 
-    /// <summary>Applies the commands due at this tick, then runs the tick's pass and advances the tick count by one.</summary>
+    /// <summary>
+    /// Applies the commands due at this tick, then runs the tick's pass, records the statistics at its end, as the original's main loop does
+    /// (<c>0x425a10</c>), and advances the tick count by one.
+    /// </summary>
     public void Tick()
     {
         ApplyCommands();
         _parts.Pass.Run();
+        _parts.Statistics.Record();
         TickCount++;
     }
 

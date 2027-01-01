@@ -95,6 +95,13 @@ static class GameBench
         var goods = new GoodsTransport(movement, flags, network, history, buildings);
         var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws);
         var causes = new Causes(history, buildings, walkHome);
+        var territory = new Territory(map, buildings, tables);
+        var statistics = new Statistics(
+            players,
+            territory.OwnedNodes,
+            clock,
+            tables.Catalog.Goods.Select(entry => new Good { Name = entry.Name })
+        );
         var hut = new HutWork(
             movement,
             settlers,
@@ -103,7 +110,8 @@ static class GameBench
             draws,
             walkHome,
             (flag, place, good) => goods.LayGood(flag, place, good),
-            () => causes.InLayout
+            () => causes.InLayout,
+            statistics
         );
         var roster = new CastleRoster(
             movement,
@@ -134,7 +142,6 @@ static class GameBench
             (player, good) => storages.Of(player).Add(good),
             () => causes.InLayout
         );
-        var territory = new Territory(map, buildings, tables);
         var supplies = settlerSupply
             ? new SettlerSupplies(
                 [.. Enumerable.Repeat(settlerRate, Territory.Players)],
@@ -329,6 +336,7 @@ static class GameBench
                 History = history,
                 Causes = causes,
                 Clock = clock,
+                Statistics = statistics,
                 Draws = draws,
                 Movement = movement,
                 Behaviours = behaviours,

@@ -183,8 +183,8 @@ lists the names the content set knows. Every one of the original's 26 goods load
 goods then gives the good a destination and a direction ([Goods at a flag](goods.md#the-turn-of-a-flags-goods)).
 
 The original's put takes the first empty place and checks nothing. The layout names the place. The engine refuses a
-node with no flag, a place outside the flag's 8 places, and a place that holds a good. The engine does not port the
-player block's counter of goods on flags (`0x436b46`).
+node with no flag, a place outside the flag's 8 places, and a place that holds a good. A good of the list counts as no
+[good made](statistics.md#the-goods-made): no worker made it.
 
 ## Finished buildings
 

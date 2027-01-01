@@ -92,6 +92,5 @@ One draw of the game's settler generator (`Rng_StepSettler`, `0x44257a`) picks t
   iron in the one its entry names, each from its own base rank (`DistributionSetting.ToolmakerPlanks` and `ToolmakerIron`).
 - A tool made goes to the castle as any good that asks for no building does (class "storage"), and a building that waits for a worker whose tool
   the stock lacks asks again and gets him ([Construction](construction.md)).
-- **Not ported:** the player's count of goods made.
 - The basic set asks planks in class 2 of the first word and iron in class 2 of the second word (**stand-ins**, `content/basic/rules/goods.jsonc`),
   with a step for each in the three distribution orders, and draws the working toolmaker as it draws the other workers at work.

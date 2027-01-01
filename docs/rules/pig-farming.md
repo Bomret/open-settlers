@@ -83,7 +83,7 @@ counts it at the pass 12709.
 ## The step out and the pig
 
 The step out (state `0xb`, `0x43e228`) and the put (state `0xd`, `0x43c6aa`) are the sawmiller's ([the step out](sawmilling.md#the-step-out-and-the-plank)); the pig goes on the flag's first empty place and
-then to a flag that asks for it, a butcher's shop's ([Butchering](butchering.md)), or to the castle. The count of goods made (`0x43e1d0`) is **not ported**.
+then to a flag that asks for it, a butcher's shop's ([Butchering](butchering.md)), or to the castle. The step out counts the good ([the goods made](statistics.md#the-goods-made)).
 
 ## The castle's hand-out
 

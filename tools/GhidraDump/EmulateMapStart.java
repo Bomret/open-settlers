@@ -294,6 +294,8 @@
 //   seeded:N:S0,S1,S2:PLAYERS:PASSES:EVERY
 //                            a free game on the map of gen:N:S0,S1,S2 with the start parameters PLAYERS, started by the original's own player setup, for PASSES
 //                            whole passes: the castles the computer players' executor places and, every EVERY passes, the generator; see the method seeded
+//   stats:PASSES:WINNER:CHANGES
+//                            the statistics routine 0x425cb9 alone, called once in each of PASSES passes of 8 clock units; see the method stats
 //   character:C
 //                            the routine 0x420ba0 for the character C (decimal, 1 to 11) on a zeroed player block: it prints the six words
 //                            it stores at +0x18e, +0x190, +0x192, +0x194, +0x196, and +0x198 (hexadecimal, words=).
@@ -447,6 +449,8 @@
 //                            and f44= as that click does
 //   #tr=X0,Y0,X1,Y1,VALUE;...  the terrain byte of every node of the rectangle (corners included, decimal, the lower triangle
 //                            in the low nibble), written after the castle and before the flags and the roads, as a hand-drawn lake
+//   #stats=on                (the verbs that run simulationPass) runs the statistics routine 0x425cb9 at the end of each pass, as the main
+//                            loop 0x425a10 does, and prints a line "stats" for each pass it recorded something in; see recordStatistics
 //   #stores=ENTRY;ENTRY...   storages. ENTRY is HEAD/STOCK/WAITING/SWITCHES: HEAD X,Y[,PLAYER] a new finished storehouse with its flag at X,Y (the
 //                            flag button of player 0 puts it where none stands), whose handler's first turn (0x42ecc7) and keeper's start (0x43cbac)
 //                            run, or @X,Y the finished building at that node, which takes a storage item with no keeper; STOCK ENTRY=COUNT+... (the word
@@ -610,6 +614,7 @@ public class EmulateMapStart extends GhidraScript {
                         cycle(rest);
                     }
                     case "seeded" -> seeded(rest);
+                    case "stats" -> stats(rest);
                     case "warn" -> warn(rest);
                     case "sitepass" -> sitepass(rest);
                     case "toolmaker" -> toolmaker(rest);
@@ -734,6 +739,8 @@ public class EmulateMapStart extends GhidraScript {
         terrainApplied = false;
         boatmenComing = false;
         boatmenApplied = false;
+        statistics = false;
+        statisticsApplied = false;
         settingsText = "";
         watches.clear();
     }
@@ -779,6 +786,11 @@ public class EmulateMapStart extends GhidraScript {
 
     private boolean boatmenApplied;
 
+    /** The scenario setting "stats=on": see the header. */
+    private boolean statistics;
+
+    private boolean statisticsApplied;
+
     /** Reads the settings that follow a "#" in a command: stores=ENTRY;ENTRY... and slots=N. */
     private void scenarioSettings(String text) {
         settingsText = text;
@@ -823,6 +835,12 @@ public class EmulateMapStart extends GhidraScript {
                     }
                     boatmenComing = true;
                 }
+                case "stats" -> {
+                    if (!pair[1].equals("on")) {
+                        throw new IllegalArgumentException("the setting stats takes on, not " + pair[1]);
+                    }
+                    statistics = true;
+                }
                 default -> throw new IllegalArgumentException("unknown setting " + setting);
             }
         }
@@ -846,6 +864,9 @@ public class EmulateMapStart extends GhidraScript {
         }
         if (boatmenComing && !boatmenApplied) {
             throw new IllegalArgumentException("the verb does not apply the setting boatmen=coming");
+        }
+        if (statistics && !statisticsApplied) {
+            throw new IllegalArgumentException("the verb does not apply the setting stats=on");
         }
         if (!terrainSetting.isEmpty() && !terrainApplied) {
             throw new IllegalArgumentException("the verb does not apply the setting tr=" + terrainSetting);
@@ -4127,6 +4148,158 @@ public class EmulateMapStart extends GhidraScript {
         }
     }
 
+    private static final int STAT_CATEGORIES = 4;
+    private static final int STAT_RINGS = 4;
+    private static final int SHARE_ENTRIES = 0x70;
+    private static final int GOODS_ENTRIES = 0x78;
+    private static final int GOODS = 26;
+
+    /**
+     * stats:PASSES:WINNER:CHANGES runs the statistics routine 0x425cb9 alone on four zeroed player blocks, once in each of PASSES passes of 8
+     * clock units, from the clock 0 and the counters Game_ResetCounters (0x42593a) leaves, in a free game (+0x352 2). WINNER is the word +0x5e
+     * at the start, as the player setup 0x42055e leaves it: -1, or 0 for a game where no other player is in the game. CHANGES are
+     * PASS=P,FIELD,VALUE separated by ;, each written into the block of player P before that pass: land (+0x112), build (+0x116), strength
+     * (+0x11a), morale (+0x184), and made and the number of a good (the byte -0x6f + good). The form random@SEED writes random values into
+     * all of them before the first pass and after each pass that recorded something. After the last pass it prints each ring that holds a byte other than
+     * 0, without the zero bytes at its end: "shares ring=P,C,R" for the player, the category (0 overall, 1 land, 2 buildings, 3 strength), and
+     * the ring (0 to 3), and "goods ring=P,G" for the good G.
+     */
+    private void stats(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        int passes = Integer.parseInt(parts[0]);
+        zero(STATE, 0x400);
+        zero(PLAYERS, 0xb000);
+        putInt(STATE + 0x352, 2);
+        for (int p = 0; p < 4; p++) {
+            putInt(STATE + 0x64 + 4L * p, seatBlock(p));
+            putWord(seatBlock(p), p);
+        }
+        prepare();
+        call(0x42593a);
+        putWord(STATE + 0x5e, Integer.parseInt(parts[1]) & 0xffff);
+        java.util.Random random = parts[2].startsWith("random@") ? new java.util.Random(Long.parseLong(parts[2].substring(7))) : null;
+        boolean due = true;
+        for (int pass = 1; pass <= passes; pass++) {
+            if (random != null) {
+                if (due) {
+                    randomStatistics(random);
+                }
+            } else {
+                for (String change : parts[2].split(";")) {
+                    String[] pair = change.split("=");
+                    if (pair.length == 2 && Integer.parseInt(pair[0]) == pass) {
+                        writeStatistic(pair[1].split(","));
+                    }
+                }
+            }
+            putWord(STATE + CLOCK, (8 * pass) & 0xffff);
+            due = recordStatistics(pass);
+        }
+        for (int p = 0; p < 4; p++) {
+            for (int c = 0; c < STAT_CATEGORIES; c++) {
+                for (int r = 0; r < STAT_RINGS; r++) {
+                    printRing("shares ring=" + p + "," + c + "," + r, seatBlock(p) + 0xac4 + SHARE_ENTRIES * ((long) STAT_RINGS * c + r), SHARE_ENTRIES);
+                }
+            }
+            for (int g = 1; g <= GOODS; g++) {
+                printRing("goods ring=" + p + "," + g, seatBlock(p) + 0x11c4 + (long) GOODS_ENTRIES * (g - 1), GOODS_ENTRIES);
+            }
+        }
+    }
+
+    private void writeStatistic(String[] change) throws Exception {
+        long block = seatBlock(Integer.parseInt(change[0]));
+        long value = Long.parseLong(change[2]);
+        switch (change[1]) {
+            case "land" -> putInt(block + 0x112, value);
+            case "build" -> putInt(block + 0x116, value);
+            case "strength" -> putInt(block + 0x11a, value);
+            case "morale" -> putWord(block + 0x184, (int) value);
+            default -> emu.writeMemory(toAddr(block - 0x6f + Integer.parseInt(change[1].substring(4))), new byte[] {(byte) value});
+        }
+    }
+
+    private void randomStatistics(java.util.Random random) throws Exception {
+        for (int p = 0; p < 4; p++) {
+            long block = seatBlock(p);
+            for (int field : new int[] {0x112, 0x116, 0x11a}) {
+                putInt(block + field, random.nextInt(4) == 0 ? 0 : random.nextInt(1 << (1 + random.nextInt(18))));
+            }
+            putWord(block + 0x184, random.nextInt(0x10000));
+            for (int g = 1; g <= GOODS; g++) {
+                emu.writeMemory(toAddr(block - 0x6f + g), new byte[] {(byte) (random.nextInt(3) == 0 ? random.nextInt(256) : 0)});
+            }
+        }
+    }
+
+    private void printRing(String name, long address, int length) throws Exception {
+        String ring = hex(address, length).replaceFirst("(00)+$", "");
+        if (!ring.isEmpty()) {
+            println("EMU stats " + name + " bytes=" + ring);
+        }
+    }
+
+    /**
+     * Runs the statistics routine 0x425cb9 at the clock the pass left and tells whether it recorded anything. It prints a line then: in= the land, the
+     * weight of the buildings, the strength, and the morale of each player before the call, made= each goods counter that was not 0 before the call as
+     * player.good.count, marks= the byte +0x380, winner= the word +0x5e, told= the byte +0x381, at= the index of each share ring and of the goods rings, and
+     * shares= the entry the share check wrote into the first ring, the four players of each category (overall, land, buildings, strength), or - where the
+     * pass ran only the goods turn. A pass that ran the goods turn has produced=, each goods ring entry that is not 0 as player.good.count, or - for none.
+     */
+    private boolean recordStatistics(int pass) throws Exception {
+        int shareMark = getWord(STATE + 0x20e);
+        int goodsMark = getWord(STATE + 0x210);
+        StringBuilder before = new StringBuilder(" in=");
+        StringBuilder made = new StringBuilder();
+        long[] blocks = new long[4];
+        for (int p = 0; p < 4; p++) {
+            blocks[p] = getInt(STATE + 0x64 + 4L * p);
+            before.append(p == 0 ? "" : ";").append(getInt(blocks[p] + 0x112)).append(",").append(getInt(blocks[p] + 0x116)).append(",")
+                    .append(getInt(blocks[p] + 0x11a)).append(",").append(getWord(blocks[p] + 0x184));
+            byte[] counters = emu.readMemory(toAddr(blocks[p] - 0x6e), GOODS);
+            for (int g = 1; g <= GOODS; g++) {
+                if (counters[g - 1] != 0) {
+                    made.append(made.length() == 0 ? "" : ";").append(p).append(".").append(g).append(".").append(counters[g - 1] & 0xff);
+                }
+            }
+        }
+        call(0x425cb9);
+        boolean shared = getWord(STATE + 0x20e) != shareMark;
+        boolean goods = getWord(STATE + 0x210) != goodsMark;
+        if (!shared && !goods) {
+            return false;
+        }
+        StringBuilder out = new StringBuilder("EMU stats pass=" + pass + " clock=" + getWord(STATE + CLOCK));
+        out.append(before).append(" made=").append(made.length() == 0 ? "-" : made)
+                .append(" marks=").append(hex(STATE + 0x380, 1)).append(" winner=").append((short) getWord(STATE + 0x5e))
+                .append(" told=").append(hex(STATE + 0x381, 1)).append(" at=");
+        for (int field : new int[] {0x320, 0x322, 0x324, 0x326, 0x32e}) {
+            out.append(field == 0x320 ? "" : ",").append(getWord(STATE + field));
+        }
+        out.append(" shares=");
+        for (int c = 0; shared && c < STAT_CATEGORIES; c++) {
+            for (int p = 0; p < 4; p++) {
+                out.append(p > 0 ? "," : c > 0 ? "/" : "").append(emu.readMemory(
+                        toAddr(blocks[p] + 0xac4 + (long) SHARE_ENTRIES * STAT_RINGS * c + getWord(STATE + 0x320)), 1)[0] & 0xff);
+            }
+        }
+        out.append(shared ? "" : "-");
+        if (goods) {
+            StringBuilder produced = new StringBuilder();
+            for (int p = 0; p < 4; p++) {
+                for (int g = 1; g <= GOODS; g++) {
+                    int count = emu.readMemory(toAddr(blocks[p] + 0x11c4 + (long) GOODS_ENTRIES * (g - 1) + getWord(STATE + 0x32e)), 1)[0] & 0xff;
+                    if (count != 0) {
+                        produced.append(produced.length() == 0 ? "" : ";").append(p).append(".").append(g).append(".").append(count);
+                    }
+                }
+            }
+            out.append(" produced=").append(produced.length() == 0 ? "-" : produced);
+        }
+        println(out.toString());
+        return true;
+    }
+
     private static long seatBlock(int player) {
         return PLAYERS + 0x1000 + BLOCK_STRIDE * player;
     }
@@ -5990,6 +6163,10 @@ public class EmulateMapStart extends GhidraScript {
             emu.writeMemory(toAddr(castleType), kept);
         }
         call(0x42f3d9);
+        if (statistics) {
+            recordStatistics(clock / 8);
+            statisticsApplied = true;
+        }
         return phase;
     }
 
