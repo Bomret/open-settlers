@@ -207,8 +207,8 @@ The verbs that build their world through `startWorld` (`capture`, `supply`, `gol
 world verbs. A command whose verb drops a setting it carries ends with an error and prints no recording, as does a setting without `=`
 and a `SWITCHES` field that is not three hexadecimal parts. A flag entry `X,Y,PLAYER` with a player other than 0 needs a node that
 player owns, as the flag button of player 0 puts the flag there. Some verbs take no `stores`, `slots`, `dummy`, or `castle` setting
-and end with an error where one is given. These are the verbs that build no game (`rng`, `parse`), the verbs `entry` and
-`cycle`, `seeded`, `stats`, and the verbs that build their world through `searchWorld` (`search`, `actions`, `choose`, `update`, `place`).
+and end with an error where one is given. These are the verbs that build no game (`rng`, `parse`), the verbs `entry`,
+`cycle`, `seeded`, and `stats`, and the verbs that build their world through `searchWorld` (`search`, `actions`, `choose`, `update`, `place`).
 
 - `castle=STOCK/WAITING` sets the storage of player 0's castle after its placement. `STOCK` and `WAITING` take the forms of a `stores`
   entry below, and either may be empty. The value holds the two fields and the `/` between them: any other count ends in an error. `STOCK` entry 8 is the boats (good 9), so `castle=8=1/` holds one boat. `castle=/1=1` holds one
