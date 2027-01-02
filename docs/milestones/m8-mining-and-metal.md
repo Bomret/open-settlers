@@ -4,11 +4,11 @@ Goal and done condition: [roadmap, M8](../roadmap.md#m8-mining-and-metal). Marks
 
 ## Resources
 
-- The resource layer of the map: known (Map tiles). The resource types 1 to 4 are open in the program
-  index.
+- The resource layer of the map: known (Map tiles). The resource types 1 to 4 are gold ore, iron ore,
+  coal, and stone ([Geologist](../rules/geologist.md)).
 - `MapGen_CountResource1` and `Map_Resource1Total`: known.
-- `0x444780`, `0x444954`: scan the map and count four classes of objects or resources into player
-  `+0x12a` to `+0x130`. guess
+- `0x444780`, `0x444954`: known. They count the knights a player can send against a node
+  ([The attack](../rules/military-attack.md#the-count-of-knights)).
 
 ## Food and distribution
 
@@ -25,5 +25,5 @@ Goal and done condition: [roadmap, M8](../roadmap.md#m8-mining-and-metal). Marks
   - The toolmaker's requests, ranks, work, and pick: [Toolmaking](../rules/toolmaking.md).
   - The weaponsmith's requests, ranks, work, and the alternation of the sword and the shield: [Weaponsmithing](../rules/weaponsmithing.md).
   - The building types of the mines, the smelters, the toolmaker, and the weaponsmith: [Mining buildings](../rules/mining-buildings.md).
-- What does the rule data at `+0xb0` hold? `0x41e8e0` fills it with 199 entries, and `0x43f537` reads
-  it. It may hold per-building rules.
+- The data at `+0xb0` is known. `0x41e8e0` loads entry 2 of the graphics archive there, the walk sequences that `0x43f537` reads
+  ([Settlers](../rules/settlers.md#drawing-the-walk-leads)).

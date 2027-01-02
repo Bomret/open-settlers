@@ -90,8 +90,8 @@ archive with `ArchiveFile.Read` and the entries with the readers in `src/Import.
 `HistoryEditionSource` composes the loaders and answers the draw terms of `IGraphicsSource`
 ([ADR 0014](adr/0014-the-map-view-draws-through-a-graphics-source.md)). The settler images need the figure
 tables of `RuleTables`. Without them the source draws no settler. `OpenSettlersSource` draws from `content/`
-and reads no archive entry. In the game view, `MapViewControl` still reads entry 2 through `StepOffsets` for the
-settlers' steps.
+and reads no archive entry. `AssetBrowserView` loads entry 2 through `StepOffsets` and hands it to
+`MapViewControl` as an `IWalkSteps`, for the settlers' steps in the game view.
 
 ## Asset browser and asset check
 

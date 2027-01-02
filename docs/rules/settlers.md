@@ -496,8 +496,6 @@ first ring. The ring masks of those phases are read from the code only.
 - The countdown `+0x174` of the castle's handler (`0x42e7e0`), which repeats the request for a knight.
 - The count of blocked turns (10 on a flag, 50 elsewhere) and the step against a chain of blocked settlers (`0x439985`): no
   run reaches them.
-- That the phase count is 33 for the game of one player with no computer opponent (`0x42055e`).
-- The hut's object code and its site rule (no run places a building).
 - The knights' idle turns draw from the game's generator, which continues from the map's generator: ported
   ([Woodcutting](woodcutting.md#the-random-generator)).
 

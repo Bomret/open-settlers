@@ -82,7 +82,7 @@ to 3040 are player-color overlays of the settler routine, not glyphs.
 
 ### Rule data
 
-**Status:** confirmed for the reader and the layout; the meaning is pending.
+**Status:** confirmed for the reader, the layout, and the meaning.
 
 Entry 2 is read once, at start-up, by `RuleData_Load` at `0x41e8e0`, called from `Game_InitSettings`. It finds the
 entry through `Archive_FindEntry` at `0x4073d0`, skips the first 4 bytes, and byte-swaps the next 200 dwords in
@@ -90,8 +90,9 @@ place: the entry stores them big-endian. The address after the skipped bytes goe
 `+0xb0`, and the routine at `0x43f537`, reached from `0x42f512`, indexes it. The reference entry (30528 bytes, the
 same in the three languages) holds, after the first 4 bytes, 200 offsets in ascending order, counted from that
 address. The first is the length of the table itself and the last is the end of the entry, so the offsets mark off
-the records that follow. Some offsets repeat, so some records span no bytes. What a record holds, and which rule each
-one serves, is pending: the browser lists the entry as rule data, with its location, and shows no byte preview.
+the records that follow. Some offsets repeat, so some records span no bytes. Each record is the walk sequence of one
+frame of a settler: triples of a figure byte and two offsets ([Settlers](settlers.md#drawing-the-walk-leads)). The
+browser lists the entry as rule data, with its location, and shows no byte preview.
 
 ### Entries no routine reads
 
