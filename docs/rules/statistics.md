@@ -126,6 +126,6 @@ They are outside `Game.Digest()`. `Statistics.Digest()` compares them. `Statisti
 Departures:
 
 - The engine tells the result as a text in a line of its own (`ResultMessage`, `src/MapView/Panels/`) and does not stop the game. The text shows once, for 10 seconds of real time. These are the view's own choices.
-- A weight counter that wrapped below 0 would fault the program's division where the sum is 0. The engine divides by at least 1 (**inferred**: no game is known to reach it).
+- A weight counter that wrapped below 0 can make the sum smaller than one of its values. A share whose quotient does not fit in 16 bits would then fault the program's division. The engine's division holds it and keeps its low byte (**inferred**: no game is known to reach it).
 - A layout's finished building adds nothing to the weight counter ([Layouts](layouts.md#finished-buildings)), so a winner needs buildings that are built in the game, and a good that a layout lays on a flag counts nowhere.
 - The marks are values of a single check, so the engine keeps no byte for them.
