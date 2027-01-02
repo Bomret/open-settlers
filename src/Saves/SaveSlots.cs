@@ -58,7 +58,7 @@ public sealed class SaveSlots(string folder)
     }
 
     /// <summary>
-    /// Saves to a slot and replaces the save in it. Where that fails, or where the state is one that <see cref="TryRead"/> refuses, the slot keeps what it
+    /// Saves to a slot and replaces the save in it. Where that fails, or where the save is one that <see cref="TryRead"/> refuses, the slot keeps what it
     /// held.
     /// </summary>
     /// <param name="number">The slot, 1 to 10.</param>
@@ -70,10 +70,13 @@ public sealed class SaveSlots(string folder)
     string? Write(int number, Save save, RuleTables tables, bool replaces)
     {
         var path = PathOf(number);
-        // The person learns it while the game still runs, and no later load finds the game lost.
-        if (StateCheck.Problem(save.State, tables) is { } wrong)
+        var written = SaveFile.Written(save, tables);
+        // A save that no load takes would cost the person the game, so it is read back while the game still runs.
+        if (
+            !SaveFile.TryOpen(written, out var readBack, out var reason) || !readBack.TryRead(tables, out _, out reason)
+        )
         {
-            return $"The game was not saved to slot {number}: its state could not be loaded ({wrong}).";
+            return $"The game was not saved to slot {number}: no load would take it, because it {reason}.";
         }
 
         // The save is whole on the disk before it takes the slot's place, so a full disk or a power cut costs no earlier save.
@@ -83,7 +86,7 @@ public sealed class SaveSlots(string folder)
             Directory.CreateDirectory(folder);
             using (var file = new FileStream(fresh, FileMode.Create, FileAccess.Write, FileShare.None))
             {
-                file.Write(SaveFile.Written(save, tables));
+                file.Write(written);
                 file.Flush(flushToDisk: true);
             }
 

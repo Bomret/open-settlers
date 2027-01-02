@@ -91,7 +91,7 @@ public sealed class SaveSlotsTests : IDisposable
 
     // No load would take the save, so the person learns it while the game still runs.
     [TestMethod]
-    public void AStateThatNoLoadTakesIsNotSavedAndTheSlotKeepsItsEarlierSave()
+    public void ASaveThatNoLoadTakesIsNotWrittenAndTheSlotKeepsItsEarlierSave()
     {
         Slots.Write(3, PlainSaves.Save(Tables, "the earlier game"), Tables);
         var later = PlainSaves.Save(Tables, "the later game");
@@ -99,7 +99,9 @@ public sealed class SaveSlotsTests : IDisposable
         Slots
             .Write(3, later with { State = later.State with { PassScanCursor = -1 } }, Tables)
             .Should()
-            .Be("The game was not saved to slot 3: its state could not be loaded (GameState.PassScanCursor is -1).");
+            .Be(
+                "The game was not saved to slot 3: no load would take it, because it is damaged: it holds no state of a game (GameState.PassScanCursor is -1)."
+            );
 
         Slots.TryRead(3, Tables, out var kept, out _);
         kept!.Name.Should().Be("the earlier game");
