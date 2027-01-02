@@ -42,8 +42,8 @@ public sealed class MainPass(
     // 0x429221). The executor's own surveys run at any count.
     const int FlagLimit = 50;
 
-    // The original's game start takes the flag table's first slot for a dummy (0x421530), which its count holds and the engine's table lacks: its
-    // count is 50 once 49 flags stand.
+    // The original's game start takes the flag table's first slot for a dummy (0x421530), which its count holds and the engine's table lacks. The
+    // count is the high-water mark of the slots: it is 50 once 49 slots are in use up to the last flag, free ones between them included.
     const int DummyFlags = 1;
 
     // Made at the first pass that reaches phase 33, so the executor's entry is the one the game set.
@@ -54,7 +54,7 @@ public sealed class MainPass(
 
     /// <summary>
     /// The survey's entry (<c>Ai_PhaseUpdate</c>, <c>0x429580</c>), called with a computer player in the per-player update of phases 0 to 31
-    /// (the player <c>phase &amp; 3</c>) while fewer than 49 flags stand. The game's factory sets it to <see cref="ComputerOpponent.Survey"/>; the default does nothing and draws nothing.
+    /// (the player <c>phase &amp; 3</c>) while fewer than 49 slots are in use up to the last flag. The game's factory sets it to <see cref="ComputerOpponent.Survey"/>; the default does nothing and draws nothing.
     /// </summary>
     public Action<int> Survey { get; init; } = _ => { };
 

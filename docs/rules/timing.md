@@ -96,7 +96,7 @@ The phase selects the work of a pass:
 
 - Phases 0 to 31: the per-player update for player `phase & 3`, and a slice of each item table.
   `Sim_StepPhase` skips the per-player update while the clock step is 0 (`0x429200` to `0x42920d`), and
-  while `Table70_Count` (`+0x25e`) is 50 or more (`0x42920e` to `0x429221`), which 49 standing flags reach
+  while `Table70_Count` (`+0x25e`) is 50 or more (`0x42920e` to `0x429221`), which it is once 49 slots are in use up to the last flag
   ([Computer survey](computer-survey.md#the-survey)). The phases 33 to 48 hold no such check.
 - Phase 32: the routine `0x42965c`. It calls `0x42b18d` first. While the clock runs, it then calls
   `0x42a74a`, which copies the running total of the elapsed units and resets it, and further routines.
