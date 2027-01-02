@@ -87,7 +87,7 @@ public sealed record Measurement
             $"frames: {Run.Frames}",
             $"placing a building: frames {PlaceBuilding?.ToString() ?? "none"}",
             $"placing a road: frames {PlaceRoad?.ToString() ?? "none"}",
-            $"window: {Run.NotDrawn} frames not drawn, {Run.Unfocused} without the focus",
+            $"window: {Run.NotDrawn} frames not drawn",
             .. Problems.Select(problem => $"FAILED: {problem}"),
             .. Problems.Count == 0 ? ["held: normal speed with no dropped tick"] : Array.Empty<string>(),
         ];

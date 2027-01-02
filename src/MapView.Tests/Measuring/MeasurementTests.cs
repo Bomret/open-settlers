@@ -13,7 +13,7 @@ public sealed class MeasurementTests
         while (!run.Done)
         {
             run.Tick(2);
-            run.Frame(seconds, 1, drawn, focused: true);
+            run.Frame(seconds, 1, drawn);
         }
 
         return run;
@@ -98,7 +98,7 @@ public sealed class MeasurementTests
                 frames: 50 times, average 80.0 ms, median 80.0 ms, 99 in 100 within 80.0 ms, longest 80.0 ms
                 placing a building: frames 2 times, average 28.0 ms, median 16.0 ms, 99 in 100 within 40.0 ms, longest 40.0 ms
                 placing a road: frames 2 times, average 33.0 ms, median 16.0 ms, 99 in 100 within 50.0 ms, longest 50.0 ms
-                window: 0 frames not drawn, 0 without the focus
+                window: 0 frames not drawn
                 FAILED: the pacer dropped 3 ticks
                 """
             );

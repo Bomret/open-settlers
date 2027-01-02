@@ -38,9 +38,6 @@ public sealed class DrawnRun(int secondsPerLevel, IReadOnlyList<float> levels, i
     /// <summary>The frames the window could not draw: it was covered or minimized.</summary>
     public int NotDrawn { get; private set; }
 
-    /// <summary>The frames at which another window had the focus.</summary>
-    public int Unfocused { get; private set; }
-
     /// <summary>The levels shown to their end, each with its ticks and its drawn frames.</summary>
     public IReadOnlyList<(float Scale, int Ticks, Durations Frames)> Shown => _shown;
 
@@ -57,11 +54,10 @@ public sealed class DrawnRun(int secondsPerLevel, IReadOnlyList<float> levels, i
     public void Tick(double milliseconds) => TickTimes.Add(milliseconds);
 
     /// <summary>Adds a frame that took <paramref name="seconds"/> and ran <paramref name="ticks"/> ticks.</summary>
-    public void Frame(double seconds, int ticks, bool drawn, bool focused)
+    public void Frame(double seconds, int ticks, bool drawn)
     {
         Seconds += seconds;
         Ticks += ticks;
-        Unfocused += focused ? 0 : 1;
         if (drawn)
         {
             Frames.Add(seconds * 1000);

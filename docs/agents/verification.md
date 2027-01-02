@@ -265,8 +265,7 @@ took 5 seconds or more, or a frame after a placing took more than 100 ms. It als
 or was closed before the end.
 
 - Keep the window in view. While it is covered or minimized, Godot draws no frame. The game goes on at normal speed, but the
-  report tells nothing of the drawing and fails. The report also counts the frames without the focus, which are
-  drawn and do not fail it.
+  report tells nothing of the drawing and fails. A frame without the focus is drawn and does not fail it.
 - Close other programs that use the processor. Another program's load shows in the longest frame first.
 - The command makes a debug build, whose C# code the compiler does not optimize. The report names the build. A person who starts the game with
   `mise run game` plays the same build.

@@ -14,7 +14,7 @@ public sealed class DrawnRunTests
     {
         for (var frame = 0; frame < frames; frame++)
         {
-            run.Frame(seconds, ticks, drawn, focused: true);
+            run.Frame(seconds, ticks, drawn);
         }
     }
 

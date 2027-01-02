@@ -177,8 +177,7 @@ public partial class MeasureDriver : Node
             run.Frame(
                 Stopwatch.GetElapsedTime(clock).TotalSeconds,
                 (int)(game.TickCount - ticks),
-                DisplayServer.WindowCanDraw(),
-                GetWindow().HasFocus()
+                DisplayServer.WindowCanDraw()
             );
             clock = Stopwatch.GetTimestamp();
             ticks = game.TickCount;
