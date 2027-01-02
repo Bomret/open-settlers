@@ -30,6 +30,7 @@ public sealed class StateFieldTests
             ["ContentCatalog._byName"] = "the content set's own, no game writes it",
             ["ContentCatalog._buildingsByName"] = "the content set's own, no game writes it",
             ["ContentCatalog._jobsByName"] = "the content set's own, no game writes it",
+            ["RoadNetwork._bySide"] = "an index of _roads, which Add and Remove keep and a restore builds again",
             ["RuleTables.Catalog"] = "the content set's own, no game writes it",
             ["RuleTables.MilitaryDefaults"] = "the content set's own, no game writes it",
             ["RuleTables._jobData"] = "the content set's own, no game writes it",
