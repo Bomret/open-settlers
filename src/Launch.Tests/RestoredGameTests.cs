@@ -66,7 +66,7 @@ public sealed class RestoredGameTests
             ),
             game => game.Players.Emergency(0) is { Over: false, PlankShortage: true, Timer: > 0 }
         ),
-        // The computer player takes the last castle of player 0.
+        // Player 1 is above both marks from the start and wins once the weights of all buildings reach 50.
         ["declared winner"] = new(OfLayout("game-lost"), game => game.Winner is not null),
         // The castle of player 1 held the storage slot 1, and its storehouse holds the slot 2.
         ["fallen castle"] = new(
