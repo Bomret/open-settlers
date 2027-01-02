@@ -258,7 +258,7 @@ The run has these steps:
 3. It shows each zoom level for the given seconds of game time, over the castle of each player in turn. It counts the ticks
    the pacer drops (`TickPacer.Dropped`), and compares the ticks with a clock of its own, because Godot shortens the
    time it reports for a long frame.
-4. At the widest zoom level it places a building and a road for player 0 and measures the frames after each.
+4. At the widest zoom level it places a building and a road for player 0 and measures the frames after each. Build help is off, in this step and the others.
 
 It fails with exit code 1 where a tick was dropped, the game is more than one tick behind the clock, saving or loading
 took 5 seconds or more, or a frame after a placing took more than 100 ms. It also fails where the window could not draw every frame,
@@ -282,6 +282,9 @@ The result of the command on an Apple M1 (8 processors), window 1152 x 648, debu
 | A frame | 16.7 ms on average, 99 in 100 within 33.0 ms, longest 42.7 ms |
 | Frames after placing a building, a road | longest 39.6 ms, 38.6 ms |
 | Saving, loading | 0.80 s, 0.50 s |
+
+With Build help on, the view judges every node it shows again on each redraw. A probe on the same machine measured this at the widest zoom level: a frame
+takes 44 ms on average and 117 ms at the longest, the longest frame after placing a building is 74.0 ms, and after a road 67.0 ms.
 
 ## Map view Definition-of-Done lines
 
