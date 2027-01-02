@@ -87,7 +87,7 @@ The carrier's handover at the building's flag is `Settler_DeliverGood` (`0x43c4e
 
 The routine `0x42965c` runs once in each phase cycle, at the pass of the last phase, 32. It runs only where the clock runs, which means `+0x1fe` is not 0.
 
-It first calls three routines that touch the player's statistics only (`0x42a3f1`, `0x42a74a`, `0x42abac`). Then it draws once from the random generator (`Rng_Step`, `0x466ade`). The draw, taken to 0 to 7, picks one of three orders of twelve steps:
+It first calls three routines: the settler caps (`0x42a3f1`, [New settlers](new-settlers.md#the-cap)), the threshold decay (`0x42a74a`, [Computer executor](computer-executor.md#the-threshold-decay)), and the player check (`0x42abac`, [The emergency program](emergency-program.md#the-player-check)). Then it draws once from the random generator (`Rng_Step`, `0x466ade`). The draw, taken to 0 to 7, picks one of three orders of twelve steps:
 
 - At 0, the second table (`0x42a35d`).
 - At 1, the third table (`0x42a3a7`).
@@ -120,7 +120,7 @@ The storage's keeper carries the good out ([Storehouse](storehouse.md#the-keeper
 - The engine runs the phase routine's hand-out of goods only where a game asks for it, with
   `GameFactory.Create(..., handsOutGoods: true)`. The game view passes that value. The settler cap, which the routine works out
   first, runs in every game with the settler supply, with or without the hand-out ([New settlers](new-settlers.md#in-the-engine)). The routine draws from the generator once in every cycle. Of the emulator verbs, only `construct:`, `mine:`, `gold:`, and `capture:` run the routine, so only they make this draw. So the scenarios that compare a game with any other verb leave the routine off.
-- **Not ported:** the three routines of the statistics. Every storage of the player is listed, the castle and the storehouses. The branch for a storage with bit 1 of its second byte set is the empty-out ([Storehouse](storehouse.md#the-switches)).
+- Every storage of the player is listed, the castle and the storehouses. The branch for a storage with bit 1 of its second byte set is the empty-out ([Storehouse](storehouse.md#the-switches)).
 
 ## In the engine
 

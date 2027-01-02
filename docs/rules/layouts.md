@@ -190,10 +190,8 @@ node with no flag, a place outside the flag's 8 places, and a place that holds a
 ## Finished buildings
 
 `{"type": <stable name>, "x", "y"}` in the `buildings` list stands a finished building
-of that type on the node. The original's types have these stable names: `woodcutter-hut`, `stonecutter-hut`,
-`forester-hut`, `sawmill`, `fisher-hut`, `farm`, `baker`, `mill`, `pig-farm`, `butcher`, `guard-hut`, `watchtower`,
-`large-castle`, `storehouse`, and `boat-builder`. The basic set names the same ones
-(`content/basic/rules/buildings.jsonc`). The name is checked when the layout is built, against the building types of the
+of that type on the node. Every building type but the castle can stand, by its stable name, such as `woodcutter-hut`,
+`guard-hut`, or `coal-mine`. `content/basic/rules/buildings.jsonc` holds the names of the basic set. The name is checked when the layout is built, against the building types of the
 game's content catalog. The reason is that the catalog is unknown while the file is read. A name the catalog lacks, a
 build-panel name, a number, or the name of the castle is refused with
 `<file>: buildings[i]: the building type <as written> is no stable name of a building type of this content set, use <names>`.
@@ -201,10 +199,9 @@ The entry stands with its flag south-east of it. The entry state is the building
 `0x41f2d2` places it through `Building_Place` (`0x449a63`, at `0x41f2f6`) and finishes it ([Build
 sites](build-sites.md#the-building-types)). The placement and its refusals are those of the building site, since the
 evaluator judges the node the same way. A node that holds no site for the type's size, or no room for the flag, fails
-the load with the entry named. A type the placement does not build (the castle, any other name; the food types are in
-[Food buildings](food-buildings.md), and a mill's miller, a fisher's fisher, a farm's farmer, a baker's baker, and a pig
-farm's pig farmer are placed as below, the other food buildings' workers not yet) fails the build as above. An entry
-with no type fails the read, naming the entry's shape. A storehouse entry stands the keeper in as the other workers are.
+the load with the entry named. A type the placement does not build, the castle or any other name, fails the build as above. A mill, a fisher's
+hut, a farm, a bakery, a pig farm, and a butcher's shop stand with their worker inside
+([Food buildings](food-buildings.md)). An entry with no type fails the read, naming the entry's shape. A storehouse entry stands the keeper in as the other workers are.
 A carrier the castle gives walks in and steps through the door (`WalkBehavior.StandWorkerInHut`). Then the storehouse's
 first turn at the first pass takes its item ([Storehouse](storehouse.md#in-the-engine)). **Stand-ins:** the finished
 building has no status bit 4 and no pointer in its item. Its progress word is 0, so the digests of the M3 layouts stay
