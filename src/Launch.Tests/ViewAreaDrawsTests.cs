@@ -13,8 +13,11 @@ public sealed class ViewAreaDrawsTests
 {
     static readonly Lazy<Game> Played = new(() =>
     {
-        var game = SeededOpponentsTests.Started(ComputerOpponentLayoutTests.Basic(), "seed");
-        while (game.TickCount < 3000)
+        var game = SeededOpponentsTests.Started(
+            ComputerOpponentLayoutTests.Basic(),
+            "3:40:40:40,8:40:40:40,5:40:40:40"
+        );
+        while (game.TickCount < 9000)
         {
             game.Tick();
         }
@@ -58,7 +61,7 @@ public sealed class ViewAreaDrawsTests
             );
         var whole = Terms(null);
 
-        whole.OfType<BuildingDraw>().Should().HaveCountGreaterThan(3);
+        whole.OfType<BuildingDraw>().Should().HaveCountGreaterThan(5);
         whole.OfType<GoodAtFlag>().Should().NotBeEmpty();
         foreach (var area in Areas(game.Map))
         {

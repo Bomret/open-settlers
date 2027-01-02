@@ -21,13 +21,13 @@ public sealed class RoadNetworkIndexTests
             .Range(0, flags * 6)
             .Count(side => !ReferenceEquals(network.RoadAt(side / 6, side % 6), Listed(network, side / 6, side % 6)));
 
-    // Three computer players build for 6000 ticks while roads and flags are taken down, so roads are built, split, joined, and removed, and the
+    // Three computer players build for 12000 ticks while roads and flags are taken down, so roads are built, split, joined, and removed, and the
     // slots of flags are used again.
     [TestMethod]
     public void TheIndexGivesTheListedRoadOverAPlayedGameWithTakeDownsAndAfterItsRestore()
     {
         var tables = ComputerOpponentLayoutTests.Basic();
-        var game = SeededOpponentsTests.Started(tables, "seed");
+        var game = SeededOpponentsTests.Started(tables, "3:40:40:40,8:40:40:40,5:40:40:40");
         void TakeDown(int kind, int x, int y)
         {
             var node = game.Map.Index(x, y);
@@ -44,9 +44,9 @@ public sealed class RoadNetworkIndexTests
         }
 
         var gone = 0;
-        while (game.TickCount < 6000)
+        while (game.TickCount < 12000)
         {
-            if (game.TickCount % 200 == 0)
+            if (game.TickCount % 1000 == 0)
             {
                 // The flags that join two roads go, and every other flag's command is refused.
                 foreach (var flag in game.Flags.Where(flag => !flag.IsFree))
@@ -54,9 +54,9 @@ public sealed class RoadNetworkIndexTests
                     TakeDown(CommandKind.RemoveFlag, flag.X, flag.Y);
                 }
             }
-            else if (game.TickCount % 200 == 100 && game.Network.Roads.Count > 0)
+            else if (game.TickCount % 1000 == 500 && game.Network.Roads.Count > 0)
             {
-                var road = game.Network.Roads[(int)(game.TickCount / 200) % game.Network.Roads.Count];
+                var road = game.Network.Roads[(int)(game.TickCount / 1000) % game.Network.Roads.Count];
                 var (flag, (dx, dy)) = (game.Flags[road.FromSlot], Direction.Steps[road.Directions[0].Value]);
                 TakeDown(CommandKind.RemoveRoad, flag.X + dx, flag.Y + dy);
             }
@@ -69,7 +69,7 @@ public sealed class RoadNetworkIndexTests
                 .Be(0, because: $"tick {game.TickCount} keeps the index");
         }
 
-        gone.Should().BeGreaterThan(5, because: "roads must leave the list for the index to follow");
+        gone.Should().BeGreaterThan(20, because: "roads must leave the list for the index to follow");
         var restored = GameFactory.Restore(tables, game.State());
         restored.Network.Roads.Should().NotBeEmpty();
         Differences(restored.Network, restored.Flags.Count).Should().Be(0);
