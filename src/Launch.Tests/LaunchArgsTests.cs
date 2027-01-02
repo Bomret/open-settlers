@@ -918,4 +918,56 @@ public sealed class LaunchArgsTests
 
         args.Problems.ToArray().Should().Equal([problem]);
     }
+
+    [TestMethod]
+    [DataRow("--load 1", 1, null)]
+    [DataRow("--game-view --load 10", 10, null)]
+    [DataRow("--load 7 --saves /my/saves", 7, "/my/saves")]
+    [DataRow("--game-view --saves /my/saves", null, "/my/saves")]
+    [DataRow("--layout x.layout --saves /my/saves", null, "/my/saves")]
+    public void TheLoadAndSavesFlagsSelectTheGameViewWithASlotAndAFolder(string arguments, int? slot, string? folder)
+    {
+        var args = LaunchArgs.Parse(
+            [.. arguments.Split(' '), "--play", "x.play", .. Content],
+            movieMaker: true,
+            startWindow: PlayWindow
+        );
+
+        args.Problems.Should().BeEmpty();
+        args.Mode.Should().Be(LaunchMode.GameView);
+        ((args.Load, args.Saves)).Should().Be((slot, folder));
+    }
+
+    [TestMethod]
+    [DataRow("--load 0", "bad --load '0': not a save slot, use 1 to 10")]
+    [DataRow("--load 11", "bad --load '11': not a save slot, use 1 to 10")]
+    [DataRow("--load -1", "bad --load '-1': not a save slot, use 1 to 10")]
+    [DataRow("--load one", "bad --load 'one': not a save slot, use 1 to 10")]
+    [DataRow("--load ", "bad --load '': not a save slot, use 1 to 10")]
+    [DataRow("--load", "--load needs a value")]
+    [DataRow("--load --game-view", "--load needs a value")]
+    [DataRow("--load 1 --load 2", "repeated --load")]
+    [DataRow("--map --load 1", "--load starts the game view, it does not go with --map")]
+    [DataRow("--check --load 1", "--load starts the game view, it does not go with --check")]
+    [DataRow("--load 1 --seed 1234567812345678", "--seed does not apply to --load, the save holds a whole game")]
+    [DataRow(
+        "--game-view --load 1 --seed 1234567812345678",
+        "--seed does not apply to --load, the save holds a whole game"
+    )]
+    [DataRow("--load 1 --size 3", "--size does not apply to --load, the save holds a whole game")]
+    [DataRow("--load 1 --layout x", "--layout does not apply to --load, the save holds a whole game")]
+    [DataRow("--game-view --load 1 --stock 3", "--stock does not apply to --load, the save holds a whole game")]
+    [DataRow("--load 1 --rate 3", "--rate does not apply to --load, the save holds a whole game")]
+    [DataRow("--load 1 --opponents seed", "--opponents does not apply to --load, the save holds a whole game")]
+    [DataRow("--game-view --saves", "--saves needs a value")]
+    [DataRow("--game-view --saves ", "--saves needs a value")]
+    [DataRow("--game-view --saves a --saves b", "repeated --saves")]
+    [DataRow("--map --saves a", "--saves applies to the game view only")]
+    [DataRow("--saves a", "--saves applies to the game view only")]
+    public void ABadUseOfTheLoadOrSavesFlagIsOneProblem(string arguments, string problem)
+    {
+        var args = LaunchArgs.Parse([.. arguments.Split(' '), .. Content]);
+
+        args.Problems.ToArray().Should().Equal([problem]);
+    }
 }

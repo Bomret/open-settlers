@@ -19,10 +19,11 @@ public sealed class SeededOpponentsTests
         string opponents,
         string seedText = "1234567812345678",
         int stock = 20,
-        int rate = 20
+        int rate = 20,
+        int size = 1
     )
     {
-        var state = MapViewState.Open(tables, seedText, MapSize.Offered[0].Value);
+        var state = MapViewState.Open(tables, seedText, size);
         LayoutLoad
             .Start(
                 null,

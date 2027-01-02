@@ -273,6 +273,28 @@ public sealed class MapViewStateTests
         state.Problem.Should().Contain("layout");
     }
 
+    // A loaded game keeps the seed and the size it was saved with, as a layout's game keeps the layout's.
+    [TestMethod]
+    public void ALoadedGameShowsItsMapAndRefusesANewSeedAndSize()
+    {
+        var map = LaidGame.Laid().Map;
+
+        var state = MapViewState.OpenLoaded("1234 5678 1234 5634", map);
+        state.Map.Should().BeSameAs(map);
+        state.SeedText.Should().Be("1234 5678 1234 5634");
+        state.SizeValue.Should().Be(map.Size.Value);
+        state.Problem.Should().BeNull();
+
+        state.Apply("8765432187654321", 2).Should().BeFalse();
+        state.Map.Should().BeSameAs(map);
+        state.Problem.Should().Be("The game runs on a save: its seed and size cannot change.");
+
+        var unread = MapViewState.OpenLoaded("", null, "rules/jobs.jsonc: jobs.builder.tool: unknown good");
+        unread.Map.Should().BeNull();
+        unread.Apply("8765432187654321", 2).Should().BeFalse();
+        unread.Problem.Should().Contain("rules/jobs.jsonc: jobs.builder.tool: unknown good");
+    }
+
     [TestMethod]
     public void WithoutTablesTheStateNamesTheProblemAndHoldsNoMap()
     {

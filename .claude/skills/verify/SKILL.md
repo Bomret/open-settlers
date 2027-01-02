@@ -15,7 +15,7 @@ holds the full contract of the play-run wrapper. This file is the short path thr
 From the repository root, run the play-run wrapper in the background:
 
 ```sh
-mise run play -- <stem> --content <folder> [--layout layouts/<file>.jsonc | --game-view --seed <seed> --size <n> [--opponents <list|seed>]] --fps 10 --fresh
+mise run play -- <stem> --content <folder> [--layout layouts/<file>.jsonc | --game-view --seed <seed> --size <n> [--opponents <list|seed>] | --load <slot> --saves <folder>] --fps 10 --fresh
 ```
 
 `<stem>` names the play script `play/<stem>.play` (see `## Drive`). `--content` names the content folder:

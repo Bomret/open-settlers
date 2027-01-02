@@ -41,6 +41,6 @@ Settled: [Statistics and the winner](../rules/statistics.md).
 
 ## Save
 
-- `Save_*` and `Load_*`: known. The engine writes its own save format (roadmap non-goals), so they show
-  what a save must hold.
+- `Save_*` and `Load_*`: known. The engine writes its own save format
+  ([ADR 0030](../adr/0030-a-save-holds-the-full-game-state.md)), so they show what a save must hold.
 - `0x41f513`: on resuming a loaded game, marks the objects that the views select. guess

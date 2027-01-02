@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs a play script under Movie Maker, from the repository root, and reuses the stored result when its inputs
 # are unchanged (docs/agents/verification.md states the rest):
-#   sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] [--opponents <list|seed>] --fps <n> [--fresh] [--repro] [--timeout <s>]
+#   sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] [--opponents <list|seed>] [--load <slot>] [--saves <folder>] --fps <n> [--fresh] [--repro] [--timeout <s>]
 # A Godot run that has not ended after --timeout seconds (default 1800) is stopped, and the call exits 6.
 # The input hash does not cover the files of a content folder outside src/, scenes/ and content/, such as an install:
 # after an edit to one, pass --fresh. PLAY_RUN_MISE, PLAY_RUN_GODOT, and PLAY_RUN_DOTNET replace the mise, Godot, and
@@ -10,7 +10,7 @@ set -u
 
 usage() {
   echo "play-run.sh: $1" >&2
-  echo "usage: sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] [--opponents <list|seed>] --fps <n> [--fresh] [--repro] [--timeout <s>]" >&2
+  echo "usage: sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] [--opponents <list|seed>] [--load <slot>] [--saves <folder>] --fps <n> [--fresh] [--repro] [--timeout <s>]" >&2
   exit 2
 }
 
@@ -24,6 +24,8 @@ esac
 seed=
 size=
 opponents=
+load=
+saves=
 fps=
 fresh=
 repro=
@@ -33,12 +35,14 @@ content=
 limit=1800
 while [ $# -gt 0 ]; do
   case "$1" in
-    --seed | --size | --opponents | --fps | --layout | --content | --timeout)
+    --seed | --size | --opponents | --load | --saves | --fps | --layout | --content | --timeout)
       [ $# -ge 2 ] || usage "$1 needs a value"
       case "$1" in
         --seed) [ -n "$2" ] || usage "--seed needs a value"; seed=$2 ;;
         --size) [ -n "$2" ] || usage "--size needs a value"; size=$2 ;;
         --opponents) [ -n "$2" ] || usage "--opponents needs a value"; opponents=$2 ;;
+        --load) [ -n "$2" ] || usage "--load needs a value"; load=$2 ;;
+        --saves) [ -n "$2" ] || usage "--saves needs a folder"; saves=$2 ;;
         --fps) fps=$2 ;;
         --timeout) limit=$2 ;;
         --layout) [ -n "$2" ] || usage "--layout needs a file"; layout=$2 ;;
@@ -80,6 +84,19 @@ if [ -n "$layout" ]; then
   mode=game-view
   [ -z "$seed" ] && [ -z "$size" ] || usage "--layout holds its own seed and size: pass no --seed or --size"
   [ -f "$layout" ] || usage "no layout file $layout"
+fi
+case "$load" in
+  0* | *[!0-9]*) usage "--load needs a positive whole number" ;;
+esac
+if [ -n "$load" ]; then
+  mode=game-view
+  [ -z "$seed$size$layout$opponents" ] || usage "--load goes on with a saved game: pass no --seed, --size, --layout, or --opponents"
+  [ -n "$saves" ] || usage "--load needs --saves: the run's own save slots are empty"
+fi
+if [ -n "$saves" ]; then
+  case "$(CDPATH= cd -- "$saves" 2>/dev/null && pwd -P)/" in
+    "$(pwd -P)/play-out/$stem/"*) usage "--saves lies in play-out/$stem, which this run empties" ;;
+  esac
 fi
 script=play/$stem.play
 [ -f "$script" ] || usage "no play script $script"
@@ -223,6 +240,12 @@ hash=$(
     echo "seed $seed"
     echo "size $size"
     echo "opponents $opponents"
+    echo "load $load"
+    echo "saves $saves"
+    if [ -n "$load" ]; then
+      save=$saves/$(printf 'slot-%02d.save' "$load")
+      [ -f "$save" ] && echo "save-content $(git hash-object -- "$save")"
+    fi
     echo "content $folder"
     echo "fps $fps"
     echo "godot $version"
@@ -243,6 +266,8 @@ play() {
   [ -n "$seed" ] && set -- "$@" --seed "$seed"
   [ -n "$size" ] && set -- "$@" --size "$size"
   [ -n "$opponents" ] && set -- "$@" --opponents "$opponents"
+  [ -n "$load" ] && set -- "$@" --load "$load"
+  [ -n "$saves" ] && set -- "$@" --saves "$saves"
   marker=play-out/.timeout-$stem.$$
   rm -f "$marker"
   godot "$@" --play "$script" $extra >"$log" 2>&1 &

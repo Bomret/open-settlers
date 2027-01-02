@@ -20,6 +20,26 @@ public sealed class CameraTests
     }
 
     [TestMethod]
+    public void TheCameraOfALoadedGameStandsOnThePersonsCastleOrOnTheMiddleOfTheMap()
+    {
+        var game = LaidGame.Laid();
+        Position(Camera.On(game)).Should().Be(Of(10, 10));
+
+        game.TakeCastleDown(0).Should().BeTrue();
+        Position(Camera.On(game)).Should().Be(Of(game.Map.Size.Width / 2, game.Map.Size.Height / 2));
+
+        (int X, int Y) Of(int column, int row)
+        {
+            var camera = new Camera(game.Map.Size);
+            camera.CenterOn(column, row);
+
+            return Position(camera);
+        }
+
+        static (int X, int Y) Position(Camera camera) => (camera.X, camera.Y);
+    }
+
+    [TestMethod]
     public void MovingPastTheEastEdgeWrapsToTheWest()
     {
         var camera = new Camera(Largest);

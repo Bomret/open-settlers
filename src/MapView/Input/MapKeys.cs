@@ -17,6 +17,9 @@ public enum MapKeyAction
 
     /// <summary>Pause the game, or resume a paused one.</summary>
     TogglePause,
+
+    /// <summary>Save the game to the first empty save slot.</summary>
+    Save,
 }
 
 /// <summary>A key the map view reacts to. The view maps each Godot <c>Key</c> to one value, so a rename breaks its build.</summary>
@@ -45,6 +48,9 @@ public enum MapKey
 
     /// <summary>P.</summary>
     P,
+
+    /// <summary>F5.</summary>
+    F5,
 }
 
 /// <summary>The map view's key mapping, kept out of the Godot control so the tests run it.</summary>
@@ -68,6 +74,7 @@ public static class MapKeys
             MapKey.Plus or MapKey.Equal or MapKey.KeypadAdd => MapKeyAction.ZoomIn,
             MapKey.Minus or MapKey.KeypadSubtract => MapKeyAction.ZoomOut,
             MapKey.P => MapKeyAction.TogglePause,
+            MapKey.F5 => MapKeyAction.Save,
             _ => MapKeyAction.None,
         };
     }

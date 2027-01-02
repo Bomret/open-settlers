@@ -1,0 +1,30 @@
+<Project Sdk="MSTest.Sdk">
+  <PropertyGroup>
+    <RootNamespace>OpenSettlers.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="OpenSettlers.Domain.Testing" />
+    <Using Include="OpenSettlers.Application.Testing" />
+    <Using Include="OpenSettlers.Saves" />
+    <Using Include="OpenSettlers.Application" />
+    <Using Include="OpenSettlers.Application.Commands" />
+    <Using Include="OpenSettlers.Application.Computer" />
+    <Using Include="OpenSettlers.Application.History" />
+    <Using Include="OpenSettlers.Application.Military" />
+    <Using Include="OpenSettlers.Application.Storage" />
+    <Using Include="OpenSettlers.Domain" />
+    <Using Include="OpenSettlers.Domain.Buildings" />
+    <Using Include="OpenSettlers.Domain.Goods" />
+    <Using Include="OpenSettlers.Domain.Jobs" />
+    <Using Include="OpenSettlers.Domain.Military" />
+    <Using Include="OpenSettlers.Domain.Settlers" />
+    <Using Include="OpenSettlers.Domain.World" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Domain.Testing/OpenSettlers.Domain.Testing.csproj" />
+    <ProjectReference Include="../Application.Testing/OpenSettlers.Application.Testing.csproj" />
+    <ProjectReference Include="../Domain/OpenSettlers.Domain.csproj" />
+    <ProjectReference Include="../Application/OpenSettlers.Application.csproj" />
+    <ProjectReference Include="../Saves/OpenSettlers.Saves.csproj" />
+  </ItemGroup>
+</Project>

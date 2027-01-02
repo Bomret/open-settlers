@@ -1,0 +1,31 @@
+# A person saves a running game, on layouts/computer-opponent.jsonc with the basic content set's art and rules. The first save is made while player 1's
+# knights walk to attack player 0's guard hut at 12,14, the second with F5 in a pause. The third F5 finds no empty slot and says so. The run ends at the
+# tick and the digest play/basic-computer-opponent.play ends at without a save. play/basic-load.play goes on with the saves. Run it with no install:
+#   sh tools/play-run.sh basic-save --layout layouts/computer-opponent.jsonc --content content/basic --fps 10
+wait 0.3
+name target 12 14 guard-hut
+fast-forward until ticks >= 2960 max 4000
+expect-event target attack-launched
+save 1 the attack
+press P
+wait 0.3
+dump paused
+press F5
+wait 0.3
+shot saved
+dump saved
+save 3 three
+save 4 four
+save 5 five
+save 6 six
+save 7 seven
+save 8 eight
+save 9 nine
+press F5
+wait 0.3
+press F5
+wait 0.3
+shot no-slot
+press P
+fast-forward until ticks >= 19000 max 20000
+expect digest = 85e45ad827d263fd

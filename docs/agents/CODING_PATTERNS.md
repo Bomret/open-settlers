@@ -94,6 +94,16 @@ For a field of such a shape, do one of these:
 - Write a test of the field itself: give it a value that no new object has, restore the object or the game from its state, and
   compare what the public members show. `AFreeSlotBetweenUsedOnesIsTheNextOneTakenAfterARestore` is an example.
 
+`src/Saves/` writes each public member of the state records to the save file, so a new member is saved with no code there. Two
+steps go with it:
+
+- Give a whole number its range in `StateRanges`. A save with a number out of its range is refused when it is written and when it is loaded. A
+  test names an `int` or `long` member without a range. Bind a slot by the length of its table only where a rule finds the thing by
+  it unchecked. A table gets shorter where its last thing goes, so a slot that is kept after its thing went takes the range the
+  table can ever hold (`FormerFlag`). Show with a test that the kept slot is saved and loaded.
+- Raise `Envelope.Version` when a released engine wrote saves without the member. Do the same for every other change of the
+  form of a save.
+
 ## Feature folders
 
 `src/Domain/`, `src/Application/`, `src/MapView/`, their test projects, and `src/Adapters.Tests/` are sorted into

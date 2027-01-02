@@ -17,7 +17,9 @@ public sealed class MapViewState
 
     readonly RuleTables? _tables;
     readonly string? _tablesProblem;
-    bool _layout;
+
+    // What the game runs on where the seed and the size cannot change: a layout or a save. Null where they can.
+    string? _fixedBy;
 
     MapViewState(RuleTables? tables, string? tablesProblem, string seedText, int sizeValue)
     {
@@ -91,20 +93,27 @@ public sealed class MapViewState
     /// Where <paramref name="tablesProblem"/> says the rule tables could not be read, no map is held and
     /// <see cref="Problem"/> names it.
     /// </summary>
-    public static MapViewState OpenLayout(Layout layout, string? tablesProblem = null)
-    {
-        var (map, problem) = tablesProblem is null
-            ? (layout.BuildMap(), (string?)null)
-            : (null, $"Cannot start the game, the rule tables are unreadable: {tablesProblem}");
-
-        return new MapViewState(null, tablesProblem, layout.Seed.ToScreen(), layout.Size.Value)
+    public static MapViewState OpenLayout(Layout layout, string? tablesProblem = null) =>
+        new(null, tablesProblem, layout.Seed.ToScreen(), layout.Size.Value)
         {
             _applied = layout.Seed,
-            _layout = true,
-            Map = map,
-            Problem = problem,
+            _fixedBy = "layout",
+            Map = tablesProblem is null ? layout.BuildMap() : null,
+            Problem = NoGame(tablesProblem),
         };
-    }
+
+    /// <summary>
+    /// Opens the state on the map of a loaded game. The state refuses every change of the seed and the size, as on a layout.
+    /// Where <paramref name="tablesProblem"/> says the rule tables could not be read, there is no game and no map, and
+    /// <see cref="Problem"/> names it.
+    /// </summary>
+    public static MapViewState OpenLoaded(string worldNumber, Map? map, string? tablesProblem = null) =>
+        new(null, tablesProblem, worldNumber, (map?.Size ?? MapSize.Offered[0]).Value)
+        {
+            _fixedBy = "save",
+            Map = map,
+            Problem = NoGame(tablesProblem),
+        };
 
     /// <summary>
     /// Shows the map of a restored game in place of the map it was taken from. The seed and the size stay the applied ones.
@@ -117,10 +126,10 @@ public sealed class MapViewState
     /// </summary>
     public bool Apply(string seedText, int sizeValue)
     {
-        if (_layout)
+        if (_fixedBy is not null)
         {
-            // A layout opened with a tables problem keeps that problem: it names the broken file and key.
-            Problem = _tablesProblem is null ? "The game runs on a layout: its seed and size cannot change." : Problem;
+            // A state opened with a tables problem keeps that problem: it names the broken file and key.
+            Problem = NoGame(_tablesProblem) ?? $"The game runs on a {_fixedBy}: its seed and size cannot change.";
 
             return false;
         }
@@ -173,4 +182,7 @@ public sealed class MapViewState
 
         return true;
     }
+
+    static string? NoGame(string? tablesProblem) =>
+        tablesProblem is null ? null : $"Cannot start the game, the rule tables are unreadable: {tablesProblem}";
 }

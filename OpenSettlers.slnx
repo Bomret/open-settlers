@@ -6,6 +6,7 @@
     <Project Path="src/Import.HistoryEdition/OpenSettlers.Import.HistoryEdition.csproj" />
     <Project Path="src/Import.OpenSettlers/OpenSettlers.Import.OpenSettlers.csproj" />
     <Project Path="src/Application/OpenSettlers.Application.csproj" />
+    <Project Path="src/Saves/OpenSettlers.Saves.csproj" />
     <Project Path="src/Adapters/OpenSettlers.Adapters.csproj" />
     <Project Path="src/MapView/OpenSettlers.MapView.csproj" />
     <Project Path="src/Launch/OpenSettlers.Launch.csproj" />
@@ -20,6 +21,7 @@
     <Project Path="src/Import.HistoryEdition.Testing/OpenSettlers.Import.HistoryEdition.Testing.csproj" />
     <Project Path="src/Application.Testing/OpenSettlers.Application.Testing.csproj" />
     <Project Path="src/Application.Tests/OpenSettlers.Application.Tests.csproj" />
+    <Project Path="src/Saves.Tests/OpenSettlers.Saves.Tests.csproj" />
     <Project Path="src/Adapters.Testing/OpenSettlers.Adapters.Testing.csproj" />
     <Project Path="src/MapView.Testing/OpenSettlers.MapView.Testing.csproj" />
     <Project Path="src/Adapters.Tests/OpenSettlers.Adapters.Tests.csproj" />

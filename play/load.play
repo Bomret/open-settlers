@@ -1,0 +1,13 @@
+# The view goes on with a saved game after a restart: a save of play/save.play, in the slot 1 or 2. Player 1's knights capture player 0's guard hut at 12,14,
+# and the run ends at the tick and the digest the saved game ends at. Run play/save.play first, then this with the install in SIEDLER_DIR:
+#   sh tools/play-run.sh load --load 1 --saves play-out/save/saves --content "$SIEDLER_DIR" --fps 10
+wait 0.3
+expect ticks >= 15300
+shot opened
+name target 12 14 guard-hut
+expect target.player = 0
+fast-forward until ticks >= 16000 max 17000
+expect target.player = 1
+expect digest = 582acc0717dbf758
+wait 0.3
+shot late

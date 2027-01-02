@@ -47,6 +47,9 @@ public enum LaunchMode
 /// Two different mode flags with <c>--stock</c> give only the mode problem. <c>--rate &lt;0..40&gt;</c> sets the settler rate of the
 /// human player (<see cref="Rate"/>) under the same rules as <c>--stock</c>, and so does <c>--opponents &lt;value&gt;</c>, which names one to three
 /// computer players or takes them from the world number (<see cref="Opponents"/>).
+/// <c>--load &lt;1..10&gt;</c> selects <see cref="LaunchMode.GameView"/> on the game of a save slot (alone or with <c>--game-view</c>); another
+/// value, a repeat, another mode, or a flag that sets up a game (<c>--seed</c>, <c>--size</c>, <c>--layout</c>, <c>--stock</c>, <c>--rate</c>, and
+/// <c>--opponents</c>) with it is a bad argument. <c>--saves &lt;folder&gt;</c> names the folder of the save slots and belongs to the game view only.
 /// <c>--minimized</c> takes no value and minimizes the window of a play run (<see cref="Minimized"/>); without
 /// <c>--play</c>, or repeated, it is a bad argument. <c>--play</c> under Movie Maker whose window started at any size
 /// other than <see cref="PlayWindowWidth"/> x <see cref="PlayWindowHeight"/> is a bad argument; without Movie Maker only
@@ -93,6 +96,12 @@ public sealed class LaunchArgs
 
     /// <summary>The flag that names the computer players of the game view's games.</summary>
     public const string OpponentsFlag = "--opponents";
+
+    /// <summary>The flag that names the save slot whose game the game view goes on with.</summary>
+    public const string LoadFlag = "--load";
+
+    /// <summary>The flag that names the folder of the save slots.</summary>
+    public const string SavesFlag = "--saves";
 
     /// <summary>The flag that minimizes the window of a play run.</summary>
     public const string MinimizedFlag = "--minimized";
@@ -150,6 +159,12 @@ public sealed class LaunchArgs
     /// </summary>
     public IReadOnlyList<PlayerSetup>? Opponents { get; init; } = [];
 
+    /// <summary>The save slot to load, 1 to <see cref="SaveSlots.Count"/>; null when no valid load flag was given.</summary>
+    public int? Load { get; init; }
+
+    /// <summary>The folder of the save slots as given; null when no valid saves flag was given.</summary>
+    public string? Saves { get; init; }
+
     /// <summary>The play script path as given; null when no valid play flag was given.</summary>
     public string? Play { get; init; }
 
@@ -188,6 +203,10 @@ public sealed class LaunchArgs
         var rateGiven = false;
         IReadOnlyList<PlayerSetup>? opponents = [];
         var opponentsGiven = false;
+        int? load = null;
+        var loadGiven = false;
+        string? saves = null;
+        var savesGiven = false;
         var minimized = false;
         for (var i = 0; i < args.Length; i++)
         {
@@ -202,6 +221,8 @@ public sealed class LaunchArgs
                     or StockFlag
                     or RateFlag
                     or OpponentsFlag
+                    or LoadFlag
+                    or SavesFlag
             )
             {
                 // The value is the next argument unless it is missing or another flag; it is not consumed
@@ -215,6 +236,8 @@ public sealed class LaunchArgs
                     stockGiven |= flag == StockFlag;
                     rateGiven |= flag == RateFlag;
                     opponentsGiven |= flag == OpponentsFlag;
+                    loadGiven |= flag == LoadFlag;
+                    savesGiven |= flag == SavesFlag;
 
                     continue;
                 }
@@ -229,6 +252,8 @@ public sealed class LaunchArgs
                     || flag == StockFlag && stockGiven
                     || flag == RateFlag && rateGiven
                     || flag == OpponentsFlag && opponentsGiven
+                    || flag == LoadFlag && loadGiven
+                    || flag == SavesFlag && savesGiven
                 )
                 {
                     problems.Add($"repeated {flag}");
@@ -279,6 +304,30 @@ public sealed class LaunchArgs
                     if (problem is not null)
                     {
                         problems.Add(problem);
+                    }
+                }
+                else if (flag == LoadFlag)
+                {
+                    loadGiven = true;
+                    if (
+                        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var slot)
+                        && slot is >= 1 and <= SaveSlots.Count
+                    )
+                    {
+                        load = slot;
+                    }
+                    else
+                    {
+                        problems.Add($"bad {LoadFlag} '{value}': not a save slot, use 1 to {SaveSlots.Count}");
+                    }
+                }
+                else if (flag == SavesFlag)
+                {
+                    savesGiven = true;
+                    saves = value.Length > 0 ? value : null;
+                    if (saves is null)
+                    {
+                        problems.Add($"{SavesFlag} needs a value");
                     }
                 }
                 else if (flag == PlayFlag)
@@ -369,7 +418,32 @@ public sealed class LaunchArgs
             problems.Add($"{SeedInfoFlag} needs {SeedFlag}");
         }
 
-        if (layoutGiven)
+        if (loadGiven)
+        {
+            if (modeFlag is CheckFlag or MapFlag or SeedInfoFlag && conflictFlag is null)
+            {
+                problems.Add($"{LoadFlag} starts the game view, it does not go with {modeFlag}");
+            }
+
+            foreach (
+                var (given, flag) in new[]
+                {
+                    (seedGiven, SeedFlag),
+                    (sizeGiven, SizeFlag),
+                    (layoutGiven, LayoutFlag),
+                    (stockGiven, StockFlag),
+                    (rateGiven, RateFlag),
+                    (opponentsGiven, OpponentsFlag),
+                }
+            )
+            {
+                if (given)
+                {
+                    problems.Add($"{flag} does not apply to {LoadFlag}, the save holds a whole game");
+                }
+            }
+        }
+        else if (layoutGiven)
         {
             // A layout starts the game view with its own seed and size; the mode flags other than the game view's
             // select another mode.
@@ -389,7 +463,17 @@ public sealed class LaunchArgs
             }
         }
 
-        if (!layoutGiven && modeFlag is null or CheckFlag)
+        if (
+            savesGiven
+            && conflictFlag is null
+            && modeFlag != GameViewFlag
+            && !((layoutGiven || loadGiven) && modeFlag is null)
+        )
+        {
+            problems.Add($"{SavesFlag} applies to the game view only");
+        }
+
+        if (!layoutGiven && !loadGiven && modeFlag is null or CheckFlag)
         {
             var where = modeFlag is null ? "the asset browser" : CheckFlag;
             if (seedGiven)
@@ -409,22 +493,22 @@ public sealed class LaunchArgs
             problems.Add($"{ContentFlag} <folder> is missing: it names the folder of the content set");
         }
 
-        if (stockGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
+        if (stockGiven && !loadGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
         {
             problems.Add($"{StockFlag} applies to {GameViewFlag} without {LayoutFlag} only");
         }
 
-        if (rateGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
+        if (rateGiven && !loadGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
         {
             problems.Add($"{RateFlag} applies to {GameViewFlag} without {LayoutFlag} only");
         }
 
-        if (opponentsGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
+        if (opponentsGiven && !loadGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
         {
             problems.Add($"{OpponentsFlag} applies to {GameViewFlag} without {LayoutFlag} only");
         }
 
-        if (playGiven && modeFlag is not (MapFlag or GameViewFlag) && !(layoutGiven && modeFlag is null))
+        if (playGiven && modeFlag is not (MapFlag or GameViewFlag) && !((layoutGiven || loadGiven) && modeFlag is null))
         {
             problems.Add($"{PlayFlag} needs {MapFlag} or {GameViewFlag}");
         }
@@ -454,7 +538,9 @@ public sealed class LaunchArgs
         {
             Play = play,
             Layout = layout,
-            Mode = mode ?? (layoutGiven ? LaunchMode.GameView : LaunchMode.Browser),
+            Load = load,
+            Saves = saves,
+            Mode = mode ?? (layoutGiven || loadGiven ? LaunchMode.GameView : LaunchMode.Browser),
             Content = content,
             SeedText = seedText,
             Seed = seed,
