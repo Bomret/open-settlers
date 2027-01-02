@@ -62,6 +62,8 @@ public sealed class PlaceBuildingFullTableTests
 
         PlaceHut(game, 18, 8);
 
-        game.Buildings[1].Flag.Should().Be(game.Flags.SlotAt(19, 9), because: "the building takes the flag that stands");
+        game.Buildings[1]
+            .Flag.Should()
+            .Be(game.Flags.SlotAt(19, 9), because: "the building takes the flag that stands");
     }
 }
