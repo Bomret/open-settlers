@@ -187,8 +187,8 @@ _Avoid_: handle, key, index
 **Event**
 A record of one change a rule made to a settler, building, or flag: the tick, the rule that made it, the
 thing's state after the change, and its cause. An event names another thing by its ID. The game's history keeps
-the newest events in one event store, and the state of a thing at an earlier tick is the state in its last event up
-to that tick.
+the newest events in one event store. The state of a thing at an earlier tick is the state in its last event up to
+that tick.
 _Avoid_: log entry, change, history item
 
 **Game history**
@@ -231,7 +231,8 @@ _Avoid_: dummy player, enemy (an enemy is any other player)
 
 **Computer player**
 A player in the game, 1 to 3, whose commands the computer opponent sends. A layout marks it on its castle entry. In a seeded game the launch flag `--opponents` names it or takes it from
-the seed. Both give its character and its intelligence. A game with a computer player runs 49 phases instead of 33.
+the seed. The layout entry and the flag each
+give its character and its intelligence. A game with a computer player runs 49 phases instead of 33.
 _Avoid_: AI player, bot, CPU
 
 **Computer opponent**
@@ -350,8 +351,9 @@ Everything the simulation needs to go on from a moment between two ticks. It hol
 - the players, the waiting commands, and the statistics
 - what the game was started with.
 
-A game gives its state as values (`GameState`), and a game restored from them goes on exactly as the first one. The
-game history is no part of it (INV-0007). A save is the file that holds the game state of one game.
+A game gives its state as values (`GameState`), and a game restored from them goes on exactly as the first one. Of the
+game history, the state holds the fill counts of the thing IDs. It does not hold the events or their causes
+(INV-0007). A save is the file that holds the game state of one game.
 _Avoid_: capture (an attacker captures a military building), snapshot (a snapshot shows one thing for inspection)
 
 **Tick**
@@ -491,7 +493,9 @@ _Avoid_: graph, curve, log
 
 **Winner**
 The player who won the game. It is the player with a share of 75 or more of the land and of the strength at the same
-share check. Only one player can hold both shares. The weights of all players' buildings must sum to 50 or more first.
+share check. Only one player can hold both shares. Each building type has a weight ([The
+weight counter](docs/rules/computer-executor.md#the-weight-counter)), and the buildings of all players must weigh 50
+or more in total first.
 A winner stays the winner, and the game goes on. In a game
 without an opponent, player 0 is the winner from the start.
 _Avoid_: victor, champion, leader

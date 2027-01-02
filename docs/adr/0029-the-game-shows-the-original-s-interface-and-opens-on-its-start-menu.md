@@ -6,8 +6,8 @@ Amends [ADR 0025](0025-a-content-set-opens-from-its-folder-and-the-folder-says-w
 
 A person plays the game through the original's interface: its start menu, frame, button bar, and panels, with the
 art and the texts of the install. A content set without interface art shows plain stand-ins in the same places. The
-interface replaces the engine's own controls in the game view. Tools that only the engine has, such as the tick display
-and the work-area overlay, sit in a developer bar that is hidden until asked for.
+interface replaces the engine's own controls in the game view. Some tools only the engine has, such as the tick
+display and the work-area overlay. They sit in a developer bar that is hidden until asked for.
 
 `--content <folder>` without a mode opens the start menu, for an install and for a set in the content format. The
 asset browser has a flag of its own.

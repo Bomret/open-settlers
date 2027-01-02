@@ -5,7 +5,8 @@ namespace OpenSettlers.Application;
 
 /// <summary>
 /// The full state of a game between two ticks, as <see cref="Game.State"/> takes it (ADR 0030): ids and values only, so the game goes on without changing
-/// it. A game built from it goes on exactly as the one it came from. The history is no part of it (INV-0007).
+/// it. A game built from it goes on exactly as the one it came from.
+/// Of the history it holds the fill counts of the thing IDs, and no event or cause (INV-0007).
 /// </summary>
 public sealed record GameState
 {

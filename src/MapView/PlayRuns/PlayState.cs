@@ -69,8 +69,8 @@ public sealed record PlayState
     public const int ZoomDecimals = 4;
 
     /// <summary>
-    /// The state as one <c>field=value</c> line per field, each ending in a newline: <see cref="PlayFields.All"/>, then
-    /// in the game view <see cref="PlayFields.Game"/> and, where a game runs, a <see cref="PlayFields.Setting"/> line for each distribution and military
+    /// The state as one <c>field=value</c> line per field, each ending in a newline. <see cref="PlayFields.All"/> comes first, and the game view adds
+    /// <see cref="PlayFields.Game"/>. Where a game runs, these follow: a <see cref="PlayFields.Setting"/> line for each distribution and military
     /// setting, <see cref="PlayFields.Player"/>, <see cref="PlayFields.Phases"/>, a <see cref="PlayFields.ComputerOf"/> line for each computer player,
     /// <see cref="PlayFields.Winner"/>, and <see cref="PlayFields.Digest"/>. Last comes a <see cref="PlayFields.FlagGoods"/> line for each flag that holds
     /// goods, by row and then column.
