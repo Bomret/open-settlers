@@ -177,9 +177,17 @@ public sealed class SeededOpponentsTests
             }
 
             castleLand.Keys.Should().BeEquivalentTo(castles);
-            game.Players.ExecutorState[2]
-                .Should()
-                .Be(ComputerExecutor.Siting, because: "a player without a castle looks on");
+            foreach (
+                var player in Enumerable
+                    .Range(0, 4)
+                    .Where(player => game.Players.IsComputer(player) && !castleLand.ContainsKey(player))
+            )
+            {
+                game.Players.ExecutorState[player]
+                    .Should()
+                    .Be(ComputerExecutor.Siting, because: $"player {player} without a castle looks on");
+            }
+
             foreach (var (player, land) in castleLand.Where(held => game.Players.IsComputer(held.Key)))
             {
                 game.OwnedNodes(player).Should().BeGreaterThan(land, because: $"player {player}'s land grew");
