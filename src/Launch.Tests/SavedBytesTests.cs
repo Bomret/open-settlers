@@ -8,7 +8,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace OpenSettlers.Tests;
 
-// INV-0001: a person can hand a save on, so it holds no bytes of the install the game ran on.
+// INV-0001: a person can hand a save on, so it holds no bytes of the install the game ran on. The test reads the program and the .PA archives, which hold
+// the rules and the graphics. It does not read the install's other files, such as the sounds and the texts.
 [TestClass]
 public sealed class SavedBytesTests
 {
@@ -17,7 +18,7 @@ public sealed class SavedBytesTests
 
     [TestMethod]
     [TestCategory(Needs.Install)]
-    public void ASaveOfAGameOnTheInstallHoldsNoRunOfTheInstallsBytes()
+    public void ASaveOfAGameOnTheInstallHoldsNoRunOfBytesOfTheProgramOrTheArchives()
     {
         var install = Directory
             .EnumerateFiles(TestProgram.InstallRoot(), "*", SearchOption.AllDirectories)
