@@ -2,8 +2,8 @@
 # through the game view's controls in two games. In the first a carrier works the road of one step from the castle's flag at 18,3 to the flag at 19,4. The
 # flag 19,4 is taken down while he works, and the joined road runs on with a carrier that waits at its end. In the second a guard hut at 6,12 holds the land of
 # the flags 10,13 and 11,13 with a road of one step between them. The hut is taken down, both flags and the road go with the land, and the game runs on. The
-# digest of two runs is checked with --repro. Run it with no install:
-#   sh tools/play-run.sh basic-one-step-roads --game-view --content content/basic --seed 1366635253361177 --size 1 --fps 10 --repro
+# dumps "joined" and "end" hold the digest at the end of each game, and no step compares them. Run it with no install:
+#   sh tools/play-run.sh basic-one-step-roads --game-view --content content/basic --seed 1366635253361177 --size 1 --fps 10
 wait 0.3
 click-tile 17 2
 wait 0.3
@@ -37,6 +37,10 @@ expect-count flag = 2
 fast-forward until ticks >= 4000 max 5000
 wait 0.3
 list joined
+# The carrier of the joined road waits next to its flag at 20,3 (state 0x42).
+name waiter 19 3 carrier
+expect waiter.state = 0x42
+dump joined
 shot joined 19 3 3 4
 
 seed 3672523834576118
@@ -86,3 +90,4 @@ shot lost 9 13 4 3
 expect-count flag = 2
 fast-forward until ticks >= 6000 max 8000
 list end
+dump end
