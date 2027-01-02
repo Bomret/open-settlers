@@ -70,7 +70,9 @@ public sealed record PlayState
 
     /// <summary>
     /// The state as one <c>field=value</c> line per field, each ending in a newline: <see cref="PlayFields.All"/>, then
-    /// in the game view <see cref="PlayFields.Game"/>, a <see cref="PlayFields.Setting"/> line for each distribution setting, the <see cref="PlayFields.Winner"/> and the <see cref="PlayFields.Digest"/> where a game runs, and a <see cref="PlayFields.FlagGoods"/> line for each flag that holds
+    /// in the game view <see cref="PlayFields.Game"/> and, where a game runs, a <see cref="PlayFields.Setting"/> line for each distribution and military
+    /// setting, <see cref="PlayFields.Player"/>, <see cref="PlayFields.Phases"/>, a <see cref="PlayFields.ComputerOf"/> line for each computer player,
+    /// <see cref="PlayFields.Winner"/>, and <see cref="PlayFields.Digest"/>. Last comes a <see cref="PlayFields.FlagGoods"/> line for each flag that holds
     /// goods, by row and then column.
     /// </summary>
     public string Dump()
