@@ -144,6 +144,19 @@ public sealed partial class DamagedSaveTests : IDisposable
         Load(Closed(front, state), out _).Should().Be(SaveLoad.RefusedExitCode);
     }
 
+    // An activity, an errand, and a purpose each stand with the name of their kind.
+    [TestMethod]
+    [DataRow("Activity", 1000)]
+    [DataRow("Errand", 1000)]
+    [DataRow("Purpose", 3000)]
+    public void AGameWithAMemberThatLacksItsKindIsRefused(string member, int ticks)
+    {
+        var state = Opened(SaveOf("computer-opponent", ticks), out var front);
+        Records(state).Select(record => record[member]).OfType<JsonObject>().First().Remove("kind").Should().BeTrue();
+
+        Load(Closed(front, state), out _).Should().Be(SaveLoad.RefusedExitCode);
+    }
+
     string? Failure(byte[] file)
     {
         try

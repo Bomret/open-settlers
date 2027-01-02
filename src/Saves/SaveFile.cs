@@ -109,7 +109,9 @@ sealed class SaveFile
 
             return true;
         }
-        catch (Exception unread) when (unread is JsonException or InvalidDataException or ArgumentException)
+        // A member of an abstract type without its kind throws NotSupportedException.
+        catch (Exception unread)
+            when (unread is JsonException or NotSupportedException or InvalidDataException or ArgumentException)
         {
             problem = Damaged(unread.Message);
 
