@@ -156,17 +156,14 @@ public sealed class CarrierBehavior(
     /// </summary>
     public void FlagPass(int phase)
     {
-        for (var first = phase * FlagSlice; first < flags.Count; first += FlagSlice * TablePhases)
+        for (var slot = 0; slot < flags.Count; slot++)
         {
-            for (var slot = first; slot < Math.Min(flags.Count, first + FlagSlice); slot++)
+            if (slot / FlagSlice % TablePhases != phase || flags[slot].IsFree)
             {
-                if (flags[slot].IsFree)
-                {
-                    continue;
-                }
-
-                VisitFlag(slot, goods.Turn(slot));
+                continue;
             }
+
+            VisitFlag(slot, goods.Turn(slot));
         }
     }
 
