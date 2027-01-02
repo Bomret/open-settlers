@@ -1,7 +1,8 @@
 # The pause, from a fresh game, with no install: P stops the ticks and the seed bar shows "Paused". A shot leaves the game paused, and so does a
 # fast-forward, which runs its ticks in the pause. Orders given in the pause all apply after it: both switches of the castle, ten presses of one
-# setting, and a flag. The dumps "paused" and "paused-orders" hold the same ticks and the same digest. It needs no install and no SIEDLER_DIR. Run
-# it with seed 1234567812345634 and size 1:
+# setting, and a flag. The script checks the setting's value after the tenth press, the flag, and that a switch applied. It cannot tell the two switches
+# apart, so read both in castle.events.txt. The dumps "paused" and "paused-orders" hold the same ticks and the same digest. It needs no install and no
+# SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh basic-pause --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3 with its flag at 25,4, as in basic-storehouse. The rules are the basic set's stand-ins (ADR 0018).
 expect seed = 1234567812345634
@@ -56,6 +57,7 @@ wait 0.4
 expect ticks <= 306
 expect ticks >= 304
 expect-event castle switch-set
+expect setting:construction-planks = 47160
 expect-count flag = 2
 events castle castle
 click-tile 24 3
