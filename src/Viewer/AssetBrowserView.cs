@@ -228,6 +228,12 @@ public partial class AssetBrowserView : Control
                 Load = args.Load,
             };
         AddChild(view);
+        if (view.LoadRefused)
+        {
+            // A driver would end the run with an exit code of its own before the one of the refusal counts.
+            return;
+        }
+
         if (script is not null)
         {
             AddChild(new PlayDriver(view, script, folder!, args.Minimized));

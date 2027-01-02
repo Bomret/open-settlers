@@ -177,6 +177,9 @@ public partial class MapViewControl(
     /// <summary>The save slot whose game the view goes on with; null for a new game.</summary>
     public int? Load { get; init; }
 
+    /// <summary>Whether the load of the save slot was refused, which ends the run with its own exit code.</summary>
+    public bool LoadRefused { get; private set; }
+
     /// <summary>The area the map is drawn in and the mouse acts on; a play run aims its input at it.</summary>
     public Control Canvas => _canvas;
 
@@ -942,6 +945,7 @@ public partial class MapViewControl(
             if (exit != 0)
             {
                 GD.Print(refusal);
+                LoadRefused = true;
                 GetTree().Quit(exit);
             }
         }
