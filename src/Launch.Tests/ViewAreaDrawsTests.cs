@@ -122,6 +122,20 @@ public sealed class ViewAreaDrawsTests
             EdgeTerms.Posts(map, area).Should().Equal(whole.Where(post => area.Holds(post.Column, post.Row)));
         }
 
-        EdgeTerms.Strips(map, ViewArea.Whole(map.Size)).Should().Equal(EdgeTerms.Strips(map)).And.NotBeEmpty();
+        EdgeTerms.Strips(map).Should().NotBeEmpty();
+        foreach (var area in Areas(map))
+        {
+            // A strip names no node, so the whole map with the roads of the area's nodes alone gives the strips to expect.
+            var expected = new Map(Played.Value.State().Map);
+            for (var index = 0; index < expected.Count; index++)
+            {
+                if (!area.Holds(index % map.Size.Width, index / map.Size.Width))
+                {
+                    expected.At(index).Roads = default;
+                }
+            }
+
+            EdgeTerms.Strips(map, area).Should().Equal(EdgeTerms.Strips(expected));
+        }
     }
 }
