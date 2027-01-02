@@ -111,7 +111,7 @@ sealed class StateRanges(GameState state)
         ["StorageItemState.BuildingSlot"] = OfStorage(Building, FormerBuilding),
         ["StorageItemState.FlagSlot"] = OfStorage(Flag, FormerFlag),
         ["StorageItemState.LeavingCount"] = Count,
-        ["StorageItemState.Waiting"] = Count,
+        ["StorageItemState.Waiting"] = UnlessFallen(Settler, FormerSettler),
         ["StorageItemState.Stock"] = Count,
         ["OutstandingSlot.Destination"] = Destination,
         ["PlayerState.Strength"] = Any,
@@ -274,11 +274,17 @@ sealed class StateRanges(GameState state)
     // -1 stands for nothing, as in a free slot of a table.
     static Range OrNone(Range range) => (of, holder) => range(of, holder) with { Low = -1 };
 
-    // The store of a player outside every storage has no slot, no building, and no flag. A storage of the table has all three, and the item a fallen castle
-    // left keeps the ones it had.
+    // The store of a player outside every storage has no slot, no building, and no flag, and a storage has all three.
     static Range OfStorage(Range standing, Range fallen) =>
         (of, holder) =>
-            of._outside.Any(store => ReferenceEquals(store, holder)) ? (-1, -1)
-            : of._storages.Any(store => ReferenceEquals(store, holder)) ? standing(of, holder)
-            : fallen(of, holder);
+            of._outside.Any(store => ReferenceEquals(store, holder))
+                ? (-1, -1)
+                : UnlessFallen(standing, fallen)(of, holder);
+
+    // The item a fallen castle left is in no list of stores, and it keeps the slots it had.
+    static Range UnlessFallen(Range standing, Range fallen) =>
+        (of, holder) =>
+            of._storages.Concat(of._outside).Any(store => ReferenceEquals(store, holder))
+                ? standing(of, holder)
+                : fallen(of, holder);
 }

@@ -122,6 +122,28 @@ public sealed partial class DamagedSaveTests : IDisposable
         }
     }
 
+    // A rule takes the settler a storage lists from the table unchecked.
+    [TestMethod]
+    public void AGameWhoseStoragesListASettlerPastTheTableIsRefused()
+    {
+        var state = Opened(SaveOf("computer-opponent", 3000), out var front);
+        var settlers = state["Settlers"]!.AsArray().Count;
+        var lists = state["Storages"]!["Items"]!
+            .AsArray()
+            .OfType<JsonObject>()
+            .Select(item => item["Waiting"]!.AsObject());
+        foreach (var list in lists)
+        {
+            foreach (var job in list.Select(entry => entry.Key).ToList())
+            {
+                list[job] = settlers;
+            }
+        }
+
+        lists.Should().Contain(list => list.Count > 0);
+        Load(Closed(front, state), out _).Should().Be(SaveLoad.RefusedExitCode);
+    }
+
     string? Failure(byte[] file)
     {
         try
