@@ -111,6 +111,22 @@ public sealed class ViewAreaDrawsTests
     }
 
     [TestMethod]
+    public void TheBuildMarkersOfAnAreaAreTheWholeMapsMarkersOfItsNodesInTheirOrder()
+    {
+        var game = Played.Value;
+        var whole = BuildMarkerDraws.Of(game, 0);
+
+        whole.Should().NotBeEmpty();
+        foreach (var area in Areas(game.Map))
+        {
+            BuildMarkerDraws
+                .Of(game, 0, area)
+                .Should()
+                .Equal(whole.Where(marker => area.Holds(marker.Column, marker.Row)));
+        }
+    }
+
+    [TestMethod]
     public void TheBorderPostsAndTheRoadsOfAnAreaAreTheWholeMapsOfItsNodesInTheirOrder()
     {
         var map = Played.Value.Map;
