@@ -36,7 +36,7 @@ has the focus.
 The seed bar shows the game time and the tick count, as `Time 1:20.00 (tick 1000)`. It then shows the log, plank, stone, and food counts of your storages, summed over the castle and every storehouse. Each good that the content set's start stock does not list and the storages hold follows, by its stable name. A second line shows the knights that wait in your storages, then the swords and the shields in the storages' stock. A new seed or size starts a new game on the new map.
 
 You play player 0. The launch flag `--opponents` adds one to three computer players ([README](../README.md#run-the-asset-check-the-asset-browser-and-the-map-view)), and every new game
-of the view holds them. With `--opponents seed` each new game holds the computer players that its own seed gives. Each places its own castle after a while, whether yours stands or not. A computer player that finds no
+of the view holds them. With `--opponents seed` each new game holds the computer players that its own seed gives. Each computer player places its own castle after a while, whether yours stands or not. A computer player that finds no
 castle site builds nothing, and the game goes on.
 
 A click is a press and release of the left mouse button, or a tap on a touchpad, that does not move the view. A
@@ -143,7 +143,7 @@ and nothing on or around the node south-east of it but such a flag. Connect the 
 building site has no worker. A finished guard hut, watchtower, or large castle asks your storages for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). An occupied building
 then asks your storages for gold up to the room of its type and keeps what arrives ([Gold and morale](rules/military-gold.md)). The list of the things names each
-military building's `gold` and `gold-coming`. The game's dump ends with these fields:
+military building's `gold` and `gold-coming`. The game's dump also has these fields:
 
 - the player's `morale`, `gold-total`, and `strength`
 - `phases` (33, or 49 in a game with a computer player)
