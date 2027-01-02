@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.MapView;
@@ -113,15 +114,18 @@ public sealed class ViewAreaDrawsTests
     [TestMethod]
     public void TheBuildMarkersOfAnAreaAreTheWholeMapsMarkersOfItsNodesInTheirOrder()
     {
-        var game = Played.Value;
-        // Player 0 has no castle in this game, so no marker.
-        var whole = BuildMarkerDraws.Of(game, 1);
+        // The person needs a castle: without one the markers show castle sites alone, and the played game has none left.
+        var game = ComputerOpponentLayoutTests.Started(
+            ComputerOpponentLayoutTests.Basic(),
+            Layout.ReadFile(Path.Combine(LayoutFiles.Folder(), "computer-opponent.jsonc"))
+        );
+        var whole = BuildMarkerDraws.Of(game, 0);
 
         whole.Should().NotBeEmpty();
         foreach (var area in Areas(game.Map))
         {
             BuildMarkerDraws
-                .Of(game, 1, area)
+                .Of(game, 0, area)
                 .Should()
                 .Equal(whole.Where(marker => area.Holds(marker.Column, marker.Row)));
         }
