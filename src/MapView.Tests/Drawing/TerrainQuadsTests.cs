@@ -92,16 +92,13 @@ public sealed class TerrainQuadsTests
             Y = y,
         };
 
-    static List<List<ObjectQuad>> Bands(
-        IReadOnlyList<TerrainTriangle> triangles,
-        int rows,
-        ImageLayers? layers = null
-    ) => TerrainQuads.Bands(triangles, new FakeSource(), layers ?? new ImageLayers(), rows, 16);
+    static List<ObjectQuad> Quads(IReadOnlyList<TerrainTriangle> triangles, ImageLayers? layers = null) =>
+        TerrainQuads.Of(triangles, new FakeSource(), layers ?? new ImageLayers());
 
     [TestMethod]
     public void TheQuadHangsFromItsAnchorByTheImagesOffset()
     {
-        var quad = Bands([Triangle(0)], 4)[0][0];
+        var quad = Quads([Triangle(0)])[0];
 
         quad.X.Should().Be(100 - 13);
         quad.Y.Should().Be(50 - 2);
@@ -110,14 +107,15 @@ public sealed class TerrainQuadsTests
     }
 
     [TestMethod]
-    public void TrianglesWithTheSameImageShareALayerInTheOrderTheImagesAreFirstSeen()
+    public void TrianglesWithTheSameImageShareAPlaceInTheOrderOfTheTriangles()
     {
         var layers = new ImageLayers();
 
-        var bands = Bands([Triangle(0, 6), Triangle(0, 7), Triangle(1, 6)], 4, layers);
+        var quads = Quads([Triangle(0, 6), Triangle(0, 7), Triangle(1, 6)], layers);
 
-        bands[0].Select(q => q.Layer).ToArray().Should().Equal([0, 1, 0]);
-        layers.Images.Should().HaveCount(2);
+        var places = layers.Images.Select(layers.Of).ToArray();
+        places.Should().HaveCount(2).And.OnlyHaveUniqueItems();
+        quads.Select(q => q.Place).Should().Equal([places[0], places[1], places[0]]);
     }
 
     [TestMethod]
@@ -125,46 +123,17 @@ public sealed class TerrainQuadsTests
     {
         var layers = new ImageLayers();
 
-        var bands = Bands([Triangle(0, 99), Triangle(0, 6)], 4, layers);
+        var quads = Quads([Triangle(0, 99), Triangle(0, 6)], layers);
 
-        bands[0].Should().HaveCount(1);
+        quads.Should().HaveCount(1);
         layers.Images.Should().HaveCount(1);
-    }
-
-    [TestMethod]
-    public void NoTriangleGivesNoBandAndNoError()
-    {
-        Bands([], 4).Should().BeEmpty();
-    }
-
-    [TestMethod]
-    public void RowsFallIntoBandsOfTheGivenHeightAndEmptyBandsAreLeftOut()
-    {
-        var bands = Bands([Triangle(0), Triangle(15), Triangle(16), Triangle(40)], 48);
-
-        bands.Count.Should().Be(3);
-        bands[0].Count.Should().Be(2);
-        bands[1].Count.Should().Be(1);
-        bands[2].Count.Should().Be(1);
-    }
-
-    [TestMethod]
-    public void TrianglesNotSortedByRowAreRefused()
-    {
-        FluentActions.Invoking(() => Bands([Triangle(20), Triangle(3)], 48)).Should().ThrowExactly<ArgumentException>();
-    }
-
-    [TestMethod]
-    public void ATriangleBelowTheLastRowIsRefused()
-    {
-        FluentActions.Invoking(() => Bands([Triangle(0), Triangle(48)], 48)).Should().ThrowExactly<ArgumentException>();
     }
 
     [TestMethod]
     public void AStripHangsFromItsAnchorByTheImagesOffsetAndSharesTheLayersOfTheTerrain()
     {
         var layers = new ImageLayers();
-        Bands([Triangle(0)], 4, layers);
+        Quads([Triangle(0)], layers);
         var map = new Map(MapSize.Offered[0]);
         map.At(10, 10).Roads = RoadSet.Of(0);
         // A road the archive has no strip for: a height difference of 5.
@@ -175,6 +144,7 @@ public sealed class TerrainQuadsTests
 
         var strip = RoadDraws.Strip(map, 10, 10, RoadDirection.East);
         quads.Should().HaveCount(1);
+        layers.Images.Should().HaveCount(2);
         quads[0]
             .Should()
             .Be(
@@ -184,7 +154,7 @@ public sealed class TerrainQuadsTests
                     Y = strip.Y - 3,
                     Width = 8,
                     Height = 5,
-                    Layer = 1,
+                    Place = layers.Of(layers.Images[1]),
                 }
             );
     }
@@ -277,22 +247,15 @@ public sealed class TerrainQuadsTests
 
     [TestMethod]
     [TestCategory(Needs.Install)]
-    public void EveryTriangleOfAMapLandsInExactlyOneBand()
+    public void TheBandsOfAMapGiveEveryTriangleOnceInThePaintingOrder()
     {
         var map = MapViewState.Open(TestProgram.Tables(), "1234567812345678", 1).Map;
         map.Should().NotBeNull();
-        var triangles = TerrainTriangles.Of(map);
 
-        var bands = Bands(triangles, map.Size.Height);
+        var bands = Enumerable
+            .Range(0, map.Size.Height / TerrainBands.Rows)
+            .SelectMany(band => TerrainTriangles.Of(map, band * TerrainBands.Rows, TerrainBands.Rows));
 
-        bands.Sum(band => band.Count).Should().Be(triangles.Count);
-        bands.Count.Should().BeLessThanOrEqualTo((map.Size.Height + 15) / 16);
-        var chunks = TerrainTiling.Chunks(1, map.Size.Height, 16);
-        bands.Should().HaveCount(chunks.Count);
-        for (var i = 0; i < bands.Count; i++)
-        {
-            var (_, row, _, height) = chunks[i];
-            bands[i].Should().HaveCount(triangles.Count(t => t.Row >= row && t.Row < row + height));
-        }
+        bands.Should().Equal(TerrainTriangles.Of(map));
     }
 }

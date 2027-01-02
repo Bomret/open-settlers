@@ -7,19 +7,19 @@ using OpenSettlers.MapView;
 namespace OpenSettlers.MapView.Testing;
 
 // The terms the road pass of the views (TerrainQuads.Edges) hands its source, in the order it hands them: every road
-// strip and every border post of the map.
+// strip and every border post of the map, or of an area of it.
 public static class EdgeTerms
 {
-    public static List<object> Of(Map map)
+    public static List<object> Of(Map map, ViewArea? area = null)
     {
         var source = new Recorder();
-        TerrainQuads.Edges(map, source, new ImageLayers());
+        TerrainQuads.Edges(map, source, new ImageLayers(), area);
         return source.Terms;
     }
 
-    public static List<RoadStrip> Strips(Map map) => [.. Of(map).OfType<RoadStrip>()];
+    public static List<RoadStrip> Strips(Map map, ViewArea? area = null) => [.. Of(map, area).OfType<RoadStrip>()];
 
-    public static List<BorderPost> Posts(Map map) => [.. Of(map).OfType<BorderPost>()];
+    public static List<BorderPost> Posts(Map map, ViewArea? area = null) => [.. Of(map, area).OfType<BorderPost>()];
 
     // Records each strip and post it is asked for and draws nothing.
     sealed class Recorder : IGraphicsSource

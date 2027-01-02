@@ -69,7 +69,8 @@ public static class ObjectDraws
     /// <paramref name="flames"/> of its type right after it (ADR 0021), their phase taken from its countdown at the
     /// game's clock <paramref name="clock"/>; once the countdown has run out, nothing is drawn for it. A building is
     /// drawn where its type is one the placement builds for
-    /// <paramref name="catalog"/>, the original's types where none is given.
+    /// <paramref name="catalog"/>, the original's types where none is given. Only what stands on a node of
+    /// <paramref name="area"/> is given; the whole map without one.
     /// </summary>
     public static List<ObjectTerm> Of(
         Map map,
@@ -80,64 +81,102 @@ public static class ObjectDraws
         ushort clock = 0,
         Func<BuildingType, bool, IReadOnlyList<Flame>>? flames = null,
         ContentCatalog? catalog = null,
-        IEnumerable<Castle>? otherCastles = null
+        IEnumerable<Castle>? otherCastles = null,
+        ViewArea? area = null
     )
     {
-        var objects = map.Objects;
-        var draws = new List<ObjectTerm>(objects.Count);
-        foreach (var item in objects)
+        var shown = area ?? ViewArea.Whole(map.Size);
+        var standing = StandingOf(map, shown, castle, buildings, counter, clock, flames, catalog, otherCastles);
+        var draws = new List<ObjectTerm>();
+        for (var row = 0; row < map.Size.Height; row++)
         {
-            var (x, y) = Camera.NodePosition(item.X, item.Y);
-            var height = map.At(item.X, item.Y).Height;
-            var top = y - height * TerrainTriangles.HeightStep;
-            var goods =
-                item.Object == MapObject.Flag && flagGoods is not null
-                    ? flagGoods.GetValueOrDefault((item.X, item.Y))
-                    : null;
-            AddGoods(draws, goods, item.Y, x, top, 0, GoodsBeforeFlag);
-            draws.Add(
-                new MapObjectDraw
+            foreach (var column in shown.Columns(row))
+            {
+                var node = map.At(column, row);
+                if (!node.Object.Exists)
                 {
-                    Row = item.Y,
-                    X = x,
-                    Y = top,
-                    Object = item.Object,
-                    Step = counter,
-                    // A flag has no player of its own: it stands on its player's land (the placement needs the node's owner), so the
-                    // node's owner is the player Flag_Place stored in the flag (0x4422c5) and the colour reads.
-                    Player =
-                        item.Object == MapObject.Flag && !map.At(item.X, item.Y).Owner.IsNobody
-                            ? map.At(item.X, item.Y).Owner.PlayerNumber
-                            : 0,
+                    continue;
                 }
-            );
-            AddGoods(draws, goods, item.Y, x, top, GoodsBeforeFlag, GoodPlaces.Length);
+
+                var (x, y) = Camera.NodePosition(column, row);
+                var top = y - node.Height * TerrainTriangles.HeightStep;
+                var isFlag = node.Object == MapObject.Flag;
+                var goods = isFlag ? flagGoods?.GetValueOrDefault((column, row)) : null;
+                AddGoods(draws, goods, row, x, top, 0, GoodsBeforeFlag);
+                draws.Add(
+                    new MapObjectDraw
+                    {
+                        Row = row,
+                        X = x,
+                        Y = top,
+                        Object = node.Object,
+                        Step = counter,
+                        // A flag has no player of its own: it stands on its player's land (the placement needs the node's owner), so the
+                        // node's owner is the player Flag_Place stored in the flag (0x4422c5) and the colour reads.
+                        Player = isFlag && !node.Owner.IsNobody ? node.Owner.PlayerNumber : 0,
+                    }
+                );
+                AddGoods(draws, goods, row, x, top, GoodsBeforeFlag, GoodPlaces.Length);
+            }
+
+            if (standing.TryGetValue(row, out var buildingsOfRow))
+            {
+                draws.AddRange(buildingsOfRow);
+            }
         }
+
+        return draws;
+    }
+
+    // The castles and the buildings on the nodes of the area, by their row, each row's in the order they are drawn: after the objects of the row.
+    static Dictionary<int, List<ObjectTerm>> StandingOf(
+        Map map,
+        ViewArea area,
+        Castle? castle,
+        IReadOnlyList<Building>? buildings,
+        ushort counter,
+        ushort clock,
+        Func<BuildingType, bool, IReadOnlyList<Flame>>? flames,
+        ContentCatalog? catalog,
+        IEnumerable<Castle>? otherCastles
+    )
+    {
+        var standing = new Dictionary<int, List<ObjectTerm>>();
+        List<ObjectTerm> Row(int row) => standing.TryGetValue(row, out var draws) ? draws : standing[row] = [];
 
         // Every player's castle is drawn the same way: player 0's, then the castles of the other players.
         foreach (var placed in new[] { castle }.OfType<Castle>().Concat(otherCastles ?? []))
         {
+            if (!area.Holds(placed.X, placed.Y))
+            {
+                continue;
+            }
+
             // The castle is no map object; it is drawn at its node in the order of its row, after the objects of its
             // row. inferred: its alignment to the node is that of an object, which the image's own offsets then adjust.
             var (x, y) = Camera.NodePosition(placed.X, placed.Y);
             var height = map.At(placed.X, placed.Y).Height;
-            var index = draws.FindIndex(draw => draw.Row > placed.Y);
-            draws.Insert(
-                index < 0 ? draws.Count : index,
-                new BuildingDraw
-                {
-                    Row = placed.Y,
-                    X = x,
-                    Y = y - height * TerrainTriangles.HeightStep,
-                    Type = BuildingType.Castle,
-                    SiteProgress = CastleProgress(buildings, placed),
-                }
-            );
+            Row(placed.Y)
+                .Add(
+                    new BuildingDraw
+                    {
+                        Row = placed.Y,
+                        X = x,
+                        Y = y - height * TerrainTriangles.HeightStep,
+                        Type = BuildingType.Castle,
+                        SiteProgress = CastleProgress(buildings, placed),
+                    }
+                );
         }
 
         // The buildings drawn are the types the placement builds for the game's catalog; the original's types where none is given.
         var placeable = catalog is null ? BuildingPlacement.Types : BuildingPlacement.PlaceableOf(catalog);
-        foreach (var hut in buildings?.Where(building => placeable.Contains(building.Type)) ?? [])
+        foreach (
+            var hut in buildings?.Where(building =>
+                area.Holds(building.X, building.Y) && placeable.Contains(building.Type)
+            )
+                ?? []
+        )
         {
             // A building that was taken down burns (docs/rules/removal.md). Its countdown runs down with the clock between
             // its turns, so the view derives it anew for each frame and writes no game state (INV-0016). Once the countdown
@@ -153,10 +192,8 @@ public static class ObjectDraws
             var (x, y) = Camera.NodePosition(hut.X, hut.Y);
             var height = map.At(hut.X, hut.Y).Height;
             var top = y - height * TerrainTriangles.HeightStep;
-            var index = draws.FindIndex(draw => draw.Row > hut.Y);
-            var at = index < 0 ? draws.Count : index;
-            draws.Insert(
-                at,
+            var draws = Row(hut.Y);
+            draws.Add(
                 new BuildingDraw
                 {
                     Row = hut.Y,
@@ -166,28 +203,28 @@ public static class ObjectDraws
                     SiteProgress = hut.Constructing ? hut.Progress : null,
                 }
             );
-            if (BoatOf(hut, x, top) is { } boat)
+            if (hut.IsDemolishing && flames is not null)
             {
-                draws.Insert(at + 1, boat);
-            }
-
-            if (DistanceMarkOf(hut, counter, x, top) is { } mark)
-            {
-                draws.Insert(at + 1, mark);
+                draws.AddRange(FlamesOf(hut, flames, countdown, hut.Y, x, top));
             }
 
             if (AttackCrossOf(hut, catalog, x, top) is { } cross)
             {
-                draws.Insert(at + 1, cross);
+                draws.Add(cross);
             }
 
-            if (hut.IsDemolishing && flames is not null)
+            if (DistanceMarkOf(hut, counter, x, top) is { } mark)
             {
-                draws.InsertRange(at + 1, FlamesOf(hut, flames, countdown, hut.Y, x, top));
+                draws.Add(mark);
+            }
+
+            if (BoatOf(hut, x, top) is { } boat)
+            {
+                draws.Add(boat);
             }
         }
 
-        return draws;
+        return standing;
     }
 
     // The boat a boat builder's house holds, drawn beside it from byte 9 alone (0x44e64b): 10 pixels left of and 5 below where the house
@@ -285,27 +322,32 @@ public static class ObjectDraws
     /// <summary>
     /// The water ripples of a map in row-major order: one on each tile with a water triangle, drawn by <c>0x44ff59</c> at the tile's horizontal field times 8 and its row's top plus 8, with no
     /// height. That is 16 pixels west of where an object of the tile at height 0 is drawn, so in the engine's layout the
-    /// node's position less 16 in x. <b>Inferred:</b> the alignment, as for the objects.
+    /// node's position less 16 in x. <b>Inferred:</b> the alignment, as for the objects. Only the tiles of <paramref name="area"/>
+    /// are given; the whole map without one.
     /// </summary>
-    public static List<WaterRipple> WaterOf(Map map, ushort counter)
+    public static List<WaterRipple> WaterOf(Map map, ushort counter, ViewArea? area = null)
     {
-        var width = map.Size.Width;
+        var shown = area ?? ViewArea.Whole(map.Size);
         var draws = new List<WaterRipple>();
-        for (var tile = 0; tile < map.Count; tile++)
+        for (var row = 0; row < map.Size.Height; row++)
         {
-            if (map.At(tile).WaterTriangle)
+            foreach (var column in shown.Columns(row))
             {
-                var (x, y) = Camera.NodePosition(tile % width, tile / width);
-                draws.Add(
-                    new WaterRipple
-                    {
-                        Row = tile / width,
-                        X = x - 16,
-                        Y = y,
-                        Tile = tile,
-                        Step = counter,
-                    }
-                );
+                var tile = map.Index(column, row);
+                if (map.At(tile).WaterTriangle)
+                {
+                    var (x, y) = Camera.NodePosition(column, row);
+                    draws.Add(
+                        new WaterRipple
+                        {
+                            Row = row,
+                            X = x - 16,
+                            Y = y,
+                            Tile = tile,
+                            Step = counter,
+                        }
+                    );
+                }
             }
         }
 

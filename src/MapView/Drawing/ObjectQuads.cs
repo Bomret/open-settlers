@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace OpenSettlers.MapView.Drawing;
 
-/// <summary>One image-sized rectangle to draw: its top-left corner and size in map pixels, and its array texture layer.</summary>
+/// <summary>One image-sized rectangle to draw: its top-left corner and size in map pixels, and where its image lies in the array texture.</summary>
 public readonly record struct ObjectQuad
 {
     /// <summary>The left edge in map pixels.</summary>
@@ -17,117 +17,66 @@ public readonly record struct ObjectQuad
     /// <summary>The height in map pixels.</summary>
     public required int Height { get; init; }
 
-    /// <summary>The layer of the array texture.</summary>
-    public required int Layer { get; init; }
+    /// <summary>The image's place in the array texture.</summary>
+    public required ImagePlace Place { get; init; }
+
+    /// <summary>The rectangle of an image that hangs from a position by its offsets, its place from <paramref name="layers"/>.</summary>
+    public static ObjectQuad Of(ObjectImage image, int x, int y, ImageLayers layers) =>
+        new()
+        {
+            X = x + image.OffsetX,
+            Y = y + image.OffsetY,
+            Width = image.Width,
+            Height = image.Height,
+            Place = layers.Of(image),
+        };
 }
 
-/// <summary>Which images a <see cref="SpriteRun"/> draws from: the map objects' or the settlers'.</summary>
-public enum RunKind
-{
-    /// <summary>The map objects, the buildings, and the goods at flags.</summary>
-    Objects,
-
-    /// <summary>The walking settlers.</summary>
-    Settlers,
-}
-
-/// <summary>Rectangles of one kind that paint one after the other, their layers from that kind's images.</summary>
-public sealed record SpriteRun
-{
-    /// <summary>Whose images the layers name.</summary>
-    public required RunKind Kind { get; init; }
-
-    /// <summary>The rectangles in painting order.</summary>
-    public required List<ObjectQuad> Quads { get; init; }
-}
-
-/// <summary>The drawing plan of a map's objects: one rectangle per image the source draws, grouped into bands of rows.</summary>
+/// <summary>The drawing plan of a map's objects: one rectangle per image the source draws.</summary>
 public static class ObjectQuads
 {
     /// <summary>
     /// The objects and the settlers in the order <c>0x44d3ae</c> paints them: row by row from the top, each row's
-    /// <c>objects</c> and then its <c>settlers</c> (<c>docs/rules/build-sites.md</c>, "The draw order"). A settler a
-    /// row above a building is painted over by it; a settler in its row paints over it. Both lists come ordered by row.
-    /// Neighboring terms of one kind join one run, and a run ends at the end of its band of <c>bandRows</c> rows, so no
-    /// mesh grows with the map: the bands are the ones <see cref="TerrainQuads.Bands"/> uses, so a band's runs paint after
-    /// its terrain. A term's shadow, where the source answers with one, comes right before its image, as <c>0x44da4d</c>
-    /// draws the mask before the sprite. An image hangs from the term's position by its offsets and gets its layer from
-    /// <c>objectLayers</c> for an object and from <c>settlerLayers</c> for a settler. A term above the top row falls in the
-    /// first band. A term the source draws nothing for, and an image with no pixel, get no quad and no layer and start no
-    /// run.
+    /// <paramref name="objects"/> and then its <paramref name="settlers"/> (<c>docs/rules/build-sites.md</c>, "The draw order"). A settler a
+    /// row above a building is painted over by it; a settler in its row paints over it. Both lists come ordered by row. Objects and settlers
+    /// take their places from the same <paramref name="layers"/>, so the view draws them all as one mesh. A settler above the top row comes
+    /// first.
     /// </summary>
-    public static List<SpriteRun> Runs(
+    public static List<ObjectQuad> Painted(
         IReadOnlyList<ObjectTerm> objects,
         IReadOnlyList<ObjectTerm> settlers,
         IGraphicsSource source,
-        ImageLayers objectLayers,
-        ImageLayers settlerLayers,
-        int rows,
-        int bandRows
+        ImageLayers layers
     )
     {
-        var runs = new List<SpriteRun>();
-        var nextObject = 0;
-        var nextSettler = 0;
-        foreach (var band in TerrainTiling.Chunks(1, rows, bandRows))
+        var quads = new List<ObjectQuad>();
+        var next = 0;
+        foreach (var term in objects)
         {
-            var end = band.Row + band.Height;
-            SpriteRun? run = null;
-            while (true)
+            // A row's objects come before its settlers.
+            for (; next < settlers.Count && settlers[next].Row < term.Row; next++)
             {
-                var objectDue = nextObject < objects.Count && objects[nextObject].Row < end;
-                var settlerDue = nextSettler < settlers.Count && settlers[nextSettler].Row < end;
-                if (!objectDue && !settlerDue)
-                {
-                    break;
-                }
-
-                // A row's objects come before its settlers.
-                var takeObject = objectDue && (!settlerDue || objects[nextObject].Row <= settlers[nextSettler].Row);
-                var (term, kind, layers) = takeObject
-                    ? (objects[nextObject++], RunKind.Objects, objectLayers)
-                    : (settlers[nextSettler++], RunKind.Settlers, settlerLayers);
-                if (term.Ask(source) is not { } drawing)
-                {
-                    continue;
-                }
-
-                var quads = new List<ObjectQuad>();
-                Add(quads, term.X, term.Y, drawing.Shadow, layers);
-                Add(quads, term.X, term.Y, drawing.Image, layers);
-                if (quads.Count == 0)
-                {
-                    continue;
-                }
-
-                if (run is null || run.Kind != kind)
-                {
-                    run = new SpriteRun { Kind = kind, Quads = [] };
-                    runs.Add(run);
-                }
-
-                run.Quads.AddRange(quads);
+                Add(quads, settlers[next], source, layers);
             }
+
+            Add(quads, term, source, layers);
         }
 
-        return runs;
+        for (; next < settlers.Count; next++)
+        {
+            Add(quads, settlers[next], source, layers);
+        }
+
+        return quads;
     }
 
-    /// <summary>
-    /// The rectangles of <c>terms</c> in the order they come, with no banding: the build markers, which the view draws as
-    /// one mesh. A term's shadow, where the source answers with one, comes right before its image. A term the source draws
-    /// nothing for gets no quad and no layer.
-    /// </summary>
+    /// <summary>The rectangles of <c>terms</c> in the order they come: the build markers and the road markers.</summary>
     public static List<ObjectQuad> Flat(IReadOnlyList<ObjectTerm> terms, IGraphicsSource source, ImageLayers layers)
     {
         var quads = new List<ObjectQuad>();
         foreach (var term in terms)
         {
-            if (term.Ask(source) is { } drawing)
-            {
-                Add(quads, term.X, term.Y, drawing.Shadow, layers);
-                Add(quads, term.X, term.Y, drawing.Image, layers);
-            }
+            Add(quads, term, source, layers);
         }
 
         return quads;
@@ -135,7 +84,7 @@ public static class ObjectQuads
 
     /// <summary>
     /// The rectangles of the water <c>ripples</c> the source draws, in order, and the surface color they show over (null
-    /// where the source draws none). They take their layers from <c>layers</c>, which holds the ripples' images alone.
+    /// where the source draws none). They take their places from <c>layers</c>, which holds the ripples' images alone.
     /// </summary>
     public static (List<ObjectQuad> Quads, byte[]? Surface) Ripples(
         IReadOnlyList<WaterRipple> ripples,
@@ -157,20 +106,22 @@ public static class ObjectQuads
         return (quads, surface);
     }
 
+    // A term's shadow, where the source answers with one, comes right before its image, as 0x44da4d draws the mask before the sprite. A term
+    // the source draws nothing for, and an image with no pixel, get no quad and no place.
+    static void Add(List<ObjectQuad> quads, ObjectTerm term, IGraphicsSource source, ImageLayers layers)
+    {
+        if (term.Ask(source) is { } drawing)
+        {
+            Add(quads, term.X, term.Y, drawing.Shadow, layers);
+            Add(quads, term.X, term.Y, drawing.Image, layers);
+        }
+    }
+
     static void Add(List<ObjectQuad> quads, int x, int y, ObjectImage? image, ImageLayers layers)
     {
         if (image is { Width: > 0, Height: > 0 })
         {
-            quads.Add(
-                new ObjectQuad
-                {
-                    X = x + image.OffsetX,
-                    Y = y + image.OffsetY,
-                    Width = image.Width,
-                    Height = image.Height,
-                    Layer = layers.Of(image),
-                }
-            );
+            quads.Add(ObjectQuad.Of(image, x, y, layers));
         }
     }
 }

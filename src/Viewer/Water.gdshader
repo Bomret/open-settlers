@@ -1,7 +1,7 @@
 // Draws a ripple image only where the screen under it shows the surface uniform, the color the graphics source names
 // (RippleImage.Surface; docs/rules/graphics-images.md, "Sprites drawn over color 8"). The screen is the copy under the
 // image, so a pixel counts as surface when its color is the surface uniform. Otherwise as Objects.gdshader: the layer in
-// COLOR.r and COLOR.g, the pixel inside the image in UV.
+// COLOR.r and COLOR.g, the pixel in the layer in UV.
 shader_type canvas_item;
 
 uniform sampler2DArray sprites : filter_nearest;
@@ -16,7 +16,8 @@ void vertex() {
 }
 
 void fragment() {
-	ivec2 pixel = ivec2(floor(UV));
+	// The step is that of Objects.gdshader.
+	ivec2 pixel = ivec2(floor(UV + 1.0 / 512.0));
 	ivec3 texel = ivec3(pixel.x, pixel.y, int(layer));
 	vec4 color = texelFetch(sprites, texel, 0);
 	if (color.a < 0.5) {
