@@ -158,6 +158,25 @@ public sealed class TickPacerTests
     }
 
     [TestMethod]
+    public void ThePacerCountsTheTicksItDropsAndNoneOfAPause()
+    {
+        var pacer = new TickPacer();
+
+        pacer.Due(0.3);
+        pacer.Dropped.Should().Be(0, because: "3.75 ticks are within the bound of 4");
+
+        pacer.Due(1);
+        pacer.Dropped.Should().Be(9, because: "0.75 carried and 12.5 make 13 whole ticks, and 4 of them run");
+
+        pacer.Due(0.8);
+        pacer.Dropped.Should().Be(15, because: "10 ticks fell due, and 4 of them run");
+
+        pacer.TogglePause();
+        pacer.Due(100);
+        pacer.Dropped.Should().Be(15, because: "no tick falls due in a pause");
+    }
+
+    [TestMethod]
     public void ResetKeepsTheSpeedForTheNextGame()
     {
         var pacer = new TickPacer();

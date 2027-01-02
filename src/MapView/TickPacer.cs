@@ -22,6 +22,9 @@ public sealed class TickPacer
     /// </summary>
     public bool Paused { get; private set; }
 
+    /// <summary>The whole ticks <see cref="Due"/> dropped past its bound so far. A pause and a hold drop time and no tick, so they add none.</summary>
+    public long Dropped { get; private set; }
+
     /// <summary>Pauses the game, or resumes a paused one. The fraction of a tick carried before the pause stays.</summary>
     public void TogglePause() => Paused = !Paused;
 
@@ -51,7 +54,9 @@ public sealed class TickPacer
         var most = 4 * Speed;
         if (ticks > most)
         {
+            Dropped += ticks - most;
             _carry = 0;
+
             return most;
         }
 
