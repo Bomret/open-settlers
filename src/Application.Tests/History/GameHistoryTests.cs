@@ -53,6 +53,25 @@ public sealed class GameHistoryTests
     }
 
     [TestMethod]
+    public void AStateFromBeforeTheKeptHistoryIsRefusedWithTheTickTheHistoryStartsAt()
+    {
+        var tick = 0L;
+        var history = new GameHistory(new SlotSnapshots(), () => tick);
+        history.RecordFlag(1, EventType.PlaceFlag, Cause.Settlers);
+        for (; tick <= EventStore.Limit + 1; tick++)
+        {
+            history.RecordBuilding(0, EventType.PlaceCastle, Cause.Settlers);
+        }
+
+        // The store let go the flag's event and the building's first two, so the history starts at the tick of the second.
+        history.StateAt(history.FlagId(1), 1).State!.Get("slot").Should().Be(1);
+        var (state, refusal) = history.StateAt(history.FlagId(1), 0);
+
+        state.Should().BeNull();
+        refusal.Should().Be("0:00.00 (tick 0) is from before the kept history, which starts at 0:00.08 (tick 1)");
+    }
+
+    [TestMethod]
     public void AStatePastTheLastTickRunIsRefusedWithTheGameTimesOfBoth()
     {
         var history = new GameHistory(new SlotSnapshots(), () => 5);

@@ -939,6 +939,53 @@ public sealed class LaunchArgsTests
     }
 
     [TestMethod]
+    [DataRow("--game-view --size 8 --saves a --measure 60", 60)]
+    [DataRow("--game-view --saves a --measure 1", 1)]
+    [DataRow("--load 1 --saves a --measure 600", 600)]
+    [DataRow("--game-view --saves a", null)]
+    public void TheMeasureFlagGivesTheSecondsAZoomLevelShows(string arguments, int? seconds)
+    {
+        var args = LaunchArgs.Parse([.. arguments.Split(' '), .. Content]);
+
+        args.Problems.Should().BeEmpty();
+        args.Mode.Should().Be(LaunchMode.GameView);
+        args.Measure.Should().Be(seconds);
+    }
+
+    [TestMethod]
+    [DataRow("--game-view --saves a --measure 0", "bad --measure '0': not a number of seconds, use 1 to 600")]
+    [DataRow("--game-view --saves a --measure 601", "bad --measure '601': not a number of seconds, use 1 to 600")]
+    [DataRow("--game-view --saves a --measure x", "bad --measure 'x': not a number of seconds, use 1 to 600")]
+    [DataRow("--game-view --saves a --measure", "--measure needs a value")]
+    [DataRow("--game-view --saves a --measure 1 --measure 2", "repeated --measure")]
+    [DataRow(
+        "--game-view --measure 1",
+        "--measure needs --saves <folder>: it saves the measured game over the first slot there"
+    )]
+    [DataRow("--map --measure 1", "--measure applies to the game view only")]
+    [DataRow("--measure 1", "--measure applies to the game view only")]
+    [DataRow("--layout x --saves a --measure 1", "--measure does not apply to --layout")]
+    public void ABadUseOfTheMeasureFlagIsOneProblem(string arguments, string problem)
+    {
+        var args = LaunchArgs.Parse([.. arguments.Split(' '), .. Content]);
+
+        args.Problems.ToArray().Should().Equal([problem]);
+    }
+
+    // Movie Maker's frames run on a fixed step, so they tell nothing of the time a frame takes.
+    [TestMethod]
+    [DataRow("--game-view --saves a --measure 1")]
+    [DataRow("--game-view --saves a --measure 1 --play x.play")]
+    public void AMeasurementUnderMovieMakerIsOneProblem(string arguments)
+    {
+        var args = LaunchArgs.Parse([.. arguments.Split(' '), .. Content], movieMaker: true, startWindow: PlayWindow);
+
+        args.Problems.ToArray()
+            .Should()
+            .Equal(["--measure does not run under Movie Maker, whose frames run on a fixed step"]);
+    }
+
+    [TestMethod]
     [DataRow("--load 0", "bad --load '0': not a save slot, use 1 to 10")]
     [DataRow("--load 11", "bad --load '11': not a save slot, use 1 to 10")]
     [DataRow("--load -1", "bad --load '-1': not a save slot, use 1 to 10")]

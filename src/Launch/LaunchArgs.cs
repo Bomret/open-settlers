@@ -50,6 +50,8 @@ public enum LaunchMode
 /// <c>--load &lt;1..10&gt;</c> selects <see cref="LaunchMode.GameView"/> on the game of a save slot (alone or with <c>--game-view</c>); another
 /// value, a repeat, another mode, or a flag that sets up a game (<c>--seed</c>, <c>--size</c>, <c>--layout</c>, <c>--stock</c>, <c>--rate</c>, and
 /// <c>--opponents</c>) with it is a bad argument. <c>--saves &lt;folder&gt;</c> names the folder of the save slots and belongs to the game view only.
+/// <c>--measure &lt;1..600&gt;</c> measures the speed of a late game (<see cref="Measure"/>). It belongs to the game view without a layout, needs
+/// <c>--saves</c>, because it saves over a slot, and does not run under Movie Maker; another value, a repeat, or another use is a bad argument.
 /// <c>--minimized</c> takes no value and minimizes the window of a play run (<see cref="Minimized"/>); without
 /// <c>--play</c>, or repeated, it is a bad argument. <c>--play</c> under Movie Maker whose window started at any size
 /// other than <see cref="PlayWindowWidth"/> x <see cref="PlayWindowHeight"/> is a bad argument; without Movie Maker only
@@ -103,6 +105,9 @@ public sealed class LaunchArgs
     /// <summary>The flag that names the folder of the save slots.</summary>
     public const string SavesFlag = "--saves";
 
+    /// <summary>The flag that measures the speed of a late game in the game view.</summary>
+    public const string MeasureFlag = "--measure";
+
     /// <summary>The flag that minimizes the window of a play run.</summary>
     public const string MinimizedFlag = "--minimized";
 
@@ -115,6 +120,9 @@ public sealed class LaunchArgs
 
     /// <summary>The window height of a play run in pixels; see <see cref="PlayWindowWidth"/>.</summary>
     public const int PlayWindowHeight = 720;
+
+    /// <summary>The most seconds a measurement shows one zoom level.</summary>
+    const int MaxMeasure = 600;
 
     /// <summary>The highest start stock level the free-game screen's bar sets.</summary>
     const int MaxStock = 40;
@@ -165,6 +173,12 @@ public sealed class LaunchArgs
     /// <summary>The folder of the save slots as given; null when no valid saves flag was given.</summary>
     public string? Saves { get; init; }
 
+    /// <summary>
+    /// The seconds of game time the measurement of a late game (<see cref="MapView.Measuring.Measurement"/>) shows each zoom level, 1 to
+    /// <see cref="MaxMeasure"/>; null when no valid measure flag was given, and nothing is measured.
+    /// </summary>
+    public int? Measure { get; init; }
+
     /// <summary>The play script path as given; null when no valid play flag was given.</summary>
     public string? Play { get; init; }
 
@@ -207,6 +221,8 @@ public sealed class LaunchArgs
         var loadGiven = false;
         string? saves = null;
         var savesGiven = false;
+        int? measure = null;
+        var measureGiven = false;
         var minimized = false;
         for (var i = 0; i < args.Length; i++)
         {
@@ -223,6 +239,7 @@ public sealed class LaunchArgs
                     or OpponentsFlag
                     or LoadFlag
                     or SavesFlag
+                    or MeasureFlag
             )
             {
                 // The value is the next argument unless it is missing or another flag; it is not consumed
@@ -238,6 +255,7 @@ public sealed class LaunchArgs
                     opponentsGiven |= flag == OpponentsFlag;
                     loadGiven |= flag == LoadFlag;
                     savesGiven |= flag == SavesFlag;
+                    measureGiven |= flag == MeasureFlag;
 
                     continue;
                 }
@@ -254,6 +272,7 @@ public sealed class LaunchArgs
                     || flag == OpponentsFlag && opponentsGiven
                     || flag == LoadFlag && loadGiven
                     || flag == SavesFlag && savesGiven
+                    || flag == MeasureFlag && measureGiven
                 )
                 {
                     problems.Add($"repeated {flag}");
@@ -319,6 +338,21 @@ public sealed class LaunchArgs
                     else
                     {
                         problems.Add($"bad {LoadFlag} '{value}': not a save slot, use 1 to {SaveSlots.Count}");
+                    }
+                }
+                else if (flag == MeasureFlag)
+                {
+                    measureGiven = true;
+                    if (
+                        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
+                        && seconds is >= 1 and <= MaxMeasure
+                    )
+                    {
+                        measure = seconds;
+                    }
+                    else
+                    {
+                        problems.Add($"bad {MeasureFlag} '{value}': not a number of seconds, use 1 to {MaxMeasure}");
                     }
                 }
                 else if (flag == SavesFlag)
@@ -473,6 +507,29 @@ public sealed class LaunchArgs
             problems.Add($"{SavesFlag} applies to the game view only");
         }
 
+        if (measureGiven && conflictFlag is null)
+        {
+            if (layoutGiven)
+            {
+                problems.Add($"{MeasureFlag} does not apply to {LayoutFlag}");
+            }
+            else if (modeFlag != GameViewFlag && !(loadGiven && modeFlag is null))
+            {
+                problems.Add($"{MeasureFlag} applies to the game view only");
+            }
+            else if (movieMaker)
+            {
+                problems.Add($"{MeasureFlag} does not run under Movie Maker, whose frames run on a fixed step");
+            }
+            else if (!savesGiven)
+            {
+                // The measurement saves over a slot, and the person's own slots are not its to write.
+                problems.Add(
+                    $"{MeasureFlag} needs {SavesFlag} <folder>: it saves the measured game over the first slot there"
+                );
+            }
+        }
+
         if (!layoutGiven && !loadGiven && modeFlag is null or CheckFlag)
         {
             var where = modeFlag is null ? "the asset browser" : CheckFlag;
@@ -540,6 +597,7 @@ public sealed class LaunchArgs
             Layout = layout,
             Load = load,
             Saves = saves,
+            Measure = measure,
             Mode = mode ?? (layoutGiven || loadGiven ? LaunchMode.GameView : LaunchMode.Browser),
             Content = content,
             SeedText = seedText,

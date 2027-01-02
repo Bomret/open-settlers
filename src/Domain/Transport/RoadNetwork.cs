@@ -12,11 +12,20 @@ public sealed class RoadNetwork
 {
     readonly List<Road> _roads = [];
 
+    // The first road of the list at each side of a flag. The searches of a late game ask for it many thousand times a tick.
+    readonly Dictionary<(int Flag, int Direction), Road> _bySide = [];
+
     /// <summary>A network with no road.</summary>
     public RoadNetwork() { }
 
     /// <summary>A network of the roads of <paramref name="state"/>, in their order.</summary>
-    public RoadNetwork(ImmutableArray<Road> state) => _roads.AddRange(state);
+    public RoadNetwork(ImmutableArray<Road> state)
+    {
+        foreach (var road in state)
+        {
+            Add(road);
+        }
+    }
 
     /// <summary>The whole state of the network as values: the roads in their order, each with its own copy of the directions.</summary>
     public ImmutableArray<Road> State() => [.. _roads.Select(road => road with { Directions = [.. road.Directions] })];
@@ -25,27 +34,34 @@ public sealed class RoadNetwork
     public IReadOnlyList<Road> Roads => _roads;
 
     /// <summary>Adds a road at the end of the list.</summary>
-    public void Add(Road road) => _roads.Add(road);
+    public void Add(Road road)
+    {
+        _roads.Add(road);
+        foreach (var side in SidesOf(road))
+        {
+            _bySide.TryAdd(side, road);
+        }
+    }
 
     /// <summary>Removes a road.</summary>
-    public void Remove(Road road) => _roads.Remove(road);
-
-    /// <summary>The road that leaves a flag in a direction, or null.</summary>
-    public Road? RoadAt(int flag, int direction)
+    public void Remove(Road road)
     {
-        foreach (var road in _roads)
+        _roads.Remove(road);
+        foreach (var side in SidesOf(road))
         {
-            if (
-                (road.FromSlot == flag && road.FromDirection == direction)
-                || (road.ToSlot == flag && road.ToDirection == direction)
-            )
+            _bySide.Remove(side);
+            if (_roads.Find(other => SidesOf(other).Contains(side)) is { } next)
             {
-                return road;
+                _bySide[side] = next;
             }
         }
-
-        return null;
     }
+
+    /// <summary>The road that leaves a flag in a direction, or null.</summary>
+    public Road? RoadAt(int flag, int direction) => _bySide.GetValueOrDefault((flag, direction));
+
+    static IEnumerable<(int Flag, int Direction)> SidesOf(Road road) =>
+        [(road.FromSlot, road.FromDirection), (road.ToSlot, road.ToDirection)];
 
     /// <summary>The flag at the other end of a road that leaves a flag in a direction, and the direction the road leaves it in.</summary>
     public static (int Flag, int Direction) FarEnd(Road road, int flag, int direction) =>

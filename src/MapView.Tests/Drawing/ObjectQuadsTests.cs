@@ -91,14 +91,10 @@ public sealed class ObjectQuadsTests
             Step = 0,
         };
 
-    // The runs of objects alone, in bands of 16 rows.
-    static List<SpriteRun> ObjectRuns(ObjectTerm[] terms, IGraphicsSource source, ImageLayers layers, int rows) =>
-        ObjectQuads.Runs(terms, [], source, layers, new ImageLayers(), rows, 16);
-
     [TestMethod]
     public void AQuadHangsFromTheDrawPositionByTheImagesOffsets()
     {
-        var quad = ObjectRuns([FlagAt(0, 100, 50)], new FakeSource(), new ImageLayers(), 1)[0].Quads[1];
+        var quad = ObjectQuads.Flat([FlagAt(0, 100, 50)], new FakeSource(), new ImageLayers())[1];
 
         quad.X.Should().Be(99);
         quad.Y.Should().Be(48);
@@ -111,10 +107,11 @@ public sealed class ObjectQuadsTests
     {
         var layers = new ImageLayers();
 
-        var runs = ObjectRuns([FlagAt(0, 100, 50), FlagAt(0, 200, 50)], new FakeSource(), layers, 1);
+        var quads = ObjectQuads.Flat([FlagAt(0, 100, 50), FlagAt(0, 200, 50)], new FakeSource(), layers);
 
-        runs.Single()
-            .Quads.Should()
+        layers.Images.Should().Equal([FlagShadow, Flag]);
+        quads
+            .Should()
             .Equal([
                 new ObjectQuad
                 {
@@ -122,7 +119,7 @@ public sealed class ObjectQuadsTests
                     Y = 49,
                     Width = 4,
                     Height = 2,
-                    Layer = 0,
+                    Place = layers.Of(FlagShadow),
                 },
                 new ObjectQuad
                 {
@@ -130,7 +127,7 @@ public sealed class ObjectQuadsTests
                     Y = 48,
                     Width = 3,
                     Height = 1,
-                    Layer = 1,
+                    Place = layers.Of(Flag),
                 },
                 new ObjectQuad
                 {
@@ -138,7 +135,7 @@ public sealed class ObjectQuadsTests
                     Y = 49,
                     Width = 4,
                     Height = 2,
-                    Layer = 0,
+                    Place = layers.Of(FlagShadow),
                 },
                 new ObjectQuad
                 {
@@ -146,14 +143,13 @@ public sealed class ObjectQuadsTests
                     Y = 48,
                     Width = 3,
                     Height = 1,
-                    Layer = 1,
+                    Place = layers.Of(Flag),
                 },
             ]);
-        layers.Images.Should().HaveCount(2);
     }
 
     [TestMethod]
-    public void ATermTheSourceDrawsNothingForLeavesNoQuadAndNoLayer()
+    public void ATermTheSourceDrawsNothingForLeavesNoQuadAndNoPlace()
     {
         var layers = new ImageLayers();
         var terms = new ObjectTerm[]
@@ -168,9 +164,7 @@ public sealed class ObjectQuadsTests
             },
         };
 
-        var runs = ObjectRuns(terms, new FakeSource(), layers, 1);
-
-        runs.Should().BeEmpty();
+        ObjectQuads.Flat(terms, new FakeSource(), layers).Should().BeEmpty();
         layers.Images.Should().BeEmpty();
     }
 
@@ -191,7 +185,7 @@ public sealed class ObjectQuadsTests
         };
         var layers = new ImageLayers();
 
-        var runs = ObjectRuns(
+        var quads = ObjectQuads.Flat(
             [
                 new GoodAtFlag
                 {
@@ -202,11 +196,10 @@ public sealed class ObjectQuadsTests
                 },
             ],
             new EmptySource(empty),
-            layers,
-            1
+            layers
         );
 
-        runs.Should().BeEmpty();
+        quads.Should().BeEmpty();
         layers.Images.Should().BeEmpty();
     }
 
@@ -246,31 +239,7 @@ public sealed class ObjectQuadsTests
     }
 
     [TestMethod]
-    public void TermsOfOneBandFormOneRunAndABandWithoutTermsAddsNoRun()
-    {
-        var terms = new ObjectTerm[]
-        {
-            FlagAt(0, 100, 50),
-            new BuildingDraw
-            {
-                Row = 0,
-                X = 132,
-                Y = 50,
-                Type = BuildingType.Woodcutter,
-            },
-            FlagAt(35, 100, 450),
-        };
-
-        // Rows 0 to 15, 16 to 31, and 32 to 39: the middle band holds no term.
-        var runs = ObjectRuns(terms, new FakeSource(), new ImageLayers(), 40);
-
-        runs.Should().HaveCount(2);
-        runs[0].Quads.Should().HaveCount(3);
-        runs[1].Quads[1].Y.Should().Be(448);
-    }
-
-    [TestMethod]
-    public void TheTermsKeepTheOrderTheyAreGivenWithinABand()
+    public void TheTermsOfARowKeepTheOrderTheyAreGiven()
     {
         var terms = new ObjectTerm[]
         {
@@ -291,9 +260,9 @@ public sealed class ObjectQuadsTests
             },
         };
 
-        var runs = ObjectRuns(terms, new FakeSource(), new ImageLayers(), 1);
+        var quads = ObjectQuads.Painted(terms, [], new FakeSource(), new ImageLayers());
 
-        runs.Single().Quads.Select(q => q.X).ToList().Should().Equal([13, 101, 99, 23]);
+        quads.Select(q => q.X).Should().Equal([13, 101, 99, 23]);
     }
 
     [TestMethod]
@@ -341,7 +310,7 @@ public sealed class ObjectQuadsTests
                     Y = 48,
                     Width = 3,
                     Height = 1,
-                    Layer = 0,
+                    Place = layers.Of(Flag),
                 },
                 new ObjectQuad
                 {
@@ -349,7 +318,7 @@ public sealed class ObjectQuadsTests
                     Y = 68,
                     Width = 3,
                     Height = 1,
-                    Layer = 0,
+                    Place = layers.Of(Flag),
                 },
             ]);
         surface.Should().Equal([1, 2, 3, 255]);
@@ -403,7 +372,7 @@ public sealed class ObjectQuadsTests
                     Y = 49,
                     Width = 4,
                     Height = 2,
-                    Layer = 0,
+                    Place = layers.Of(FlagShadow),
                 },
                 new ObjectQuad
                 {
@@ -411,7 +380,7 @@ public sealed class ObjectQuadsTests
                     Y = 48,
                     Width = 3,
                     Height = 1,
-                    Layer = 1,
+                    Place = layers.Of(Flag),
                 },
                 new ObjectQuad
                 {
@@ -419,7 +388,7 @@ public sealed class ObjectQuadsTests
                     Y = 51,
                     Width = 2,
                     Height = 2,
-                    Layer = 2,
+                    Place = layers.Of(GoodImage),
                 },
                 new ObjectQuad
                 {
@@ -427,7 +396,7 @@ public sealed class ObjectQuadsTests
                     Y = 399,
                     Width = 4,
                     Height = 2,
-                    Layer = 0,
+                    Place = layers.Of(FlagShadow),
                 },
                 new ObjectQuad
                 {
@@ -435,13 +404,13 @@ public sealed class ObjectQuadsTests
                     Y = 398,
                     Width = 3,
                     Height = 1,
-                    Layer = 1,
+                    Place = layers.Of(Flag),
                 },
             ]);
     }
 
     [TestMethod]
-    public void NoSettlerTermsGiveNoQuadAndNoLayer()
+    public void NoSettlerTermsGiveNoQuadAndNoPlace()
     {
         var layers = new ImageLayers();
 
@@ -452,7 +421,7 @@ public sealed class ObjectQuadsTests
     }
 
     [TestMethod]
-    public void NoRippleDrawnMeansNoQuadNoSurfaceAndNoLayer()
+    public void NoRippleDrawnMeansNoQuadNoSurfaceAndNoPlace()
     {
         var layers = new ImageLayers();
 
@@ -485,77 +454,42 @@ public sealed class ObjectQuadsTests
             Type = BuildingType.Woodcutter,
         };
 
-    static List<(RunKind Kind, List<int> Xs)> Runs(ObjectTerm[] objects, SettlerDraw[] settlers, int rows) =>
-        [
-            .. ObjectQuads
-                .Runs(objects, settlers, new FakeSource(), new ImageLayers(), new ImageLayers(), rows, 16)
-                .Select(run => (run.Kind, run.Quads.Select(q => q.X).ToList())),
-        ];
+    static List<int> Painted(ObjectTerm[] objects, SettlerDraw[] settlers) =>
+        [.. ObjectQuads.Painted(objects, settlers, new FakeSource(), new ImageLayers()).Select(quad => quad.X)];
 
     // 0x44d3ae draws each row's objects and then the row's settlers, from the top row down: a settler a row above a
     // building is painted over by it, and a settler in the building's row paints over it.
     [TestMethod]
-    public void ARowsObjectsPaintBeforeItsSettlersAndAfterTheSettlersOfTheRowAbove()
-    {
-        var runs = Runs(
-            [HutAt(5, 132)],
-            [SettlerAt(SettlerPart.Overlay, 4, 300, 80), SettlerAt(SettlerPart.Overlay, 5, 400, 100)],
-            8
-        );
-
-        runs.Should().HaveCount(3);
-        (((RunKind, int))((runs[0].Kind, runs[0].Xs.Single()))).Should().Be((RunKind.Settlers, 303));
-        (((RunKind, int))((runs[1].Kind, runs[1].Xs.Single()))).Should().Be((RunKind.Objects, 131));
-        (((RunKind, int))((runs[2].Kind, runs[2].Xs.Single()))).Should().Be((RunKind.Settlers, 403));
-    }
-
-    [TestMethod]
-    public void TermsOfOneKindInOneBandJoinOneRunAndARunEndsAtItsBand()
-    {
-        var runs = Runs([HutAt(0, 10), HutAt(1, 20), HutAt(20, 30)], [], 21);
-
-        runs.Should().HaveCount(2);
-        runs[0].Xs.Should().Equal([9, 19]);
-        runs[1].Xs.Should().Equal([29]);
-        runs.All(run => run.Kind == RunKind.Objects).Should().BeTrue();
-    }
+    public void ARowsObjectsPaintBeforeItsSettlersAndAfterTheSettlersOfTheRowAbove() =>
+        Painted(
+                [HutAt(5, 132), HutAt(5, 164), HutAt(9, 10)],
+                [
+                    SettlerAt(SettlerPart.Overlay, 4, 300, 80),
+                    SettlerAt(SettlerPart.Overlay, 5, 400, 100),
+                    SettlerAt(SettlerPart.Overlay, 12, 500, 240),
+                ]
+            )
+            .Should()
+            .Equal([303, 131, 163, 403, 9, 503]);
 
     // A frame that moves a settler's record up a row (0x43f402) can put a settler of row 0 in row -1.
     [TestMethod]
-    public void ASettlerMovedAboveTheTopRowPaintsBeforeTheTopRowsObjects()
-    {
-        var runs = Runs([HutAt(0, 10)], [SettlerAt(SettlerPart.Overlay, -1, 300, 0)], 4);
+    public void ASettlerMovedAboveTheTopRowPaintsBeforeTheTopRowsObjects() =>
+        Painted([HutAt(0, 10)], [SettlerAt(SettlerPart.Overlay, -1, 300, 0)]).Should().Equal([303, 9]);
 
-        runs.Select(r => r.Kind).ToList().Should().Equal([RunKind.Settlers, RunKind.Objects]);
-    }
-
+    // The view draws the objects and the settlers as one mesh, which samples one texture.
     [TestMethod]
-    public void ATermTheSourceDrawsNothingForStartsNoRun()
+    public void TheObjectsAndTheSettlersTakeTheirPlacesFromTheSameLayers()
     {
-        var runs = Runs([HutAt(0, 10), HutAt(0, 20)], [SettlerAt(SettlerPart.SecondFigure, 0, 300, 0)], 1);
+        var layers = new ImageLayers();
 
-        runs.Should().HaveCount(1);
-    }
-
-    [TestMethod]
-    public void TheSettlersQuadsTakeTheirLayersFromTheSettlersImagesAndTheObjectsFromTheObjects()
-    {
-        var objectLayers = new ImageLayers();
-        var settlerLayers = new ImageLayers();
-
-        var runs = ObjectQuads.Runs(
+        ObjectQuads.Painted(
             [FlagAt(0, 100, 50)],
             [SettlerAt(SettlerPart.Overlay, 0, 300, 50)],
             new FakeSource(),
-            objectLayers,
-            settlerLayers,
-            1,
-            16
+            layers
         );
 
-        runs[0].Quads.Select(q => q.Layer).ToList().Should().Equal([0, 1]);
-        runs[1].Quads.Single().Layer.Should().Be(0);
-        objectLayers.Images.ToList().Should().Equal([FlagShadow, Flag]);
-        settlerLayers.Images.ToList().Should().Equal([GoodImage]);
+        layers.Images.Should().Equal([FlagShadow, Flag, GoodImage]);
     }
 }

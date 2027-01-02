@@ -45,12 +45,13 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
     /// <summary>
     /// The terms of the settlers that walk, in the order of their rows, each settler's figure, overlay, and second figure in
     /// that order; the clock is the game's (16 bits). The waiting carriers and boatmen that the tile pass draws follow the
-    /// settlers of their row.
+    /// settlers of their row. Only the settlers on the nodes of <paramref name="area"/> are given; those of the whole map without one.
     /// </summary>
-    public List<SettlerDraw> Draws(Map map, IReadOnlyList<Settler> settlers, ushort clock)
+    public List<SettlerDraw> Draws(Map map, IReadOnlyList<Settler> settlers, ushort clock, ViewArea? area = null)
     {
         var records = new List<(int Order, int Y, int X, int Row, List<SettlerDraw> Terms)>();
-        foreach (var settler in settlers)
+        var shown = area is null ? settlers : [.. settlers.Where(settler => area.Holds(settler.X, settler.Y))];
+        foreach (var settler in shown)
         {
             // Each graphics source draws a term only for a job it has a figure for, so the record of any other job draws nothing.
             if (!settler.Activity.IsDrawn)
@@ -106,7 +107,7 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
 
         // 0x44d3ae draws each row's settler records (0x44ffe7), then the records the tile pass made for that row's nodes
         // (0x44fff3 on the list at 0x6749a3), which are the waiting carriers' and boatmen's.
-        records.AddRange(WaitingCarriers(map, settlers, clock));
+        records.AddRange(WaitingCarriers(map, shown, clock));
 
         return
         [

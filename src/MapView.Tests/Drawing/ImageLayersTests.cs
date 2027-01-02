@@ -8,26 +8,19 @@ namespace OpenSettlers.Tests.Drawing;
 [TestClass]
 public sealed class ImageLayersTests
 {
-    // A fixed set of images of mixed sizes, met one at a time as a game view's frames meet them.
-    static List<ObjectImage> Images() =>
-        [
-            .. Enumerable
-                .Range(0, 1000)
-                .Select(i =>
-                {
-                    var width = 1 + i % 97;
-                    var height = 1 + i % 61;
+    static ObjectImage Image(int width, int height) =>
+        new()
+        {
+            Width = width,
+            Height = height,
+            OffsetX = 0,
+            OffsetY = 0,
+            Rgba = new byte[width * height * 4],
+        };
 
-                    return new ObjectImage
-                    {
-                        Width = width,
-                        Height = height,
-                        OffsetX = 0,
-                        OffsetY = 0,
-                        Rgba = new byte[width * height * 4],
-                    };
-                }),
-        ];
+    // A fixed set of images of mixed sizes, met one at a time as a game view's frames meet them.
+    static List<ObjectImage> Images(int count) =>
+        [.. Enumerable.Range(0, count).Select(i => Image(1 + i % 97, 1 + i % 61))];
 
     // The view builds the array texture again only where the shape changes: the shape grows in steps, so a thousand
     // images met one at a time change it a handful of times, not once per image.
@@ -36,61 +29,67 @@ public sealed class ImageLayersTests
     {
         var layers = new ImageLayers();
         var shapes = new HashSet<(int, int, int)>();
-        foreach (var image in Images())
+        foreach (var image in Images(1000))
         {
             layers.Of(image);
             shapes.Add(layers.Shape);
         }
 
-        shapes.Count.Should().BeLessThanOrEqualTo(20);
+        shapes.Count.Should().BeLessThanOrEqualTo(6);
     }
 
-    // The doc of Shape: an empty set takes one layer, and the width and height are the 32 step's smallest.
     [TestMethod]
-    public void AnEmptySetTakesOneLayerOfTheSmallestStep() => new ImageLayers().Shape.Should().Be((1, 32, 32));
+    public void AnEmptySetTakesOneLayer() => new ImageLayers().Shape.Should().Be((1, 512, 512));
 
-    // The layers are by image identity: two images equal by value but not the same object are two layers.
+    // The places are by image identity: two images equal by value but not the same object take two places.
     [TestMethod]
-    public void TwoValueEqualButDistinctImagesGiveTwoLayers()
+    public void TwoValueEqualButDistinctImagesTakeTwoPlacesAndOneImageKeepsItsOwn()
     {
         var layers = new ImageLayers();
-        var first = new ObjectImage
-        {
-            Width = 0,
-            Height = 0,
-            OffsetX = 0,
-            OffsetY = 0,
-            Rgba = [],
-        };
-        var second = new ObjectImage
-        {
-            Width = 0,
-            Height = 0,
-            OffsetX = 0,
-            OffsetY = 0,
-            Rgba = [],
-        };
+        var (first, second) = (Image(4, 2), Image(4, 2) with { });
 
-        second.Should().Be(first);
-        layers.Of(first).Should().Be(0);
-        layers.Of(second).Should().Be(1);
-        layers.Of(first).Should().Be(0);
+        var place = layers.Of(first);
+
+        layers.Of(second).Should().NotBe(place);
+        layers.Of(first).Should().Be(place);
+        layers.Images.Should().HaveCount(2);
     }
 
-    // Every image fits the shape: a layer each, and each image's width and height.
+    // A late game needs more images than an array texture may have layers.
     [TestMethod]
-    public void TheShapeHoldsEveryImage()
+    public void EveryImageLiesInsideTheShapeAndNoTwoImagesTouchHoweverManyThereAre()
     {
         var layers = new ImageLayers();
-        foreach (var image in Images())
+        var images = Images(5000).Append(Image(700, 40)).Append(Image(3, 3)).ToList();
+        var places = images.Select(layers.Of).ToList();
+
+        var (count, width, height) = layers.Shape;
+        count.Should().BeLessThanOrEqualTo(64, because: "the images fill their layers");
+        places
+            .Zip(images)
+            .Should()
+            .OnlyContain(at =>
+                at.First.Layer < count
+                && at.First.X + at.Second.Width <= width
+                && at.First.Y + at.Second.Height <= height
+            );
+        // Each image takes the pixel column right of it and the pixel row below it too: at a zoom between two pixels the GPU can round a
+        // quad's edge to the pixel next to its image, which must be blank.
+        var taken = new bool[count, width + 1, height + 1];
+        var shared = 0;
+        foreach (var (place, image) in places.Zip(images))
         {
-            layers.Of(image);
-            var (count, width, height) = layers.Shape;
-            (count >= layers.Images.Count && width >= image.Width && height >= image.Height)
-                .Should()
-                .BeTrue(
-                    because: $"{layers.Shape} for {layers.Images.Count} images, the last {image.Width} x {image.Height}"
-                );
+            for (var x = 0; x <= image.Width; x++)
+            {
+                for (var y = 0; y <= image.Height; y++)
+                {
+                    ref var at = ref taken[place.Layer, place.X + x, place.Y + y];
+                    shared += at ? 1 : 0;
+                    at = true;
+                }
+            }
         }
+
+        shared.Should().Be(0);
     }
 }

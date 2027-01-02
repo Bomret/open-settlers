@@ -187,7 +187,7 @@ _Avoid_: handle, key, index
 **Event**
 A record of one change a rule made to a settler, building, or flag: the tick, the rule that made it, the
 thing's state after the change, and its cause. An event names another thing by its ID. The game's history keeps
-every event in one event store, and the state of a thing at an earlier tick is the state in its last event up
+the newest events in one event store, and the state of a thing at an earlier tick is the state in its last event up
 to that tick.
 _Avoid_: log entry, change, history item
 

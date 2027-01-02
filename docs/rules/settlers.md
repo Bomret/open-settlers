@@ -301,7 +301,7 @@ A settler whose activity is not drawn (`Activity.IsDrawn`) has no record, for ex
 The tile pass draws the carriers and boatmen in 0x42 to 0x45 instead ([Carriers](carriers.md#drawing)).
 
 The time left is the timer less the clock units since the settler's turn, so the animation moves with the game's ticks. The view
-draws the settlers in every wrap copy and rebuilds them after each tick. A settler has a figure where the graphics source draws its
+draws the settlers near it in every wrap copy it shows and rebuilds them after each tick. A settler has a figure where the graphics source draws its
 job. Both sources draw every job the engine ports except the settler without a job (job 21). Those jobs include the
 carrier (job 0), the boatman (job 1, [Carriers](carriers.md#the-boatman)), and the boat builder (job 17). The History
 Edition source holds a look for each of those jobs. The Open Settlers source draws the boatman from four frames of its

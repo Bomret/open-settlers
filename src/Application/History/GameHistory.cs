@@ -35,7 +35,7 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
     readonly Func<long> _tickCount = tickCount;
 
     /// <summary>
-    /// The event store: every event the rules recorded, in order (ADR 0011). It is outside the game's digest; no rule reads
+    /// The event store: the newest events the rules recorded, in order (ADR 0011). It is outside the game's digest; no rule reads
     /// it or a counter of the IDs.
     /// </summary>
     public EventStore Events { get; } = new();
@@ -124,7 +124,7 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
 
     /// <summary>
     /// The state of the thing at the end of <paramref name="tick"/>: the state in its last event at or before that tick. A tick
-    /// before the thing's first event, and a tick that has not run, give no state and the reason in the second part. The
+    /// before the kept history or the thing's first event, and a tick that has not run, give no state and the reason in the second part. The
     /// game's tick count counts as run where a command recorded an event at it: the state then is the state so far, and the
     /// tick's own rules can still change it.
     /// </summary>
@@ -136,6 +136,14 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
             return last < 0
                 ? (null, $"{GameTime.Moment(tick)} has not run: no tick has run")
                 : (null, $"{GameTime.Moment(tick)} has not run: the game ran up to {GameTime.Moment(last)}");
+        }
+
+        if (tick < Events.ReachesBackTo)
+        {
+            return (
+                null,
+                $"{GameTime.Moment(tick)} is from before the kept history, which starts at {GameTime.Moment(Events.ReachesBackTo)}"
+            );
         }
 
         var events = Events.Of(thing);

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Godot;
@@ -50,16 +51,13 @@ public partial class MapViewControl(
     System.Collections.Generic.IReadOnlyList<PlayerSetup>? opponents = null
 ) : Control
 {
-    // Rows of tiles in one mesh; 16 rows of the widest map are about 8,200 vertices.
-    const int BandRows = 16;
     const float KeySpeed = 700f;
 
     // Screen pixels per unit of a touchpad swipe's delta.
     const float PanGestureSpeed = 10f;
 
-    // The layer limit the view assumes of a GPU array texture: the 2048 layers Metal allows and desktop Vulkan devices
-    // report. Nothing queries the device (the layers Vulkan guarantees are 256).
-    const int MaxArrayLayers = 2048;
+    // The map pixels past the tallest image and the highest node in which a node's images can still reach into the view.
+    const int ImageReach = 64;
 
     readonly bool _gameView = gameView;
     readonly int? _stockLevel = stockLevel;
@@ -74,8 +72,12 @@ public partial class MapViewControl(
     ushort _frameCounter;
     ushort _framesDrawn;
 
-    // For each wrap copy, the node that holds the meshes of the objects and the settlers in painting order.
-    readonly System.Collections.Generic.List<Node2D> _spriteNodes = [];
+    // What the view draws: the area it shows, made anew when the view leaves it, the copies of the map in it, and the terrain meshes, which
+    // are kept until their ground changes. The copies past the area's are hidden.
+    ViewArea? _area;
+    readonly System.Collections.Generic.List<MapCopy> _copies = [];
+    readonly TerrainBands _terrainBands = new();
+    Mesh[] _terrainMeshes = [];
     Label _ticks = null!;
     Label _logs = null!;
     Button _flagButton = null!;
@@ -104,12 +106,8 @@ public partial class MapViewControl(
     readonly SettingPresses _settingPresses = new();
     readonly System.Collections.Generic.Dictionary<DistributionSetting, Button[]> _settingButtons = [];
 
-    // The placement of the walking settlers (game view only), the images the source drew for them so far, and the material
-    // over them.
+    // The placement of the walking settlers (game view only).
     SettlerFigures? _settlerFigures;
-    readonly ImageLayers _settlerLayers = new();
-    ShaderMaterial? _settlerMaterial;
-    int _settlerImages;
     int _flagsDrawn;
     ObjectLayerWatch _objectWatch = new();
     int _buildingsDrawn;
@@ -134,29 +132,18 @@ public partial class MapViewControl(
     Control _canvas = null!;
     Node2D _world = null!;
 
-    // The graphics source, and for each kind of draw the images it drew so far and the material over them: the terrain
-    // and the roads, the objects, and the water ripples. The ripples keep the surface color their images show over.
+    // The graphics source, and for each kind of draw the images it drew so far and the material over them. The ripples keep the surface
+    // color their images show over.
     IGraphicsSource? _source;
 
     // The walk steps the installed graphics parsed, or null under the other source or where they did not load.
     IWalkSteps? _installSteps;
-    readonly ImageLayers _layers = new();
-    ShaderMaterial? _surfaceMaterial;
-    int _surfaceLayers;
-    readonly ImageLayers _objectLayers = new();
-    ShaderMaterial? _objectMaterial;
-    int _objectImages;
-    readonly ImageLayers _rippleLayers = new();
-    ShaderMaterial? _waterMaterial;
-    int _rippleImages;
+    readonly LayerTexture _surface = new("Objects", "the terrain and the roads");
+    readonly LayerTexture _sprites = new("Objects", "the objects and the settlers");
+    readonly LayerTexture _ripples = new("Water", "the water");
     byte[]? _rippleSurface;
-    readonly ImageLayers _markerLayers = new();
-    ShaderMaterial? _markerMaterial;
-    int _markerImages;
-    readonly ImageLayers _roadMarkerLayers = new();
-    ShaderMaterial? _roadMarkerMaterial;
-    int _roadMarkerImages;
-    readonly System.Collections.Generic.List<MeshInstance2D> _waterNodes = [];
+    readonly LayerTexture _markers = new("Objects", "the build markers");
+    readonly LayerTexture _roadMarkers = new("Objects", "the road markers");
     string? _graphicsProblem;
     string? _objectsProblem;
     string? _settlersProblem;
@@ -353,6 +340,30 @@ public partial class MapViewControl(
     /// </summary>
     public int ObjectHeadroom => _source?.ObjectHeadroom ?? 0;
 
+    /// <summary>The game the view shows; null in the map view and where none runs. A measurement reads it and ticks it while nothing is drawn.</summary>
+    public Game? Game => _gameView ? _game : null;
+
+    /// <summary>Takes the milliseconds of each tick the view runs; a measurement sets it.</summary>
+    public Action<double>? Ticked { get; set; }
+
+    /// <summary>The ticks the view dropped (<see cref="TickPacer.Dropped"/>).</summary>
+    public long DroppedTicks => _pacer.Dropped;
+
+    /// <summary>Shows the node at the middle of the view at this scale, as a measurement does in place of a player's keys.</summary>
+    public void Look(float scale, int column, int row)
+    {
+        _zoom.ByFactor(scale / _zoom.Scale, _camera, _canvas.Size.X, _canvas.Size.Y);
+        _camera.CenterOn(column, row);
+    }
+
+    /// <summary>Goes on with the game of the save slot and shows it, as the start of a view with <see cref="Load"/> does.</summary>
+    public void Open(int slot)
+    {
+        LoadGame(slot);
+        Redraw();
+        ShowMessage();
+    }
+
     /// <summary>What a play run observes of the view now, the things listed.</summary>
     public PlayState Snapshot() => Snapshot(true);
 
@@ -532,16 +543,19 @@ public partial class MapViewControl(
     /// A play run's <c>save</c> step: saves the game to the step's slot under its name and replaces the save there. Null when it is saved; else the
     /// problem.
     /// </summary>
-    public string? Save(SaveStep step)
+    public string? Save(SaveStep step) => Save(step.Slot, step.Name);
+
+    /// <summary>Saves the game to the slot under the name, as <see cref="Save(SaveStep)"/> does.</summary>
+    public string? Save(int slot, string name)
     {
         if (_game is null || !_gameView)
         {
             return "save: no game runs, use --game-view";
         }
 
-        var save = Saves.Save.Of(_state.SeedText, _game.State()) with { Name = step.Name };
+        var save = Saves.Save.Of(_state.SeedText, _game.State()) with { Name = name };
 
-        return Slots.Write(step.Slot, save, _game.Tables);
+        return Slots.Write(slot, save, _game.Tables);
     }
 
     // The F5 key: the game goes to the first empty slot, and the line under the seed bar says which, or why it went to none.
@@ -1019,13 +1033,16 @@ public partial class MapViewControl(
     /// <inheritdoc/>
     public override void _Process(double delta)
     {
+        var changed = false;
         if (_game is not null)
         {
             // The frame rate does not set the tick rate: whole ticks are due, the fraction carries, up to the pacer's bound.
             // A tick moves the clock, so UpdateObjects below builds the settlers' new positions into the sprites.
             for (var due = _pacer.Due(delta); due > 0; due--)
             {
+                var start = Stopwatch.GetTimestamp();
                 _game.Tick();
+                Ticked?.Invoke(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             }
 
             _ticks.Text = SeedBarTime.Of(_game.TickCount, _pacer.Paused);
@@ -1052,7 +1069,7 @@ public partial class MapViewControl(
                 _flagsDrawn = _game.Flags.Count;
                 _roadsDrawn = _game.Network.Roads.Count;
                 _buildingsDrawn = _game.Buildings.Count;
-                Redraw();
+                changed = true;
             }
 
             _frameCounter = _game.Clock.Now;
@@ -1063,11 +1080,6 @@ public partial class MapViewControl(
             {
                 _frameCounter = (ushort)(_frameCounter + 8);
             }
-        }
-
-        if (_frameCounter != _framesDrawn)
-        {
-            UpdateObjects();
         }
 
         // The keys move the view at the same screen speed at every zoom.
@@ -1090,6 +1102,15 @@ public partial class MapViewControl(
         }
 
         _zoom.Fit(_camera, _canvas.Size.X, _canvas.Size.Y);
+        if (changed || !IsAreaDrawn())
+        {
+            Redraw();
+        }
+        else if (_frameCounter != _framesDrawn)
+        {
+            UpdateObjects();
+        }
+
         _world.Scale = new Vector2(_zoom.Scale, _zoom.Scale);
         _world.Position = _canvas.Size / 2f - new Vector2(_camera.X, _camera.Y) * _zoom.Scale;
     }
@@ -1331,7 +1352,8 @@ public partial class MapViewControl(
                 return new Vector2(px, py - height * TerrainTriangles.HeightStep);
             })
             .ToArray();
-        foreach (var (x, y) in _camera.Copies())
+        var copies = _area?.Copies ?? [];
+        foreach (var (x, y) in copies)
         {
             var line = new Line2D
             {
@@ -1344,22 +1366,14 @@ public partial class MapViewControl(
         }
 
         var markerMesh = RoadMarkerMesh();
-        var markerMaterial = markerMesh is null
-            ? null
-            : LayerMaterial(
-                _roadMarkerLayers,
-                "Objects",
-                "the road markers",
-                ref _roadMarkerMaterial,
-                ref _roadMarkerImages
-            );
+        var markerMaterial = markerMesh is null ? null : MaterialOf(_roadMarkers);
         if (markerMaterial is null)
         {
             return;
         }
 
         // The road markers paint over the build markers and the road line of every copy.
-        foreach (var (x, y) in _camera.Copies())
+        foreach (var (x, y) in copies)
         {
             _preview.AddChild(
                 new MeshInstance2D
@@ -1412,6 +1426,31 @@ public partial class MapViewControl(
         _message.Modulate = new Color(1, 0.4f, 0.4f);
     }
 
+    // The part of the map the view shows now, in map pixels.
+    (int Width, int Height) Shown =>
+        ((int)Math.Ceiling(_canvas.Size.X / _zoom.Scale), (int)Math.Ceiling(_canvas.Size.Y / _zoom.Scale));
+
+    // How far the view may move before its area is made anew, in map pixels: far enough that a scroll makes few, and near enough that the
+    // area stays small beside the view.
+    static int SlackOf(int width) => 64 + width / 16;
+
+    // Whether the view shows nothing outside the area that was drawn.
+    bool IsAreaDrawn()
+    {
+        var (width, height) = Shown;
+
+        return _area?.Covers(_camera, width, height) ?? false;
+    }
+
+    ViewArea AreaOf(Map map)
+    {
+        var (width, height) = Shown;
+        var reach =
+            ObjectHeadroom + OpenSettlers.Domain.World.Node.MaxHeight * TerrainTriangles.HeightStep + ImageReach;
+
+        return ViewArea.Around(_camera, map.Size, width, height, reach, SlackOf(width));
+    }
+
     void RefreshResult(double seconds)
     {
         _resultMessage.Update(_game!.Winner, seconds);
@@ -1419,241 +1458,118 @@ public partial class MapViewControl(
         _result.Visible = _resultMessage.Text.Length > 0;
     }
 
+    // Draws what the view shows anew: the ground that changed, the roads, and the marks, then the water, the objects, and the settlers.
     void Redraw()
     {
-        foreach (var child in _world.GetChildren())
+        if (_state.Map is not { } map || _source is null || SurfaceOf(map, _source) is not { } surface)
         {
-            if (child != _preview)
+            foreach (var copy in _copies)
             {
-                child.QueueFree();
+                copy.Root.Visible = false;
             }
-        }
 
-        if (_state.Map is null || _source is null)
-        {
             return;
         }
 
-        var meshes = BuildMeshes(_source, TerrainTriangles.Of(_state.Map), _state.Map.Size);
-        var roadMesh = BuildRoadMesh(_source, _state.Map);
-        var waterMesh = BuildWaterMesh(_source, _state.Map);
-        if (SurfaceMaterial() is not { } surface)
-        {
-            return;
-        }
-
-        var waterMaterial = waterMesh is null ? null : WaterMaterial();
-        if (waterMesh is not null && waterMaterial is null)
-        {
-            return;
-        }
-
-        // The build markers are judged once for the whole map and drawn in every wrap copy.
-        var markerMesh = BuildMarkerMesh(_source);
-        var markerMaterial = markerMesh is null
-            ? null
-            : LayerMaterial(_markerLayers, "Objects", "the build markers", ref _markerMaterial, ref _markerImages);
-        if (markerMesh is not null && markerMaterial is null)
-        {
-            return;
-        }
-
-        // The work-area tint is judged once for the whole map and drawn in every wrap copy.
+        var area = AreaOf(map);
+        _area = area;
+        var roadMesh = QuadMesh(TerrainQuads.Edges(map, _source, _surface.Layers, area));
+        surface = MaterialOf(_surface) ?? surface;
+        // The build markers, the work-area tint, and the reach markers are judged once and drawn in every copy.
+        var markerMesh = BuildMarkerMesh(_source, area);
+        var markerMaterial = markerMesh is null ? null : MaterialOf(_markers);
         var tintMesh = WorkAreaMesh();
         var reachMesh = ReachMarkerMesh();
-        _framesDrawn = _frameCounter;
-        _spriteNodes.Clear();
-        _waterNodes.Clear();
-        foreach (var (x, y) in _camera.Copies())
+        while (_copies.Count < area.Copies.Count)
         {
-            var copy = new Node2D { Position = new Vector2(x, y) };
-            foreach (var mesh in meshes)
-            {
-                copy.AddChild(new MeshInstance2D { Mesh = mesh, Material = surface });
-            }
-
-            // The roads are strips over the terrain of the whole map and under the objects; the border posts are drawn with
-            // them, so the objects cover the posts too.
-            if (roadMesh is not null)
-            {
-                copy.AddChild(new MeshInstance2D { Mesh = roadMesh, Material = surface });
-            }
-
-            // The water ripples paint over the terrain and the roads of their copy where the surface color shows, so the
-            // screen is copied after this copy's terrain and roads are drawn. A source that draws no ripple makes no copy.
-            if (waterMaterial is not null)
-            {
-                copy.AddChild(new BackBufferCopy { CopyMode = BackBufferCopy.CopyModeEnum.Viewport });
-                var water = new MeshInstance2D { Mesh = waterMesh, Material = waterMaterial };
-                copy.AddChild(water);
-                _waterNodes.Add(water);
-            }
-
-            // Objects and settlers paint over the terrain of every copy: an absolute z index above the terrain's 0. Their
-            // meshes are set by UpdateSprites.
-            var sprites = new Node2D { ZAsRelative = false, ZIndex = 1 };
-            copy.AddChild(sprites);
-            _spriteNodes.Add(sprites);
-
-            // The work-area tint paints over the objects and the settlers of every copy, so a forest's area stays visible, and
-            // under the markers.
-            if (tintMesh is not null)
-            {
-                copy.AddChild(
-                    new MeshInstance2D
-                    {
-                        Mesh = tintMesh,
-                        ZAsRelative = false,
-                        ZIndex = 2,
-                    }
-                );
-            }
-
-            // The markers paint over the terrain, the objects, and the settlers of every copy.
-            if (markerMesh is not null)
-            {
-                copy.AddChild(
-                    new MeshInstance2D
-                    {
-                        Mesh = markerMesh,
-                        Material = markerMaterial,
-                        ZAsRelative = false,
-                        ZIndex = 3,
-                    }
-                );
-            }
-
-            // The reach markers paint over the build markers of every copy, so both show where Build help is on too.
-            if (reachMesh is not null)
-            {
-                copy.AddChild(
-                    new MeshInstance2D
-                    {
-                        Mesh = reachMesh,
-                        ZAsRelative = false,
-                        ZIndex = 3,
-                    }
-                );
-            }
-
-            _world.AddChild(copy);
+            _copies.Add(new MapCopy(_world));
         }
 
-        UpdateSprites();
+        for (var index = 0; index < _copies.Count; index++)
+        {
+            var copy = _copies[index];
+            copy.Root.Visible = index < area.Copies.Count;
+            if (!copy.Root.Visible)
+            {
+                continue;
+            }
+
+            copy.Root.Position = new Vector2(area.Copies[index].X, area.Copies[index].Y);
+            copy.SetTerrain(_terrainMeshes, surface);
+            copy.SetRoads(roadMesh, surface);
+            copy.SetMarks(tintMesh, markerMesh, markerMaterial, reachMesh);
+        }
+
+        UpdateObjects();
         DrawPreview();
     }
 
-    // The objects at the current frame counter, in the nodes Redraw made: an animated object shows its next frame.
+    // The material of the terrain and the roads, once the meshes of the terrain bands whose ground changed are built. Null where there is none.
+    ShaderMaterial? SurfaceOf(Map map, IGraphicsSource source)
+    {
+        Array.Resize(ref _terrainMeshes, map.Size.Height / TerrainBands.Rows);
+        foreach (var band in _terrainBands.Changed(map))
+        {
+            var triangles = TerrainTriangles.Of(map, band * TerrainBands.Rows, TerrainBands.Rows);
+            _terrainMeshes[band] = QuadMesh(TerrainQuads.Of(triangles, source, _surface.Layers)) ?? new ArrayMesh();
+        }
+
+        return MaterialOf(_surface);
+    }
+
+    // The water, the objects, and the settlers of the area at the current frame counter, in the nodes Redraw made: an animated object shows
+    // its next frame. The animation steps come from the frame counter and the game's clock, not from the frame time. Where the images of a kind
+    // pass the GPU's layer limit, the kind draws nothing and the other still draws.
     void UpdateObjects()
     {
         _framesDrawn = _frameCounter;
-        if (_state.Map is null || _source is null || _spriteNodes.Count == 0)
+        if (_state.Map is not { } map || _source is null || _area is not { } area)
         {
             return;
         }
 
-        var waterMesh = BuildWaterMesh(_source, _state.Map);
-        if ((waterMesh is not null) != (_waterNodes.Count > 0))
-        {
-            // The source's ripples came or went with the animation step: the copies of the screen change with them.
-            Redraw();
-            return;
-        }
-
-        // The step may have drawn images the array does not hold yet: the material takes them in then. Where the ripples
-        // pass the layer limit they draw nothing, and the objects and the settlers still draw.
+        var waterMesh = BuildWaterMesh(_source, map, area);
         var waterMaterial = waterMesh is null ? null : WaterMaterial();
-        foreach (var node in _waterNodes)
-        {
-            node.Mesh = waterMaterial is null ? null : waterMesh;
-            node.Material = waterMaterial;
-        }
 
-        UpdateSprites();
-    }
-
-    // The objects and the walking settlers in the nodes Redraw made, one mesh per run of ObjectQuads.Runs, the same in
-    // every wrap copy: a settler paints after the objects of its row and before those of the rows below. The animation
-    // steps come from the frame counter and the game's clock, not from the frame time. A node past the runs draws nothing,
-    // and so does a run whose material failed.
-    void UpdateSprites()
-    {
-        if (_state.Map is null || _source is null || _spriteNodes.Count == 0)
-        {
-            return;
-        }
-
-        // A term the source has no image for draws nothing: the render loop neither throws nor warns.
+        // A settler paints after the objects of its row and before those of the rows below. A term the source has no image for draws nothing: the
+        // render loop neither throws nor warns.
         var settlers =
             _game is not null && _settlerFigures is not null
-                ? _settlerFigures.Draws(_state.Map, _game.Settlers, _game.Clock.Now)
+                ? _settlerFigures.Draws(map, _game.Settlers, _game.Clock.Now, area)
                 : [];
-        var runs = ObjectQuads.Runs(
-            ObjectDraws.Of(
-                _state.Map,
-                _game?.Players.CastleOf(0),
-                _game?.Buildings,
-                _game is null ? null : ObjectDraws.FlagGoodsOf(_game),
-                _frameCounter,
-                // The game's current clock, never the frame counter, which lags it by one update.
-                _game?.Clock.Now
-                    ?? 0,
-                _source.Flames,
-                _tables?.Catalog,
-                _game is null ? null : ObjectDraws.OtherCastlesOf(_game)
-            ),
-            settlers,
-            _source,
-            _objectLayers,
-            _settlerLayers,
-            _state.Map.Size.Height,
-            BandRows
+        var objects = ObjectDraws.Of(
+            map,
+            _game?.Players.CastleOf(0),
+            _game?.Buildings,
+            _game is null ? null : ObjectDraws.FlagGoodsOf(_game),
+            _frameCounter,
+            // The game's current clock, never the frame counter, which lags it by one update.
+            _game?.Clock.Now
+                ?? 0,
+            _source.Flames,
+            _tables?.Catalog,
+            _game is null ? null : ObjectDraws.OtherCastlesOf(_game),
+            area
         );
-
-        // The runs may have drawn images the arrays do not hold yet: the materials take them in then. A kind whose images
-        // pass the layer limit has no material and draws nothing; the other kind still draws. A kind's material is asked
-        // for only where it has a run.
-        var objectMaterial = runs.Any(run => run.Kind == RunKind.Objects) ? ObjectMaterial() : null;
-        var settlerMaterial = runs.Any(run => run.Kind == RunKind.Settlers) ? SettlerMaterial() : null;
-        var meshes = runs.Select(run =>
-            {
-                var material = run.Kind == RunKind.Objects ? objectMaterial : settlerMaterial;
-                var mesh = material is null
-                    ? null
-                    : BuildQuadMesh(run.Quads.Select(q => (q.X, q.Y, q.Width, q.Height, LayerColor(q.Layer))));
-
-                return (Mesh: mesh, Material: material);
-            })
-            .ToList();
-
-        // Every node is set again, since a run's place in the list moves with every build: a node never keeps a mesh
-        // without its material.
-        foreach (var sprites in _spriteNodes)
+        var spriteMesh = QuadMesh(ObjectQuads.Painted(objects, settlers, _source, _sprites.Layers));
+        var spriteMaterial = spriteMesh is null ? null : MaterialOf(_sprites);
+        foreach (var copy in _copies.Take(area.Copies.Count))
         {
-            while (sprites.GetChildCount() < meshes.Count)
-            {
-                sprites.AddChild(new MeshInstance2D());
-            }
-
-            for (var index = 0; index < sprites.GetChildCount(); index++)
-            {
-                var node = sprites.GetChild<MeshInstance2D>(index);
-                node.Mesh = index < meshes.Count ? meshes[index].Mesh : null;
-                node.Material = index < meshes.Count ? meshes[index].Material : null;
-            }
+            copy.SetWater(waterMesh, waterMaterial);
+            copy.SetSprites(spriteMesh, spriteMaterial);
         }
     }
 
     // One mesh of the build markers of the view's player (player 0) while Build help is pressed; null where it is off, in
     // the map view, or where the source draws none.
-    ArrayMesh? BuildMarkerMesh(IGraphicsSource source)
+    ArrayMesh? BuildMarkerMesh(IGraphicsSource source, ViewArea area)
     {
         if (_game is null || !_buildHelpButton.ButtonPressed)
         {
             return null;
         }
 
-        return MarkerMesh(BuildMarkerDraws.Of(_game, 0), source, _markerLayers);
+        return QuadMesh(ObjectQuads.Flat(BuildMarkerDraws.Of(_game, 0, area), source, _markers.Layers));
     }
 
     // One mesh of the work-area tint of the view's player (player 0) while Work areas is pressed: a translucent diamond on each
@@ -1763,48 +1679,12 @@ public partial class MapViewControl(
     ArrayMesh? RoadMarkerMesh() =>
         _game is null || _drawing is null || _source is null
             ? null
-            : MarkerMesh(RoadMarkerDraws.Of(_game, _drawing), _source, _roadMarkerLayers);
-
-    // One flat mesh of marker draws, each image in its layer; null where the source draws none of them.
-    ArrayMesh? MarkerMesh(
-        System.Collections.Generic.IReadOnlyList<ObjectTerm> draws,
-        IGraphicsSource source,
-        ImageLayers layers
-    )
-    {
-        var quads = ObjectQuads.Flat(draws, source, layers);
-
-        return quads.Count == 0
-            ? null
-            : BuildQuadMesh(quads.Select(q => (q.X, q.Y, q.Width, q.Height, LayerColor(q.Layer))));
-    }
-
-    // The material of the settlers' images.
-    ShaderMaterial? SettlerMaterial() =>
-        LayerMaterial(_settlerLayers, "Objects", "the settlers", ref _settlerMaterial, ref _settlerImages);
-
-    // One mesh of every road strip and border post of the map, or null where there is none or the source draws none.
-    ArrayMesh? BuildRoadMesh(IGraphicsSource source, Map map)
-    {
-        var quads = TerrainQuads.Edges(map, source, _layers);
-
-        return quads.Count == 0
-            ? null
-            : BuildQuadMesh(quads.Select(q => (q.X, q.Y, q.Width, q.Height, LayerColor(q.Layer))));
-    }
-
-    // The material of the terrain and the roads.
-    ShaderMaterial? SurfaceMaterial() =>
-        LayerMaterial(_layers, "Objects", "the terrain and the roads", ref _surfaceMaterial, ref _surfaceLayers);
-
-    // The material of the objects.
-    ShaderMaterial? ObjectMaterial() =>
-        LayerMaterial(_objectLayers, "Objects", "the objects", ref _objectMaterial, ref _objectImages);
+            : QuadMesh(ObjectQuads.Flat(RoadMarkerDraws.Of(_game, _drawing), _source, _roadMarkers.Layers));
 
     // The material of the water ripples: the ripples' images, and the surface color they show over.
     ShaderMaterial? WaterMaterial()
     {
-        var material = LayerMaterial(_rippleLayers, "Water", "the water", ref _waterMaterial, ref _rippleImages);
+        var material = MaterialOf(_ripples);
         if (material is not null && _rippleSurface is { } surface)
         {
             material.SetShaderParameter(
@@ -1816,140 +1696,76 @@ public partial class MapViewControl(
         return material;
     }
 
-    // A material of <paramref name="shader"/> over every image in <paramref name="layers"/>, one array texture layer
-    // each. An image a draw added goes into its layer; the texture is built again only where the shape of
-    // <paramref name="layers"/> grew. <paramref name="built"/> counts the images uploaded. Null, with the problem shown,
-    // where the images pass the GPU's layer limit.
-    ShaderMaterial? LayerMaterial(
-        ImageLayers layers,
-        string shader,
-        string what,
-        ref ShaderMaterial? material,
-        ref int built
-    )
+    // The material over the images of one kind; null, with the problem shown, where they pass the GPU's layer limit.
+    ShaderMaterial? MaterialOf(LayerTexture images)
     {
-        var images = layers.Images;
-        if (images.Count > MaxArrayLayers)
+        var material = images.Material(out var problem);
+        if (problem is not null && problem != _graphicsProblem)
         {
-            _graphicsProblem = $"{what} need {images.Count} images, more than the {MaxArrayLayers} layers of the GPU";
-            GD.PrintErr($"map view: {_graphicsProblem}");
+            _graphicsProblem = problem;
+            GD.PrintErr($"map view: {problem}");
             ShowMessage();
-
-            return null;
         }
-
-        var (count, width, height) = layers.Shape;
-        var sprites = material?.GetShaderParameter("sprites").As<Texture2DArray>();
-        if (
-            material is null
-            || sprites is null
-            || sprites.GetLayers() != count
-            || sprites.GetWidth() != width
-            || sprites.GetHeight() != height
-        )
-        {
-            // The layers past the images are blank: an empty map's one layer gives the shader a texture to bind.
-            var textures = new Godot.Collections.Array<Image>();
-            for (var layer = 0; layer < count; layer++)
-            {
-                textures.Add(LayerImage(layer < images.Count ? images[layer] : ObjectImage.Empty, width, height));
-            }
-
-            sprites = new Texture2DArray();
-            sprites.CreateFromImages(textures);
-            material ??= new ShaderMaterial { Shader = GD.Load<Shader>($"res://src/Viewer/{shader}.gdshader") };
-            material.SetShaderParameter("sprites", sprites);
-        }
-        else
-        {
-            for (var layer = built; layer < images.Count; layer++)
-            {
-                sprites.UpdateLayer(LayerImage(images[layer], width, height), layer);
-            }
-        }
-
-        built = images.Count;
 
         return material;
-    }
-
-    // One array texture layer of <paramref name="image"/>, at the top left of a width x height layer.
-    static Image LayerImage(ObjectImage image, int width, int height) =>
-        Image.CreateFromData(width, height, false, Image.Format.Rgba8, image.Padded(width, height).Rgba);
-
-    // The vertex color that carries an image's array texture layer to Objects.gdshader and Water.gdshader.
-    static Color LayerColor(int layer)
-    {
-        var (red, green) = SpriteLayer.Channels(layer);
-
-        return new Color(red, green, 0, 1);
     }
 
     // The corners of a quad in the order its two triangles use them.
     static readonly (int X, int Y)[] Corners = [(0, 0), (1, 0), (1, 1), (0, 1)];
 
-    // One mesh of quads: each quad is a rectangle at its position, its color carrying the array texture layers.
-    static ArrayMesh BuildQuadMesh(
-        System.Collections.Generic.IEnumerable<(int X, int Y, int Width, int Height, Color Color)> quads
-    )
+    // One mesh of quads, or null for none: each quad is a rectangle at its position, its UV the pixel in the layer, and its color carrying the
+    // layer to Objects.gdshader and Water.gdshader.
+    static ArrayMesh? QuadMesh(System.Collections.Generic.List<ObjectQuad> quads)
     {
-        var vertices = new System.Collections.Generic.List<Vector2>();
-        var uvs = new System.Collections.Generic.List<Vector2>();
-        var colors = new System.Collections.Generic.List<Color>();
-        var indices = new System.Collections.Generic.List<int>();
-        foreach (var quad in quads)
+        if (quads.Count == 0)
         {
-            var origin = new Vector2(quad.X, quad.Y);
-            var first = vertices.Count;
-            foreach (var (cx, cy) in Corners)
+            return null;
+        }
+
+        var vertices = new Vector2[quads.Count * 4];
+        var uvs = new Vector2[quads.Count * 4];
+        var colors = new Color[quads.Count * 4];
+        var indices = new int[quads.Count * 6];
+        for (var index = 0; index < quads.Count; index++)
+        {
+            var quad = quads[index];
+            var (red, green) = SpriteLayer.Channels(quad.Place.Layer);
+            var first = index * 4;
+            for (var corner = 0; corner < Corners.Length; corner++)
             {
-                var corner = new Vector2(cx * quad.Width, cy * quad.Height);
-                vertices.Add(origin + corner);
-                uvs.Add(corner);
-                colors.Add(quad.Color);
+                var (x, y) = (Corners[corner].X * quad.Width, Corners[corner].Y * quad.Height);
+                vertices[first + corner] = new Vector2(quad.X + x, quad.Y + y);
+                uvs[first + corner] = new Vector2(quad.Place.X + x, quad.Place.Y + y);
+                colors[first + corner] = new Color(red, green, 0, 1);
             }
 
-            indices.AddRange([first, first + 1, first + 2, first, first + 2, first + 3]);
+            var at = index * 6;
+            (indices[at], indices[at + 1], indices[at + 2]) = (first, first + 1, first + 2);
+            (indices[at + 3], indices[at + 4], indices[at + 5]) = (first, first + 2, first + 3);
         }
 
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = vertices.ToArray();
-        arrays[(int)Mesh.ArrayType.TexUV] = uvs.ToArray();
-        arrays[(int)Mesh.ArrayType.Color] = colors.ToArray();
-        arrays[(int)Mesh.ArrayType.Index] = indices.ToArray();
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices;
+        arrays[(int)Mesh.ArrayType.TexUV] = uvs;
+        arrays[(int)Mesh.ArrayType.Color] = colors;
+        arrays[(int)Mesh.ArrayType.Index] = indices;
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
 
         return mesh;
     }
 
-    // One mesh of the water ripples of the whole map at the frame counter, the layer in COLOR; null where the source
-    // draws none.
-    ArrayMesh? BuildWaterMesh(IGraphicsSource source, Map map)
+    // One mesh of the area's water ripples at the frame counter; null where the source draws none.
+    ArrayMesh? BuildWaterMesh(IGraphicsSource source, Map map, ViewArea area)
     {
-        var (quads, surface) = ObjectQuads.Ripples(ObjectDraws.WaterOf(map, _frameCounter), source, _rippleLayers);
+        var (quads, surface) = ObjectQuads.Ripples(
+            ObjectDraws.WaterOf(map, _frameCounter, area),
+            source,
+            _ripples.Layers
+        );
         _rippleSurface = surface ?? _rippleSurface;
 
-        return quads.Count > 0
-            ? BuildQuadMesh(quads.Select(q => (q.X, q.Y, q.Width, q.Height, LayerColor(q.Layer))))
-            : null;
-    }
-
-    // One mesh per band of rows, so the painting order of the rows holds across bands (each band is added after the
-    // one above it) and no mesh grows with the map. A triangle is four vertices: the corners of its image.
-    System.Collections.Generic.List<ArrayMesh> BuildMeshes(
-        IGraphicsSource source,
-        System.Collections.Generic.List<TerrainTriangle> triangles,
-        MapSize size
-    )
-    {
-        var meshes = new System.Collections.Generic.List<ArrayMesh>();
-        foreach (var band in TerrainQuads.Bands(triangles, source, _layers, size.Height, BandRows))
-        {
-            meshes.Add(BuildQuadMesh(band.Select(q => (q.X, q.Y, q.Width, q.Height, LayerColor(q.Layer)))));
-        }
-
-        return meshes;
+        return QuadMesh(quads);
     }
 }

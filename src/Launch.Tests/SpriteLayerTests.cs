@@ -8,10 +8,10 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class SpriteLayerTests
 {
-    // The settlers' sprites take more layers than one 8-bit channel holds: the woodcutter's lie past 255.
+    // A GPU takes some 2048 layers, and the settlers alone have more images than that: each layer holds many.
     [TestMethod]
     [TestCategory(Needs.Install)]
-    public void TheSettlersSpritesTakeMoreLayersThanOneChannelHolds()
+    public void TheSettlersSpritesTakeASmallPartOfTheLayersOfAGpu()
     {
         var install = TestProgram.OpenInstall();
         var tables = TestProgram.Tables();
@@ -75,5 +75,6 @@ public sealed class SpriteLayerTests
         }
 
         layers.Images.Count.Should().BeGreaterThan(256);
+        layers.Shape.Layers.Should().BeLessThanOrEqualTo(64);
     }
 }

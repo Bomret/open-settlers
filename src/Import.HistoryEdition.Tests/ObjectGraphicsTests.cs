@@ -34,65 +34,6 @@ public sealed class ObjectGraphicsTests
     }
 
     [TestMethod]
-    public void APaddedImageKeepsItsSizeAndOffsetsAndItsRowsMoveToTheLayersStride()
-    {
-        var image = new ObjectImage
-        {
-            Width = 2,
-            Height = 2,
-            OffsetX = -1,
-            OffsetY = -2,
-            Rgba = [1, 1, 1, 255, 2, 2, 2, 255, 3, 3, 3, 255, 4, 4, 4, 255],
-        };
-
-        var padded = image.Padded(3, 3);
-
-        (((int, int, int, int))((padded.Width, padded.Height, padded.OffsetX, padded.OffsetY)))
-            .Should()
-            .Be((2, 2, -1, -2));
-        padded
-            .Rgba.Should()
-            .Equal([
-                1,
-                1,
-                1,
-                255,
-                2,
-                2,
-                2,
-                255,
-                0,
-                0,
-                0,
-                0,
-                3,
-                3,
-                3,
-                255,
-                4,
-                4,
-                4,
-                255,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-            ]);
-    }
-
-    [TestMethod]
     public void LoadingReadsEverySpriteOfTheObjectsByItsEntryAtItsOwnSize()
     {
         using var fake = Install(Payloads());
