@@ -79,6 +79,7 @@ The test does not see a field of these shapes:
   set, such as `Random` or `Lazy<T>`.
 - What an object of another library keeps without a public member that shows it, and what a base type of another library keeps.
 - A `readonly` field with the type of an interface that only reads, such as `IReadOnlyList<T>`, whose collection changes.
+- A `readonly` field with the type `object` or a type parameter that holds a collection, such as a `List<T>`.
 - The fields of an object that stands in a set, a queue, or a stack, or that is the key of a dictionary.
 - Two `readonly` fields that hold two objects in the running game and the same object in the restored one.
 - A static `readonly` field that holds an array or one object.
