@@ -337,7 +337,7 @@ With the bit set, the click step (`Road_ClickStep`, `0x443f62`) acts as follows:
   new flag (the commit runs). **Emulated:** `road-click-bit3`: the second road of two steps ends at the flag put on the
   first road's node, which splits the first road.
 - **An empty node.** The step puts a flag there (`0x444491`) when the site is not 0 and ends the road at it. **Emulated:**
-  `road-click-bit3-empty`. A node next to a flag has site 0, and the road steps on.
+  `road-click-bit3-empty`. Where a flag next to the node leaves it the site 0 ([Flags](flags.md)), the road steps on.
 - Without the bit the first case is refused with the error sound (4) and the second steps on. **Emulated:**
   `road-click-bit0`.
 

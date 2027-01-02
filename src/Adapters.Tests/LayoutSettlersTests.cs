@@ -438,6 +438,18 @@ public sealed class LayoutSettlersTests
     }
 
     [TestMethod]
+    public void ACarrierThatWaitsOnARoadOfOneStepFailsTheLoad()
+    {
+        var oneStep = Built
+            .Replace("\"flags\": [", "\"flags\": [{\"x\": 12, \"y\": 12}, ")
+            .Replace("\"roads\": [", "\"roads\": [{\"x\": 11, \"y\": 11, \"directions\": [1]}, ");
+
+        Refused(oneStep + $"\"settlers\": [{CarrierAt(11, direction: 1)}]")
+            .Should()
+            .Be("test.jsonc: settlers[0]: the settler of a road of one step never waits");
+    }
+
+    [TestMethod]
     [DataRow(11, 0, DisplayName = "from the castle's end")]
     [DataRow(14, 3, DisplayName = "from the far end")]
     public void ASecondCarrierForTheSameRoadFailsTheLoad(int x, int direction)

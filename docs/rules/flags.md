@@ -16,8 +16,12 @@ sound and changes nothing. A node state of 4 is a node on a road, and the placem
 condition, among them the spacing to other flags and objects:
 
 - A node that holds a flag, a building, a tree, or a stone gets no site, so no flag goes on it.
-- A flag on any of the six neighbors keeps the site at 0 for a player with a castle, so two flags never stand next
-  to each other. A building next to the node leaves the site at 1, so a flag may stand beside a building.
+- A node with a flag on one of its six neighbors does not get the site 1, the site for a flag alone. On a node that is not on a road the
+  evaluator still goes on to the sites 2 to 5, and a flag goes on each of them. So two flags stand next to each other where the
+  node would take a building ([Build sites](build-sites.md#the-site)). That needs, among the other conditions, no flag to the east, to the
+  south, and on three nodes of the second ring. **Emulated:** in `flag-placements.txt` many of the tiles that take a flag have one to
+  the west, the north-west, or the north.
+- A building next to the node leaves the site at 1, so a flag may stand beside a building.
 - The node must belong to the player, and its flag bits must not be exactly 2 or exactly 0x10 (the bits of a
   building's node and of a flag's node).
 - At least one of the six triangles around the node is land.

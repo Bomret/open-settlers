@@ -248,6 +248,63 @@ public sealed class RemovalLogicTests
             .BeTrue(because: "the road passes the node");
     }
 
+    // The castle's flag at 16,6 with a road of one step to the flag at 17,7, which has a road of two steps to the flag at 19,7, and a carrier on each.
+    static Game WorldWithARoadOfOneStep()
+    {
+        var game = World(hut: false);
+        Applied(game, CommandKind.PlaceFlag, 17, 7).Should().BeTrue(because: "a flag next to the castle's");
+        Applied(game, CommandKind.PlaceFlag, 19, 7).Should().BeTrue();
+        Build(game, 16, 6, 1);
+        Build(game, 17, 7, 0, 0);
+        for (var tick = 0; tick < 4000 && game.Flags[4].Side(0).Carriers * game.Flags[4].Side(4).Carriers == 0; tick++)
+        {
+            game.Tick();
+        }
+
+        game.Flags[4].Side(4).Carriers.Should().Be(1, because: "a carrier works the road of one step");
+        game.Flags[4].Side(0).Carriers.Should().Be(1, because: "and one the road of two");
+
+        return game;
+    }
+
+    // A step out of a flag goes past the check for the flag at the end of the road (0x43b410), so the carrier of a road of one step never waits.
+    [TestMethod]
+    public void TheCarrierOfARoadOfOneStepWalksToAndFroBetweenItsFlagsWithoutAWait()
+    {
+        var game = WorldWithARoadOfOneStep();
+        var ends = new HashSet<(int X, int Y)>();
+
+        for (var tick = 0; tick < 2000; tick++)
+        {
+            game.Tick();
+            foreach (var carrier in game.Settlers.Where(settler => game.Map.At(settler.X, settler.Y).FlagMark))
+            {
+                carrier.Activity.Should().NotBeOfType<WaitsAtFlag>();
+                if (carrier.Activity is WalksRoad)
+                {
+                    ends.Add((carrier.X, carrier.Y));
+                }
+            }
+        }
+
+        ends.Should().Contain([(16, 6), (17, 7)]);
+    }
+
+    [TestMethod]
+    public void AFlagTakenDownAtTheEndOfARoadOfOneStepLeavesACarrierThatFetchesAlongTheJoinedRoad()
+    {
+        var game = WorldWithARoadOfOneStep();
+        Run(game, 2000);
+
+        Applied(game, CommandKind.RemoveFlag, 17, 7).Should().BeTrue();
+        // A log for the castle waits at the far end of the joined road.
+        game.LayGood(5, 0, Good.Log, destination: 0);
+        Run(game, 4000);
+
+        game.Flags[0].Side(1).Carriers.Should().Be(1, because: "the class of a road of three steps holds one carrier");
+        game.Flags[5].Places[0].IsEmpty.Should().BeTrue(because: "a carrier took the log along the joined road");
+    }
+
     // **Inferred:** the test runs on this file's made-up tables (Made), and no emulator or debugger run reaches more settlers on
     // a joined road than its length class holds. Open lead in docs/milestones/m3-first-loop.md.
     [TestMethod]

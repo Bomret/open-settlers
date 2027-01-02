@@ -197,7 +197,8 @@ it came in turned round. The order is:
      the road's byte again, bit 7 and its place.
    - **Bit 7 clear:** a carrier that carries a good puts it, with its destination word, on the first empty place and sets bit 7
      of the flag's byte 4; with all eight places full it keeps the good. A carrier that carries nothing does nothing.
-   - The carrier then steps along the heading as on the road. A carrier that carries nothing and comes to a flag whose byte for
+   - The carrier then steps along the heading as on the road, without the check for the flag at the end of the road
+     ([Carriers](carriers.md#the-carriers-walk)). On the road, a carrier that carries nothing and comes to a flag whose byte for
      its road has bit 7 set does not stop next to the flag (state 0x42) but steps onto it, and so takes the good there.
 
 The order goods leave a flag in follows from the places the flag's turn gives the road's byte and from the exchange. The turn

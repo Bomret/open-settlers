@@ -56,7 +56,7 @@ off. The Remove and Geologist buttons share a row, and the Attack button shares 
 ### Flag
 
 A click puts a flag on the node. The node must lie in the castle's territory and allow a flag: for example, a flag
-does not go next to another flag, or on a tree or a stone. A flag on a node of a road splits the road into two roads
+does not go on a tree or a stone, and it goes next to another flag only where a building could stand. A flag on a node of a road splits the road into two roads
 that meet at the new flag. The carrier of the old road keeps one half, and the other half waits for a carrier
 to come from a storage.
 

@@ -280,8 +280,8 @@ public sealed class CarrierBehavior(
     /// at the road's far end. That is the end the storage's flag is not reached from first (<c>0x43bc52</c>: state <c>0x42</c>, timer <c>0x3f</c>,
     /// frame <c>0x6e</c> plus the direction, the node's settler word cleared). Both ends of the road count him (<c>0x4398ea</c>). The entry is
     /// refused for a flag or direction with no road of his kind (land for a carrier, water for a boatman). It is refused for a road that has its
-    /// settler or one on the way. It is also refused for a road no land road joins to a storage, and where the search finds no storage that can
-    /// give him. It returns why it refused, or null.
+    /// settler or one on the way, and for a road of one step, whose settler never waits. It is also refused for a road no land road joins to a
+    /// storage, and where the search finds no storage that can give him. It returns why it refused, or null.
     /// </summary>
     public string? PlaceCarrierOnRoad(int x, int y, int direction, bool boatman = false)
     {
@@ -289,6 +289,11 @@ public sealed class CarrierBehavior(
         if (start < 0 || roads.RoadAt(start, direction) is not { } road || road.Water != boatman)
         {
             return $"no {(boatman ? "water" : "land")} road leaves a flag there in that direction";
+        }
+
+        if (road.Directions.Count == 1)
+        {
+            return "the settler of a road of one step never waits";
         }
 
         var (far, farDirection) = RoadNetwork.FarEnd(road, start, direction);
@@ -366,7 +371,8 @@ public sealed class CarrierBehavior(
     // direction the road goes on. A step that would end at a flag is its last: the carrier stays on the node and waits.
     // A step tried again (a heading less 6) goes through the retry table at 0x43adea, whose six entries (0x43b83a, 0x43ba9f,
     // 0x43be55, 0x43c0c0, 0x43c20a, 0x43c350) enter the step routines after their end-of-road check: the carrier steps or
-    // is blocked again, and does not wait a second time.
+    // is blocked again, and does not wait a second time. A step out of a flag (0x43b410) goes through a table of the same six
+    // entries, so the carrier of a road of one step walks to and fro between its flags and never waits.
     void WalkRoad(int slot, Settler settler)
     {
         while (true)
@@ -374,13 +380,14 @@ public sealed class CarrierBehavior(
             var walks = (WalksRoad)settler.Activity;
             var here = Map.Index(settler.X, settler.Y);
             int direction;
-            var retried = walks.Heading.IsRetried;
-            if (retried)
+            var canEnd = false;
+            if (walks.Heading.IsRetried)
             {
                 direction = walks.Heading.Direction;
             }
             else if (!Map.At(here).FlagMark)
             {
+                canEnd = true;
                 direction = SettlerMovement.RoadContinuation(Map.At(here).Roads, walks.Heading.Direction);
                 if (direction < 0)
                 {
@@ -417,7 +424,7 @@ public sealed class CarrierBehavior(
 
             var (_, _, next) = movement.Neighbour(settler, direction);
             if (
-                !retried
+                canEnd
                 && Map.At(next).FlagMark
                 && walks is { Load: null, Marked: false }
                 && flags[Map.At(next).LinkedSlot].Side((direction + 3) % 6).WaitingPlace is null

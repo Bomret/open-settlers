@@ -51,7 +51,8 @@ The timer holds the step's time. The target holds the part of it that the door's
 clock, and the mode is 255.
 
 The carrier is in state `0x42` on the node of the road next to the flag at the road's far end. The far end is the end
-that the castle is not reached from first.
+that the castle is not reached from first. The entry is refused for a road of one step, whose carrier never waits
+([Carriers](carriers.md#the-carriers-walk)).
 
 **The woodcutter and the stonecutter.** The mission start (`0x41f2d2`) creates a building's settlers inside the finished building, so a
 woodcutter's or a stonecutter's finished-building entry stands his worker in the building and the `settlers` list has no entry for

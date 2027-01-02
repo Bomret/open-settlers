@@ -182,7 +182,8 @@ A capture dismisses through the same walk, so it does the same to him (**confirm
   `0x51 + direction`, and the heading the direction less 6; at the next turn after the timer the carrier tries the same
   direction again. A step tried again goes through the table at `0x43adea`, whose six entries (`0x43b83a`, `0x43ba9f`,
   `0x43be55`, `0x43c0c0`, `0x43c20a`, `0x43c350`) enter the step routines after their check for the flag at the end of the
-  road: a step tried again is never a last step. A step in state 3 leaves byte 15 as it is; only the step of state 2
+  road: a step tried again is never a last step. A step out of a flag is none either: after the exchange at the flag (`0x43af07`) the
+  carrier steps at `0x43b410` through the table at `0x43b423`, which holds the same six entries. A step in state 3 leaves byte 15 as it is; only the step of state 2
   (`0x43a64c`) clears it. A step east, south-east, or south onto a settler coming the other way, whose own heading is that direction's opposite
   less 6, passes it instead ([Settlers](settlers.md#walking-home), *Passing*; `HeadOnPassTests` reaches it with two carriers).
 - **The last step.** Where the next node is the flag at the end of the road and the carrier's mode is 0, the carrier stays on
@@ -230,8 +231,13 @@ names the flag the engine holds (the carrier s6 of `src/Adapters.Tests/Buildings
 0x43, 3, and 0xe keep the low word of the address while the carrier carries no good. The word at 12 is a good's
 destination only where byte 11 is not 0.
 
-So the carrier of a road stands on the node of the road next to the flag at the road's far end, the end its storage's flag was
-not marked from, however long the road.
+So the carrier of a road of two or more steps stands on the node of the road next to the flag at the road's far end, the end its
+storage's flag was not marked from.
+
+**A road of one step** has no node between its flags, so every step of its carrier is a step out of a flag. He never takes state 0x42: he
+walks to and fro between the two flags, and his wait at a flag is the exchange there. **Emulated:** `join` in
+`src/Adapters.Tests/Buildings/one-step-roads.txt` (the carrier of slot 5 walks between 16,6 and 17,7 from the pass 135 on, until the
+take-down of the flag 17,7 at the pass 900). `RemovalLogicTests` holds the rule on made-up tables.
 
 ## Drawing
 
