@@ -258,7 +258,7 @@ public sealed class SettlerSupplyTests
             .BeTrue(because: "every carrier has left the castle");
     }
 
-    // Map_SetGeometry (0x42195c): (width / 32) * (height / 32) * 500 for the 32 x 32, 64 x 32, and 64 x 64 maps.
+    // Map_SetGeometry (0x42195c): (width / 32) * (height / 32) * 500 for the 32 x 32, 64 x 32, 64 x 64, and 512 x 256 maps.
     [TestMethod]
     [DataRow(1, 500)]
     [DataRow(2, 1000)]
