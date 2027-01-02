@@ -199,23 +199,32 @@ The entry stands with its flag south-east of it. The entry state is the building
 `0x41f2d2` places it through `Building_Place` (`0x449a63`, at `0x41f2f6`) and finishes it ([Build
 sites](build-sites.md#the-building-types)). The placement and its refusals are those of the building site, since the
 evaluator judges the node the same way. A node that holds no site for the type's size, or no room for the flag, fails
-the load with the entry named. A type the placement does not build, the castle or any other name, fails the build as above. A mill, a fisher's
-hut, a farm, a bakery, a pig farm, and a butcher's shop stand with their worker inside
-([Food buildings](food-buildings.md)). An entry with no type fails the read, naming the entry's shape. A storehouse entry stands the keeper in as the other workers are.
-A carrier the castle gives walks in and steps through the door (`WalkBehavior.StandWorkerInHut`). Then the storehouse's
-first turn at the first pass takes its item ([Storehouse](storehouse.md#in-the-engine)). **Stand-ins:** the finished
-building has no status bit 4 and no pointer in its item. Its progress word is 0, so the digests of the M3 layouts stay
-(`Game.PlaceFinishedBuilding`). Its object code is 2 for the small types, following the size-table caller `0x42cf9d` of
-`Building_Place`. The mission start writes 2 only for type `0xb` and 3 for every other type. The woodcutter's worker is
-the castle's woodcutter, and the stonecutter's the castle's stonecutter, walked in as above. The mission start creates a
-new settler. The forester's worker is a settler without a job that the castle makes the forester (the request's second
-way, no tool, [Forestry](forestry.md)), walked in the same way. The fisher's worker is the castle's settler of job 11,
-walked in as the woodcutter's is ([Fishing](fishing.md)). The farmer's is a settler without a job and a scythe from the
-castle's stock (the request's second way with its tool; a castle whose stock holds no scythe refuses the entry, so the
-castle's start stock level must hold one: the seed of `layouts/farm.jsonc` draws 38). The butcher's is made the
-same way with the butcher's knife (good 19). He is walked in as the farmer is. His start routine `0x43d275` then asks
-for pigs ([Butchering](butchering.md)); `layouts/butcher.jsonc` uses the seed of the farm layout. The sawmill stands
-with no worker inside: its worker comes through the building's worker request as the game runs
+the load with the entry named.
+
+A type the placement does not build, the castle or any other name, fails the build as above. A mill, a fisher's hut, a
+farm, a bakery, a pig farm, and a butcher's shop stand with their worker inside ([Food buildings](food-buildings.md)).
+An entry with no type fails the read, naming the entry's shape.
+
+A storehouse entry stands the keeper in as the other workers are. A carrier the castle gives walks in and steps
+through the door (`WalkBehavior.StandWorkerInHut`). Then the storehouse's first turn at the first pass takes its item
+([Storehouse](storehouse.md#in-the-engine)).
+
+**Stand-ins:** the finished building has no status bit 4 and no pointer in its item. Its progress word is 0, so the
+digests of the M3 layouts stay (`Game.PlaceFinishedBuilding`). Its object code is 2 for the small types, following the
+size-table caller `0x42cf9d` of `Building_Place`. The mission start writes 2 only for type `0xb` and 3 for every other
+type.
+
+The woodcutter's worker is the castle's woodcutter, and the stonecutter's the castle's stonecutter, walked in as
+above. The mission start creates a new settler. The forester's worker is a settler without a job that the castle makes
+the forester (the request's second way, no tool, [Forestry](forestry.md)), walked in the same way. The fisher's worker
+is the castle's settler of job 11, walked in as the woodcutter's is ([Fishing](fishing.md)). The farmer's is a settler
+without a job and a scythe from the castle's stock (the request's second way with its tool; a castle whose stock holds
+no scythe refuses the entry, so the castle's start stock level must hold one: the seed of `layouts/farm.jsonc` draws
+38). The butcher's is made the same way with the butcher's knife (good 19). He is walked in as the farmer is. His
+start routine `0x43d275` then asks for pigs ([Butchering](butchering.md)); `layouts/butcher.jsonc` uses the seed of
+the farm layout.
+
+The sawmill stands with no worker inside: its worker comes through the building's worker request as the game runs
 (`CastleRoster.HandleBuilding`, [Sawmilling](sawmilling.md#the-building-and-the-job)). A player's command places a
 building site and never a finished building.
 
