@@ -6,7 +6,9 @@ using OpenSettlers.Application.Testing;
 namespace OpenSettlers.Tests.Transport;
 
 // The slot limit of the flag table and the slots the flag pass serves (docs/rules/item-tables.md, "The slot limits"), compared with the
-// emulator's recording. The recording's slots are the program's, and the engine's pass groups its own slots by the same numbers.
+// emulator's recording. The recording's slots are the program's, and the engine's pass groups its own slots by the same numbers. The phase test compares
+// equal slot numbers. It claims nothing of one flag's turn: the engine's table has no dummy, so the flag in the program's slot n + 1 lies in the engine's
+// slot n and can get its turn one phase earlier (docs/rules/item-tables.md, "In the engine").
 [TestClass]
 public sealed class FlagLimitTests
 {
