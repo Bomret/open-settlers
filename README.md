@@ -166,6 +166,8 @@ It takes `--seed` and `--size` as the map view does, and it has the map view's e
 
 `--load <1..10>` in their place goes on with a saved game. "Save slots" below describes it.
 
+`--measure <1..600>` measures the speed of a late game in the game view, reports it on stdout, and quits. Without drawing it plays the game until the game holds at least 5,000 settlers, 500 buildings, and 900 flags. Then it shows each zoom level for the given seconds and places a building and a road. It needs `--saves <folder>` and saves the measured game over the first slot there. With `--load` it goes on with a saved game. It exits with code 0 where the game kept normal speed, and with code 1 where it did not, where the window could not draw every frame, or where the window was closed before the end. A value that is no integer from 1 to 600, a missing value, a repeat, a missing `--saves`, and use without the game view, with `--layout`, or under Movie Maker are bad arguments and exit with code 4. [The measurement of a late game](docs/agents/verification.md#the-measurement-of-a-late-game) holds the command and its result.
+
 Seed info prints the digests and counts of the map of one seed and size. It is headless. On an install the map generation reads which objects are large from its `Siedler1.exe`. On a content set in the content format it reads only the set's rule files.
 
 ```sh

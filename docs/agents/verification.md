@@ -233,6 +233,56 @@ puts nothing else in backticks.
 
 `.claude/skills/verify/SKILL.md`
 
+## The measurement of a late game
+
+`--measure <seconds>` measures whether a late game keeps normal speed, 12.5 ticks a second, while it is drawn. Run it
+on a change that can slow a tick or a frame, and compare the report with the table below:
+
+```sh
+mise run game -- --content "$SIEDLER_DIR" --size 8 --seed 1234567812345634 --opponents 2:40:40:40,3:40:40:40,4:40:40:40 --saves <folder> --measure 60
+```
+
+It takes about 20 minutes on an Apple M1: some 4 minutes to bring the game to its late state, and a minute for each of the 15
+zoom levels. To measure the same game again, go on with its save, which skips the first part. A smaller number of
+seconds gives a shorter run:
+
+```sh
+mise run game -- --content "$SIEDLER_DIR" --load 1 --saves <folder> --measure 2
+```
+
+The run has these steps:
+
+1. It places a castle for player 0 and plays the game without drawing until it is late: at least 5,000 settlers, 500
+   buildings, and 900 flags at a whole thousand of ticks. The window shows a notice with the tick and the counts.
+2. It saves the game over slot 1 of the `--saves` folder and loads it from there. Each run saves, so a run with `--load` also writes over slot 1. Keep a copy of a save that other runs start from.
+3. It shows each zoom level for the given seconds of game time, over the castle of each player in turn. It counts the ticks
+   the pacer drops (`TickPacer.Dropped`), and compares the ticks with a clock of its own, because Godot shortens the
+   time it reports for a long frame.
+4. At the widest zoom level it places a building and a road for player 0 and measures the frames after each.
+
+It fails with exit code 1 where a tick was dropped, the game is more than one tick behind the clock, saving or loading
+took 5 seconds or more, or a frame after a placing took more than 100 ms. It also fails where the window could not draw every frame,
+or was closed before the end.
+
+- Keep the window in view. While it is covered or minimized, Godot draws no frame. The game goes on at normal speed, but the
+  report tells nothing of the drawing and fails. The report also counts the frames without the focus, which are
+  drawn and do not fail it.
+- Close other programs that use the processor. Another program's load shows in the longest frame first.
+- The command makes a debug build, whose C# code the compiler does not optimize. The report names the build. A person who starts the game with
+  `mise run game` plays the same build.
+
+The result of the command on an Apple M1 (8 processors), window 1152 x 648, debug build, load average 1.9 at the start:
+
+| What | Result |
+|---|---|
+| Game | seed `1234567812345634`, size 8, from tick 238,000 |
+| Settlers, buildings, flags | 6,960, 573, 900 |
+| Drawn | 11,250 ticks in 900 s, none dropped, not behind the clock |
+| A tick | 4.0 ms on average, 99 in 100 within 12.1 ms, longest 26.6 ms |
+| A frame | 16.7 ms on average, 99 in 100 within 33.0 ms, longest 42.7 ms |
+| Frames after placing a building, a road | longest 39.6 ms, 38.6 ms |
+| Saving, loading | 0.80 s, 0.50 s |
+
 ## Map view Definition-of-Done lines
 
 Verify a Definition-of-Done line about what a player sees in the map view with a play run, and judge

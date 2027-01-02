@@ -498,7 +498,7 @@ The stand-in road button (`src/Viewer/MapViewControl.cs` with `src/MapView/Input
 game, a node at a time, and sends one command where the road reaches a flag; Escape, a right click, or the button
 again cancels. `RoadDraws` gives a draw term for each strip (direction, height difference, slope, ground), the History Edition
 source answers it through `RoadRules` and `RoadGraphics` (no image where the difference is over 4), and the control draws
-the strips over the terrain in every copy of the map;
+the strips in and around the view (`src/MapView/ViewArea.cs`) over the terrain in every copy of the map it shows;
 the road being drawn is a white line. `RoadPlanner.Verdicts` gives the road cursor's verdict of each direction at the road's end. It uses
 `RoadBuilding.Verdicts` and the same `Allowed` the click uses, with the road's bits in the map and taken back after.
 `RoadMarkerDraws` (`src/MapView/Drawing/RoadMarkerDraws.cs`) turns the verdicts into the road markers. It makes the end mark.
@@ -514,15 +514,15 @@ The border posts ([How a border is drawn](#how-a-border-is-drawn)) come from `Bo
 a `BorderPost` term per edge east, south-east, and south of a node whose owner differs from the neighbor's and where the
 node holds no road bit of that direction, with the slope sum and ground of the road strip of that edge
 (`RoadDraws.SlopeAndGround`). `TerrainQuads.Edges` builds the road pass of the map view and the game view alike, each edge the
-strip or the post, in the walk of [The order](#how-a-border-is-drawn) over the whole map: the half-columns of the map's
+strip or the post, in the walk of [The order](#how-a-border-is-drawn) over the nodes in and around the view: the half-columns of the map's
 pixel plane (a node's is twice its column less its row) from west to east, each its zigzag and then the east edges of
 the nodes on its west side, each pass down from row 0. The History Edition source picks 610 to
 619 through `BorderRules`, and the basic content set draws `border/pole` on land and `border/water` in water. The game view
-rebuilds the whole map, the road pass and so the posts included, in the frame after the castle stands, because its
-per-frame check sees a castle that it has not drawn (`MapViewControl.Redraw`, which calls `BuildRoadMesh`).
+rebuilds what it shows, the road pass and so the posts included, in the frame after the castle stands, because its
+per-frame check sees a castle that it has not drawn (`MapViewControl.Redraw`).
 
-**Inferred** departure in the order: the engine builds one mesh for the whole map and draws it in every copy of the map.
-Its walk starts at the map's west-most node and at row 0. The original's starts at the view's west edge and top row.
+**Inferred** departure in the order: the engine builds one mesh of the map's nodes in and around the view and draws it in every copy of the map the view shows.
+Its walk starts at the map's west-most of these nodes and at row 0. The original's starts at the view's west edge and top row.
 The engine draws the east edges of every row, where the original leaves out those of the view's top row. Where two
 posts or a post and a strip overlap across the map's seam or the view's edge, the engine's order can differ.
 
