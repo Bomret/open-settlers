@@ -276,7 +276,13 @@ public sealed class NamedThings
             if (step.Mark is not null)
             {
                 var (_, events) = _marks[step.Mark];
-                past = state.Game!.History.Events.All.Take(events).LastOrDefault(e => e.Thing == ParseId(id))?.State;
+                var store = state.Game!.History.Events;
+                if (events < store.Count - store.All.Count)
+                {
+                    return $"{text} failed: the mark {step.Mark} is from before the kept history, which starts at {GameTime.Moment(store.ReachesBackTo)}";
+                }
+
+                past = store.LastBefore(ParseId(id), events)?.State;
                 if (past is null)
                 {
                     return $"{text} failed: {step.Alias} ({id}) had no event at mark {step.Mark}";
@@ -343,8 +349,14 @@ public sealed class NamedThings
             return null;
         }
 
-        return $"{text} failed: {step.Alias} ({_ids[step.Alias]}) has the events {(events.Count == 0 ? "none" : string.Join(", ", events.Select(e => $"{e.Type} (cause {e.Cause})")))}";
+        return $"{text} failed: {step.Alias} ({_ids[step.Alias]}) has the events {(events.Count == 0 ? "none" : string.Join(", ", events.Select(e => $"{e.Type} (cause {e.Cause})")))}{(KeptFrom(state) is { } start ? $" ({start})" : "")}";
     }
+
+    // Where the history starts in a game that let its oldest events go; null while it holds every event.
+    static string? KeptFrom(PlayState state) =>
+        state.Game!.History.Events.ReachesBackTo is >= 0 and var tick
+            ? $"the kept history starts at {GameTime.Moment(tick)}"
+            : null;
 
     /// <summary>Runs an <c>expect-gone</c> step: passes when no thing in the game has the alias's ID.</summary>
     public string? Run(ExpectGoneStep step, PlayState state)
@@ -360,7 +372,7 @@ public sealed class NamedThings
             : $"{text} failed: {step.Alias} ({_ids[step.Alias]}) is live";
     }
 
-    /// <summary>Runs an <c>events</c> step: writes one line for each event of the thing to <c>&lt;name&gt;.events.txt</c>.</summary>
+    /// <summary>Runs an <c>events</c> step: writes one line for each event of the thing to <c>&lt;name&gt;.events.txt</c>, after a line with the start of the kept history in a game that let events go.</summary>
     public string? Run(EventsStep step, PlayState state, string outputFolder)
     {
         if (Refusal($"events {step.Alias} {step.Name}", state) is { } refused)
@@ -369,6 +381,11 @@ public sealed class NamedThings
         }
 
         var text = new StringBuilder();
+        if (KeptFrom(state) is { } start)
+        {
+            text.Append(start).Append('\n');
+        }
+
         foreach (var e in state.Game!.History.EventsOf(ParseId(_ids[step.Alias])))
         {
             text.Append($"time={GameTime.Of(e.Tick)} tick={e.Tick} type={e.Type} cause={e.Cause}");
