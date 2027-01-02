@@ -332,7 +332,7 @@ claims stay the player's.
 
 ### The take-down of a lost node
 
-**Status:** confirmed, emulated (`guard-hut-border`, `guard-hut-chain`).
+**Status:** confirmed, emulated (`guard-hut-border`, `guard-hut-chain`, `lost-ends`, `lost-chain`).
 
 Where the update takes a node from its owner, `Territory_Assign` (`0x45eb4c`) clears the node's owner bits and lowers the old owner's count. It then calls
 `0x45ed5f` before it gives the node its new owner. The routine works on the node and its six neighbours in this order, each as the click would,
@@ -357,6 +357,28 @@ same states and places, and the nodes the castle claims stay.
 `guard-hut-chain` places a second guard hut on a flag the first one's road reaches. It removes the first hut, then the second. The second hut's own node and flag
 are held by its claim only. The update of the second hut's removal runs after the hut is marked and before its request words, its knights, and its goods are dealt with.
 It takes the hut's flag down by the rule above, and the later steps run on that flag's freed item as the engine's do.
+
+### A road of one step at a lost flag
+
+**Status:** confirmed (`0x45ed5f`, `0x462e1d`, `0x444b29`, `0x462153`), **emulated** (`src/Adapters.Tests/Buildings/one-step-roads.txt` and the runs below).
+
+The neighbour of a lost flag can hold a flag itself, at the other end of a road of one step. Step 3 then calls `Road_TakeDown` on that flag. The routine treats the
+flag as a node of a road:
+
+- It first runs `Road_WalkEnds` (`0x444b29`), which walks the node's lowest and highest road direction to a flag. Where the flag has one road alone, or where one of the
+  two directions leads to no flag, nothing is taken down.
+- Else it takes down the roads of the lowest and the second direction, whether or not one of them leads to the lost flag. The far ends lose their road as on any take-down.
+  The item of the flag itself keeps both roads: its status byte, its road bytes, and the directions of its goods stay (`kept-flag`).
+
+So a lost flag can still hold roads of one step when step 4 takes it down, and `Flag_TakeDown` joins the roads of its first and last direction, whatever their number:
+
+- **Two roads** become one (`lost-ends`). Its middle node lies on the lost land, so the road goes when one of its flags is taken down.
+- **One road** is the first and the last at once, and the original joins it with itself. Where the flag at its other end stays, that flag keeps a road bit and an item that
+  names itself as its own far end, and the lost node keeps its road bit. Where the flag at the other end is lost too, its own take-down follows a road with no end: the run did
+  not return, and it read memory of no item (from `0x463d43` on). In a row of three flags nothing of this is left, because the flag in the middle has two roads (`lost-chain`).
+- **Three roads**: the one between the first and the last stays with no flag at its end. The run with all four flags on the lost land did not return either.
+
+The recordings hold the cases the original plays to a clean end. For the others the engine has a stand-in ([In the engine](#in-the-engine)).
 
 ## A good that is lost
 
@@ -385,6 +407,13 @@ the castle, the hut's flag, and a flag as a road, a node of no road, and a node 
 - The states `0x44` and `0x45` (`Dismissed`, `Rejoined`) and the carrier's end-of-road counting (`Wait` in `src/Application/Transport/CarrierBehavior.cs`).
 - Departures: the engine's flag table has no dummy, so a flag can hold slot 0, and a settler's target 0 would match it; the original's test of a waiting settler's target (state 1) is left out, and so is the match of a walk to a storage (`ToStorage`), which names no flag ([Goods at a flag](goods.md) states the dummy); a carrier that waits has the
   flag's slot in the target where the original keeps a pointer, so the bytes of a settler in state `0x19` that was one are masked in the test.
+- **Stand-in** at [a road of one step at a lost flag](#a-road-of-one-step-at-a-lost-flag), for a defect of the original
+  ([ADR 0026](../adr/0026-the-engine-does-not-reproduce-a-defect-of-the-original.md)): `Removal.TakeFlagDown` joins two roads alone. A single road is taken down
+  with the flag, and of three or more the ones between the first and the last are. The original joins a single road with itself, and its game can hang at it.
+  Where `Removal.TakeRoadDownAt` takes two roads down at a flag, that flag's item loses them too, with the directions of its goods, where the original leaves them in.
+  A capture (`Removal.HandOver`) goes through the same routines. A road of one step from the captured building's flag to a flag with no other road stays there, as the
+  original's `Road_TakeDown` leaves it (**inferred**).
+  Tests: `OneStepRoadRemovalTests` (the recordings) and `MilitaryRemovalLogicTests` (made-up tables). `play/basic-one-step-roads.play` shows it in the game view.
 - The goods a storage has handed out: `Removal.FreeStorage` counts the slots' goods lost, and `Removal.ReleaseGoodsFor` takes the released destination from the
   keeper's good and empties the slots. Tests: `SlotReleaseRecordingTests` (`slot-releases.txt`), `StorehouseTakeDownTests`, and `StorageSwitchCommandTests` (made-up tables).
 - The drawing: the stand-in button "Remove" in `MapViewControl`. A building that burns is drawn with its flames over it until its

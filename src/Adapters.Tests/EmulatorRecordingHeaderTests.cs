@@ -60,6 +60,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "mine-removals.txt",
         "mine-work.txt",
         "morale-formula.txt",
+        "one-step-roads.txt",
         "pig-materials.txt",
         "pig-removals.txt",
         "removals.txt",

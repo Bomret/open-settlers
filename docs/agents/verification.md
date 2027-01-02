@@ -537,6 +537,8 @@ script alone. Add a layout only where none of them holds the situation.
   from a fresh game, the new settlers over two storages, the switch commands, and the storage panel.
 - `play/basic-pause.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: the game is paused, a shot
   and a `fast-forward` leave it paused, and two switches, ten presses of one setting, and a flag given in the pause all apply after it.
+- `play/basic-one-step-roads.play` on the game view with `--content content/basic` and no install, seed `1366635253361177`, size 1: a carrier works a road of
+  one step between two flags, and one of the flags is taken down under him. In a second game two flags with such a road lose their land with a guard hut.
 - `layouts/computer-opponent.jsonc` with `play/basic-reload.play` (`--content content/basic`, no install) and `play/reload.play` (the install): the `reload`
   step takes the state of the running game during an attack and goes on in a game restored from it. Each script ends on the digest that the run without a
   `reload` ends on. The basic script also reloads a paused game with an open storage panel.

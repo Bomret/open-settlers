@@ -166,6 +166,7 @@
       Link="military-removals.txt"
       CopyToOutputDirectory="PreserveNewest"
     />
+    <None Include="Buildings/one-step-roads.txt" Link="one-step-roads.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Buildings/building-sites.txt" Link="building-sites.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Transport/busy-road-walks.txt" Link="busy-road-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Storage/butcher-materials.txt" Link="butcher-materials.txt" CopyToOutputDirectory="PreserveNewest" />
