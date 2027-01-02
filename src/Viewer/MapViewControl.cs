@@ -521,7 +521,8 @@ public partial class MapViewControl(
 
     /// <summary>
     /// A play run's <c>reload</c> step: the view goes on with a game restored from the state of its own. The camera, the pressed tools, the open storage
-    /// panel, and the pause are the view's and stay; a road being drawn is dropped. Null when it is done; else the problem.
+    /// panel, and the pause are the view's and stay; a road being drawn is dropped, and so are the setting presses counted in the running tick
+    /// (<see cref="SettingPresses"/>). Null when it is done; else the problem.
     /// </summary>
     public string? Reload(ReloadStep step)
     {
