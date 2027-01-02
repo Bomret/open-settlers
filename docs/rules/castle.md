@@ -105,7 +105,8 @@ outside every function of the dump.
 the start stock level its setup names (`PlayerSetup.StockLevel`), which a layout's castle entry sets with `stockLevel`
 ([Layouts](layouts.md#the-castles-start-parameters)). A player whose setup names none takes the game's level: the launch flag `--stock`
 (`LaunchArgs.Stock`), which stands in for the bar of the free-game screen, or else the level the seed draws
-(`MapViewState.StockLevel`). Each computer player of `--opponents` names its own level. `CommandKind.PlaceCastle`
+(`MapViewState.StockLevel`). Each computer player of a listed `--opponents` names its own level, and with
+`--opponents seed` the level comes from the seed's draws ([The opponents from the seed](map-start.md#the-opponents-from-the-seed)). `CommandKind.PlaceCastle`
 with the node in `Command.X` and `Command.Y` places the castle through `BuildSite.Evaluate` and
 `CastlePlacement.Apply`, and refuses the castle where the flag table is full. The castle takes the first free item of the storage table (`Game.Storages`), and `PlayerBlocks` holds the castle bit and the castle's node. A layout's castle can name its goods (`Command.Stock`,
 [Layouts](layouts.md#the-castles-goods)). It then holds those in place of the start stock, an engine **stand-in**. The game changes the map's layers it was
