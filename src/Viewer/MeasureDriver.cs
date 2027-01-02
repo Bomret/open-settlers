@@ -11,7 +11,8 @@ using OpenSettlers.MapView.Measuring;
 namespace OpenSettlers.Viewer;
 
 /// <summary>
-/// Measures the speed of a late game in the game view and quits the tree: exit code 0 where the game kept normal speed, else 1. It runs
+/// Measures the speed of a late game in the game view and quits the tree: exit code 0 where the game kept normal speed, else 1, also
+/// where the window is closed before the end. It runs
 /// outside Movie Maker, whose frames run on a fixed step, and reads a clock of its own. The steps, one after the other: player 0's castle is
 /// placed where none stands, and the game ticks without drawing until it is late (<see cref="GameCounts.IsLate"/>); the game is saved
 /// over the first slot and the view goes on with the save; the view shows every zoom level (<see cref="Zoom.Levels"/>) for its seconds, the
@@ -37,8 +38,8 @@ public partial class MeasureDriver : Node
     // The ticks between two lines that tell how far the game is.
     const int TellEvery = 20_000;
 
-    // The time one frame ticks the game for while nothing is drawn, so the window stays responsive.
-    static readonly TimeSpan Slice = TimeSpan.FromMilliseconds(200);
+    // The time one frame ticks the game for while the game is not drawn, so the window stays responsive.
+    static readonly TimeSpan Slice = TimeSpan.FromMilliseconds(100);
 
     // The time the frames after an order are measured for.
     static readonly TimeSpan AfterOrder = TimeSpan.FromSeconds(2);
@@ -74,6 +75,18 @@ public partial class MeasureDriver : Node
         SetProcess(false);
     }
 
+    /// <inheritdoc/>
+    public override void _Notification(int what)
+    {
+        // A window closed before the end quits with exit code 0, which would read as a measurement that held.
+        if (what == NotificationWMCloseRequest && IsProcessing())
+        {
+            Tell("FAILED: the window was closed before the measurement ended");
+            GetTree().Quit(1);
+            SetProcess(false);
+        }
+    }
+
     // The steps in order. Each null waits for the next frame; the measurement comes last, and none comes where a step failed.
     System.Collections.Generic.IEnumerable<Measurement?> Steps()
     {
@@ -84,9 +97,17 @@ public partial class MeasureDriver : Node
             yield break;
         }
 
-        // The late state, without drawing: the view stands still, and the renderer draws no frame.
+        // The late state, without drawing: the view stands still and hidden, and a notice stands in its place, so the window does not look
+        // frozen for the minutes this takes.
         _view.SetProcess(false);
-        RenderingServer.RenderLoopEnabled = false;
+        _view.Visible = false;
+        var notice = new Label
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        notice.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(notice);
         if (!started.Players.HasCastle(0) && LateGame.CastleCommand(started) is { } castle)
         {
             started.Enqueue(castle);
@@ -110,13 +131,16 @@ public partial class MeasureDriver : Node
 
             if (Stopwatch.GetElapsedTime(slice) >= Slice)
             {
+                notice.Text =
+                    $"Measuring the speed of a late game\n\nThe game plays to its late state without being drawn. This takes some minutes.\nTick {started.TickCount}: {GameCounts.Of(started)}\n\nThen each of the {Zoom.Levels.Count} zoom levels shows for {_secondsPerLevel} seconds.\nLeave the window uncovered until it closes.";
                 yield return null;
                 slice = Stopwatch.GetTimestamp();
             }
         }
 
         // Saving and loading. Loading ends where the view has drawn its first frame of the game.
-        RenderingServer.RenderLoopEnabled = true;
+        notice.QueueFree();
+        _view.Visible = true;
         var clock = Stopwatch.GetTimestamp();
         if (_view.Save(Slot, "Late game") is { } refused)
         {
