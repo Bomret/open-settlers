@@ -143,7 +143,7 @@ and nothing on or around the node south-east of it but such a flag. Connect the 
 building site has no worker. A finished guard hut, watchtower, or large castle asks your storages for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). An occupied building
 then asks your storages for gold up to the room of its type and keeps what arrives ([Gold and morale](rules/military-gold.md)). The list of the things names each
-military building's `gold` and `gold-coming`. The game's dump ends with these fields:
+military building's `gold` and `gold-coming`. The game's dump also has these fields:
 
 - the player's `morale`, `gold-total`, and `strength`
 - `phases` (33, or 49 in a game with a computer player)

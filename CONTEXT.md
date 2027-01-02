@@ -617,11 +617,11 @@ _Avoid_: goods priority, transport order
 
 ## Ui
 
-This section also names parts of the original's interface that the engine does not have: the start
-menu, the frame, the panels, the developer bar, the minimap, the messages, and the reminders.
+This section also names parts of the interface that the engine does not have. These are the original's
+start menu, frame, panels, minimap, messages, and reminders, and the developer bar for the engine's own tools.
 [ADR 0029](docs/adr/0029-the-game-shows-the-original-s-interface-and-opens-on-its-start-menu.md)
-decides that the game takes that interface. The engine has the world number, the result message, the
-save, and the save slot.
+decides that the game takes the original's interface and puts those tools in the developer bar. The engine
+has the world number, the result message, the save, and the save slot.
 
 **Start menu**
 The screen a person sets up or loads a game on, before any game runs: world number, map size, and computer opponents.
