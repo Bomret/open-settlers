@@ -34,6 +34,7 @@ public static class GameFactory
     /// <c>0x42abed</c> skips it. The worlds that replay such a recording say so, and a game of play never does. With <paramref name="draws"/> the
     /// game draws its random words from that port. A game of play gives none and draws from the generator the map's generation left
     /// (<see cref="GeneratorDraws"/>). A test that replays a recording sets the generator it reads at a pass with it.
+    /// <paramref name="keptEvents"/> is the limit of the game's <see cref="EventStore"/>. A test that runs past the limit gives a small one.
     /// </summary>
     public static Game Create(
         RuleTables tables,
@@ -46,7 +47,8 @@ public static class GameFactory
         int settlerRate = 0,
         IReadOnlyCollection<Type>? withoutModulesOf = null,
         GameStart? setup = null,
-        IRandomDraws? draws = null
+        IRandomDraws? draws = null,
+        int keptEvents = EventStore.Limit
     ) =>
         Build(
             tables,
@@ -63,7 +65,8 @@ public static class GameFactory
             draws ?? new GeneratorDraws(map.Generator),
             digest,
             withoutModulesOf,
-            state: null
+            state: null,
+            keptEvents
         );
 
     /// <summary>
@@ -96,7 +99,8 @@ public static class GameFactory
         IRandomDraws draws,
         IGameDigest? digest,
         IReadOnlyCollection<Type>? withoutModulesOf,
-        GameState? state
+        GameState? state,
+        int keptEvents = EventStore.Limit
     )
     {
         var stockLevel = start.StockLevel;
@@ -167,7 +171,8 @@ public static class GameFactory
         Game? game = null;
         var history = new GameHistory(
             new SnapshotExporter(settlers, buildings, flags, tables.Catalog, players),
-            () => game!.TickCount
+            () => game!.TickCount,
+            keptEvents
         );
         var movement = new SettlerMovement(
             map,

@@ -14,7 +14,8 @@ namespace OpenSettlers.Application.History;
 /// </remarks>
 /// <param name="snapshots">The source of each thing's state.</param>
 /// <param name="tickCount">Reads the number of ticks the game has run.</param>
-public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
+/// <param name="keptEvents">The most events the store holds (<see cref="EventStore"/>).</param>
+public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount, int keptEvents = EventStore.Limit)
 {
     // The state of a settler waiting next to a flag (docs/rules/carriers.md).
     const int WaitingState = 0x42;
@@ -38,7 +39,7 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
     /// The event store: the newest events the rules recorded, in order (ADR 0011). It is outside the game's digest; no rule reads
     /// it or a counter of the IDs.
     /// </summary>
-    public EventStore Events { get; } = new();
+    public EventStore Events { get; } = new(keptEvents);
 
     /// <summary>How an event's text names the good, as the snapshot port writes it (<see cref="IThingSnapshots.GoodText"/>).</summary>
     internal string GoodText(Good good) => _snapshots.GoodText(good);

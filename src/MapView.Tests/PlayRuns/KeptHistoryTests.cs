@@ -11,10 +11,12 @@ namespace OpenSettlers.Tests.PlayRuns;
 [TestClass]
 public sealed class KeptHistoryTests
 {
+    const int KeptEvents = 100;
+
     // A game that runs past the limit of its history after the mark, and the problem of a step that reads the mark.
     static readonly Lazy<(Game Game, string Problem)> Long = new(() =>
     {
-        var game = LaidGame.Laid();
+        var game = LaidGame.Laid(keptEvents: KeptEvents);
         game.Tick();
 
         return (
@@ -30,24 +32,20 @@ public sealed class KeptHistoryTests
     // Each setting is an event of the castle.
     static void PassTheLimit(Game game)
     {
-        for (var tick = 0; tick < 110; tick++)
+        for (var tick = 0; tick < KeptEvents + 10; tick++)
         {
-            for (var i = 0; i < EventStore.Limit / 100; i++)
-            {
-                game.Enqueue(
-                    new Command
-                    {
-                        Tick = game.TickCount,
-                        Player = 0,
-                        Kind = CommandKind.SetSetting,
-                        X = 0,
-                        Y = 0,
-                        Military = MilitarySetting.Kept(3),
-                        Value = 0,
-                    }
-                );
-            }
-
+            game.Enqueue(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.SetSetting,
+                    X = 0,
+                    Y = 0,
+                    Military = MilitarySetting.Kept(3),
+                    Value = 0,
+                }
+            );
             game.Tick();
         }
     }
