@@ -73,7 +73,7 @@ public struct Node
     /// </summary>
     public int? Link { get; private set; }
 
-    /// <summary>The slot the node links to, 0 where it links to nothing (the original reads the byte whatever it holds).</summary>
+    /// <summary>The slot the node links to, 0 where it links to nothing (the original reads the word whatever it holds).</summary>
     public readonly int LinkedSlot => Link ?? 0;
 
     /// <summary>Links the node to a table slot, 0 or above (the original writes a word, <c>0x4422c5</c>); the deposit the link displaces is dropped.</summary>

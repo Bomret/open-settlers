@@ -102,7 +102,7 @@ entry ([Layouts](layouts.md#finished-buildings)) stands a finished hut of that t
 flag or takes one, and whose site is small or large. The command `CommandKind.PlaceBuilding` places a building site, which
 asks for its builder ([Build sites](build-sites.md#placing-a-building), [The builder](construction.md)). The placement marks the map as the original's
 `Building_Place` does: the building's node gets flag bits `0x42`, the flag's node bit `0x10`, the object code 2 (3 for a large
-building), and the building's slot in the node's link byte.
+building), and the building's slot in the node's link word.
 
 ## The route search
 
