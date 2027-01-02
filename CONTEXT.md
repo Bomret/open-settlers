@@ -368,7 +368,7 @@ _Avoid_: game time, timer
 
 **Command**
 A player's action that the simulation takes at a given tick, such as placing a flag or building a road.
-The same seed and the same commands at the same ticks give the same game (INV-0002).
+The same seed and the same commands at the same ticks, each player's in the same order, give the same game (INV-0002, ADR 0032).
 _Avoid_: input, event, order
 
 **Emulator command**
