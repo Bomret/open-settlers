@@ -271,7 +271,8 @@ or was closed before the end.
 - The command makes a debug build, whose C# code the compiler does not optimize. The report names the build. A person who starts the game with
   `mise run game` plays the same build.
 
-The result of the command on an Apple M1 (8 processors), window 1152 x 648, debug build, load average 1.9 at the start:
+The result of the command at the commit `da6d9ed5` on an Apple M1 (8 processors), window 1152 x 648, debug build, load average 1.9 at the start. A commit
+that changes a rule plays another game from the same seed, so its counts can differ:
 
 | What | Result |
 |---|---|
