@@ -50,7 +50,8 @@ sealed class StateRanges(GameState state)
     // The ranges by "record.member". An entry of a tuple has the name of the member with the tuple, and its place in it.
     static readonly Dictionary<string, Range> ByMember = new()
     {
-        ["GameState.TickCount"] = (_, _) => (0, GameTime.MaxTicks),
+        // A game at the last tick it counts cannot play on, so the other half of the ticks is left to play.
+        ["GameState.TickCount"] = (_, _) => (0, GameTime.MaxTicks / 2),
         ["GameState.OwnedNodes"] = (of, _) => (0, of.Nodes),
         ["GameState.OccupiedNodes.1"] = NodeIndex,
         ["GameState.OccupiedNodes.2"] = Settler,
