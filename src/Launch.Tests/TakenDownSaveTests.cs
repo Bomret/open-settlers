@@ -144,6 +144,30 @@ public sealed class TakenDownSaveTests
         GoesOnFromASave(game);
     }
 
+    // A carrier works the road of one step from the castle's flag to the flag at 8,12, and that flag goes. Every save while he changes to the joined road
+    // is taken and loads.
+    [TestMethod]
+    public void AFlagAtTheEndOfARoadOfOneStepThatIsGone()
+    {
+        var game = Started(Castle);
+        Order(game, CommandKind.PlaceFlag, 8, 12);
+        Order(game, CommandKind.PlaceFlag, 10, 12);
+        Order(game, CommandKind.BuildRoad, 7, 11, directions: [1]);
+        Order(game, CommandKind.BuildRoad, 8, 12, directions: [0, 0]);
+        var between = game.Flags.Single(flag => flag is { X: 8, Y: 12 });
+        PlayUntil(game, () => between.Side(0).Carriers == 1 && between.Side(4).Carriers == 1);
+        Play(game, 300);
+        Order(game, CommandKind.RemoveFlag, 8, 12);
+
+        for (var tick = 0; tick < 40; tick++)
+        {
+            _ = RestoredGameTests.Loaded(game.State(), Tables, () => Tables);
+            game.Tick();
+        }
+
+        GoesOnFromASave(game);
+    }
+
     // The computer player captures the hut of player 0 while a carrier works the road of one step at its flag, and the capture takes the road down.
     [TestMethod]
     public void ACapturedHutWhoseFlagHadARoadOfOneStep()
