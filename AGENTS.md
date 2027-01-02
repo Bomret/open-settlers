@@ -46,6 +46,13 @@ project. A new Godot-free folder of the Godot project becomes a library with a t
 A new test goes in the project of the lowest library that reaches every type it uses
 (`docs/agents/verification.md`, "Where a new test goes").
 
+## Where saved games are read and written
+
+`src/Saves/` holds the file format of a save and the ten save slots. A save holds the full state of a game (ADR 0030). It
+is the engine's own file and no game data, so no import port reads it. The launch flag `--load <1..10>` goes on with the
+game of a slot, and `--saves <folder>` names another folder for the slots (`README.md`, "Save slots"). A new field of the
+game state must join the save (`docs/agents/CODING_PATTERNS.md`, "Fields of the game state").
+
 ## Game install
 
 The path of the local install is in `CLAUDE.local.md`, a gitignored file per checkout. Read it there,

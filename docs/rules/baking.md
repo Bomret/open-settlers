@@ -65,7 +65,7 @@ carries on at once where the sum does not overflow the 16-bit timer, as the mill
 ## The step out and the bread
 
 The step out (state `0xb`, `0x43e228`) and the put (state `0xd`, `0x43c6aa`) are the sawmiller's ([the step out](sawmilling.md#the-step-out-and-the-plank)); the bread goes on the flag's
-first empty place and then to a flag that asks for it or to the castle. Only the mines ask for bread (class 0, M7), so the bread goes to the castle, whose bread count rises by one
+first empty place and then to a flag that asks for it or to the castle. Only the mines ask for bread (class 0, [Mining](mining.md#the-request-for-food)). In a game without a mine the bread goes to the castle, whose bread count rises by one
 (`bread=1` at the pass 1687 of the one-flour game). The step out counts the good ([the goods made](statistics.md#the-goods-made)).
 
 ## The castle's hand-out
@@ -92,5 +92,5 @@ content set draws him as a tan figure (`settler/baker/*`); the bread has the loa
 ## In the engine
 
 `src/Application/Jobs/BakerRules.cs` is the rules module of the baker (`JobRules<Baker>`): `Start`, `Work` (state `0x24`), and `Turn` (the handler's rank). It stands the baker in a layout (`CanStandInHut`, [Settlers and goods in a layout](layouts.md)).
-The activity is `Bakes` (with the stretch in `Phase`). The step out and the put are `HutWork.StepOutWithGood` and `HutWork.PutDownGood`, shared with the sawmiller and the miller. `Building.AtWork` is status bit 4, which the baker's state routine `0x433694` sets in his pause (`0x4337d1`) and clears with the bread (`0x43383e`); the miller's sets it too ([Milling](milling.md)).
+The activity is `Bakes` (with the stretch in `Phase`). The step out and the put are `HutWork.StepOutWithNewGood` and `HutWork.PutDownGood`, shared with the sawmiller and the miller. `Building.AtWork` is status bit 4, which the baker's state routine `0x433694` sets in his pause (`0x4337d1`) and clears with the bread (`0x43383e`); the miller's sets it too ([Milling](milling.md)).
 `layouts/baker.jsonc` with `play/baker.play` shows a bakery working.

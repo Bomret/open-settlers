@@ -1,7 +1,7 @@
 # Computer executor
 
 This note records the computer opponent's executor (`Ai_ExecutorEntry`, `0x46986d`): the state machine that gives the survey and the opponent
-tasks their turns, the rotation of the tasks, the census and the site-list pruning tasks, the threshold decay of the goal timers, and the command
+tasks their turns, the siting of the castle, the rotation of the tasks, the census and the site-list pruning tasks, the threshold decay of the goal timers, and the command
 sink the engine gives the tasks. Evidence: the program index rows of `0x46986d`, `0x474bb8`, `0x474bf4`, `0x474265`, `0x46bab8`, `0x46bb9a`,
 `0x46bd68`, `0x46c19c`, `0x46997a`, `0x46c262`, `0x47378a`, `0x46cf43`, `0x42a74a`, and `0x42a7ac`, and the emulator verbs `executor`, `cycle`, `seeded`, `census`, `decay`, and `prune`
 (`tools/GhidraDump/README.md`). The recordings are `src/Application.Tests/Computer/computer-executor.txt`, `computer-census.txt`, `computer-decay.txt`, and
