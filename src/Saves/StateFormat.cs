@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -28,9 +29,18 @@ static class StateFormat
     /// Reads what <see cref="Write"/> wrote. Throws <see cref="JsonException"/> where the text is none of a state: a member is missing or unknown, or a
     /// name is none of the catalog's or the engine's.
     /// </summary>
-    public static GameState Read(Stream from, ContentCatalog catalog) =>
-        JsonSerializer.Deserialize<GameState>(from, ByCatalog.GetValue(catalog, Options))
-        ?? throw new JsonException("The save holds no state.");
+    public static GameState Read(Stream from, ContentCatalog catalog)
+    {
+        // The reader of .NET 11 gets the text in one piece. From a stream it gets it in parts, and it takes a required member for missing where a part ends
+        // at one place in the record.
+        using var text = new MemoryStream();
+        from.CopyTo(text);
+
+        return JsonSerializer.Deserialize<GameState>(
+                text.GetBuffer().AsSpan(0, (int)text.Length),
+                ByCatalog.GetValue(catalog, Options)
+            ) ?? throw new JsonException("The save holds no state.");
+    }
 
     static JsonSerializerOptions Options(ContentCatalog catalog) =>
         new()
