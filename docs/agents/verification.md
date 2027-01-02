@@ -537,6 +537,8 @@ script alone. Add a layout only where none of them holds the situation.
   from a fresh game, the new settlers over two storages, the switch commands, and the storage panel.
 - `play/basic-pause.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: the game is paused, a shot
   and a `fast-forward` leave it paused, and two switches, ten presses of one setting, and a flag given in the pause all apply after it.
+- `layouts/many-flags.jsonc` with `play/basic-flag-limit.play` (`--content content/basic`, no install): four castles and their players' flags fill the
+  first 285 slots of the flag table. A flag placed by a click takes the next slot, and a hut at a flag of a late slot is built with the castle's planks.
 - `play/basic-one-step-roads.play` on the game view with `--content content/basic` and no install, seed `1366635253361177`, size 1: a carrier works a road of
   one step between two flags, and one of the flags is taken down under him. In a second game two flags with such a road lose their land with a guard hut.
 - `layouts/computer-opponent.jsonc` with `play/basic-reload.play` (`--content content/basic`, no install) and `play/reload.play` (the install): the `reload`
