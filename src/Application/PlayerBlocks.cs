@@ -42,7 +42,7 @@ public sealed class PlayerBlocks
     /// <param name="distributionDefaults">The start words of the distribution settings (<see cref="RuleTables.DistributionDefaults"/>); none where the game has no rule tables.</param>
     /// <param name="characters">The six words of each character (<see cref="RuleTables.Characters"/>); null where the set states none, which refuses a setup with a computer player.</param>
     /// <param name="stockLevel">
-    /// The start stock level of a computer player whose setup names none: the level the game hands its castles (<c>0x42055e</c> stores
+    /// The start stock level of a computer player whose setup names none: the level the game is created with (<c>0x42055e</c> stores
     /// one byte at <c>+0x162</c> that the castle's placement and the castle goal condition both read).
     /// </param>
     public PlayerBlocks(

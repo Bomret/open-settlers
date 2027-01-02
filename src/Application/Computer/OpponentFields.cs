@@ -27,7 +27,7 @@ public sealed class OpponentFields
     /// <summary>
     /// The byte at <c>+0x162</c>, the player's start stock level (0 to 49, <c>docs/rules/castle.md</c>, "The start stock"); the castle condition
     /// (<c>0x478d97</c>) picks its last factors by it. The player setup writes it (<c>0x42055e</c>); the engine takes it from the setup
-    /// (<see cref="PlayerSetup.StockLevel"/>), and a setup that names none gives the level the game hands its castles.
+    /// (<see cref="PlayerSetup.StockLevel"/>), and a setup that names none gives the level the game is created with.
     /// </summary>
     public byte StartStock { get; set; }
 
