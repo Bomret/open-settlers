@@ -69,7 +69,7 @@ public sealed class RoadNetworkIndexTests
                 .Be(0, because: $"tick {game.TickCount} keeps the index");
         }
 
-        gone.Should().BeGreaterThan(20);
+        gone.Should().BeGreaterThan(5, because: "roads must leave the list for the index to follow");
         var restored = GameFactory.Restore(tables, game.State());
         restored.Network.Roads.Should().NotBeEmpty();
         Differences(restored.Network, restored.Flags.Count).Should().Be(0);

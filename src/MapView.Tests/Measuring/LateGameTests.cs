@@ -32,7 +32,12 @@ public sealed class LateGameTests
     [TestMethod]
     public void AThingThatWasTakenDownCountsNoMore()
     {
-        var game = LaidGame.Laid();
+        var game = LaidGame.Laid(
+            """
+            "castle": {"x": 10, "y": 10},
+            "flags": [{"x": 14, "y": 11}]
+            """
+        );
         var before = GameCounts.Of(game);
 
         game.Enqueue(
@@ -47,8 +52,8 @@ public sealed class LateGameTests
         );
         game.Tick();
 
-        before.Buildings.Should().Be(2, because: "the castle and the hut stand");
-        GameCounts.Of(game).Flags.Should().Be(before.Flags - 1, because: "the flag of the hut is gone");
+        before.Flags.Should().Be(2, because: "the castle's flag and the laid one stand");
+        GameCounts.Of(game).Flags.Should().Be(1, because: "the laid flag is gone");
     }
 
     [TestMethod]

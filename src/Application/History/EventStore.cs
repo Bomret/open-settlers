@@ -44,10 +44,9 @@ public sealed class EventStore(int limit = EventStore.Limit)
     /// </summary>
     public ThingEvent? LastBefore(ThingId thing, int count)
     {
-        var events = Of(thing);
         var after = _events.Skip(count - (Count - _events.Count)).Count(e => e.Thing == thing);
 
-        return events.Count > after ? events[^(after + 1)] : null;
+        return _byThing.TryGetValue(thing, out var events) ? events.SkipLast(after).LastOrDefault() : null;
     }
 
     internal void Add(ThingEvent thingEvent)

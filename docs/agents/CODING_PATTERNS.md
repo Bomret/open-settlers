@@ -161,7 +161,8 @@ or aliases that namespace in its own file. A folder never has the name of a type
 - `Drawing`: what the map view draws, the draw lists, quads, images, and markers
 - `PlayRuns`: play scripts and their runs, the fast forward, the named things and their readouts, and shot crops
 - `Panels`: the panels, their buttons and readouts, the seed bar, and the view's messages
-- `Input`: clicks, gestures, map keys, the picking of nodes, and road drawing.
+- `Input`: clicks, gestures, map keys, the picking of nodes, and road drawing
+- `Measuring`: the measurement of a late game, its steps, counts, times, and report.
 
 The camera, the map view state, the tick pacer, and the zoom stay in the project root. A map view test that checks a
 game feature through the view goes to the view folder of the type it exercises. A test that exercises types of several

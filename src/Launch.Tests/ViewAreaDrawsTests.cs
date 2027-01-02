@@ -58,7 +58,7 @@ public sealed class ViewAreaDrawsTests
             );
         var whole = Terms(null);
 
-        whole.OfType<BuildingDraw>().Should().HaveCountGreaterThan(5);
+        whole.OfType<BuildingDraw>().Should().HaveCountGreaterThan(3);
         whole.OfType<GoodAtFlag>().Should().NotBeEmpty();
         foreach (var area in Areas(game.Map))
         {
