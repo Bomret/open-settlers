@@ -104,9 +104,15 @@ public sealed class MilitaryRemovalLogicTests
     }
 
     // The nodes of the large castle's claim past the castle's own, where a flag, a road, and a building can stand once the knights are in.
-    static (List<(int X, int Y)> Extra, Game Game) WorldWithLargeCastle()
+    // The other flags are in the flag table after the world's own, off the map, so every flag placed later takes a slot after them.
+    static (List<(int X, int Y)> Extra, Game Game) WorldWithLargeCastle(int otherFlags = 0)
     {
         var game = ConstructionWorld.Create(handsOutGoods: true);
+        for (var other = 0; other < otherFlags; other++)
+        {
+            game.Flags.Add(game.Map.Size.Width + other, 0);
+        }
+
         var castleNodes = Owned(game);
         game.PlaceFinishedBuilding(BuildingType.LargeCastle, HutX, HutY).Should().BeTrue();
         Until(game, () => game.Buildings[1].Knights.Count == 3);
@@ -127,9 +133,11 @@ public sealed class MilitaryRemovalLogicTests
     }
 
     [TestMethod]
-    public void AFlagARoadAndABuildingOnLostNodesAreTakenDownAndTheNodesThatAnotherClaimCoversStay()
+    [DataRow(0)]
+    [DataRow(1100)]
+    public void AFlagARoadAndABuildingOnLostNodesAreTakenDownAndTheNodesThatAnotherClaimCoversStay(int otherFlags)
     {
-        var (extra, game) = WorldWithLargeCastle();
+        var (extra, game) = WorldWithLargeCastle(otherFlags);
         var castleNodes = Owned(game).Where(node => !extra.Contains(node)).ToList();
         (int X, int Y)? start = null;
         var way = 0;
@@ -188,6 +196,81 @@ public sealed class MilitaryRemovalLogicTests
             .Should()
             .BeTrue(because: "the nodes are nobody's");
         Owned(game).ToList().Should().BeEquivalentTo(castleNodes, because: "the castle's nodes stay");
+    }
+
+    // A road of one step has no node between its flags, so the take-down of the nodes around a lost flag can leave it (docs/rules/removal.md, "The
+    // take-down of a lost node"): the flag goes with one such road, with two, which it joins, and with three.
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(2)]
+    [DataRow(3)]
+    public void AFlagOnALostNodeGoesWithItsRoadsOfOneStep(int roads)
+    {
+        var game = WorldWithALargeCastleSouthOfTheCastle();
+        (int X, int Y) lost = (14, 14);
+        // The far flags in the order in which the build-site evaluator takes a flag beside the others.
+        (int X, int Y, int Direction)[] far = [(15, 14, 0), (14, 15, 2), (15, 15, 1)];
+        Flag(game, lost.X, lost.Y).Should().BeTrue();
+        foreach (var (x, y, direction) in far.Take(roads))
+        {
+            Flag(game, x, y).Should().BeTrue(because: "a flag stands next to another");
+            ConstructionWorld.Do(game, CommandKind.BuildRoad, lost.X, lost.Y, [direction]);
+        }
+
+        var others = game.Network.Roads.Count - roads;
+        game.Network.Roads.Count(road => road.Directions.Count == 1).Should().Be(roads);
+
+        Remove(game, 14, 8);
+
+        game.Network.Roads.Count.Should().Be(others, because: "no road of the flag is left");
+        foreach (var (x, y) in far.Take(roads).Select(each => (each.X, each.Y)).Append(lost))
+        {
+            game.Map.At(x, y).FlagMark.Should().BeFalse();
+            game.Map.At(x, y).Roads.IsEmpty.Should().BeTrue();
+        }
+    }
+
+    // 15,13 is the castle's and stays. With a second road there both go (Road_TakeDown, 0x462e1d); with no other road the one road goes with
+    // the lost flag at 15,14. The engine takes each road out of the kept flag's item too ("In the engine" of removal.md).
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AFlagThatStaysLosesItsRoadOfOneStepToALostFlagAndTheGoodThatWaitsForIt(bool secondRoad)
+    {
+        var game = WorldWithALargeCastleSouthOfTheCastle();
+        Flag(game, 15, 13).Should().BeTrue();
+        Flag(game, 15, 14).Should().BeTrue(because: "a flag stands next to another");
+        ConstructionWorld.Do(game, CommandKind.BuildRoad, 15, 13, [2]);
+        if (secondRoad)
+        {
+            Flag(game, 15, 11).Should().BeTrue();
+            ConstructionWorld.Do(game, CommandKind.BuildRoad, 15, 13, [5, 5]);
+        }
+
+        var kept = game.Map.At(15, 13).LinkedSlot;
+        game.LayGood(kept, 0, Good.Log, destination: game.Map.At(15, 14).LinkedSlot, way: 2);
+
+        Remove(game, 14, 8);
+
+        game.Map.At(15, 13).FlagMark.Should().BeTrue(because: "the node is the castle's");
+        game.Map.At(15, 13).Roads.IsEmpty.Should().BeTrue();
+        game.Flags[kept].Places[0].Way.Should().BeNull(because: "the log waits for no road that is gone");
+        ConstructionWorld.Run(game, 600);
+        game.Network.Roads.Should().NotContain(road => road.FromSlot == kept || road.ToSlot == kept);
+    }
+
+    // A large castle in place of the guard hut at 14,8 of the emulated games in one-step-roads.txt, whose claim the made-up tables give a smaller radius:
+    // its claim alone holds the nodes from 14,14 on south.
+    static Game WorldWithALargeCastleSouthOfTheCastle()
+    {
+        var game = ConstructionWorld.Create(handsOutGoods: true);
+        Flag(game, 15, 9).Should().BeTrue();
+        ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
+        game.PlaceFinishedBuilding(BuildingType.LargeCastle, 14, 8).Should().BeTrue();
+        Until(game, () => game.Buildings[1].Knights.Count == 3, 6000);
+        ConstructionWorld.Run(game, 600);
+
+        return game;
     }
 
     static bool TrySite(Game game, int x, int y)

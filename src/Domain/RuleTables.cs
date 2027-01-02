@@ -30,8 +30,8 @@ public sealed class RuleTables
     /// <summary>The number of words of <see cref="StepTimes"/> (the indices <see cref="StepTimeFirst"/> to 127).</summary>
     public const int StepTimeCount = 160;
 
-    /// <summary>The number of entries of the scan window table, one for each map size value.</summary>
-    public const int ScanWindowCount = 8;
+    /// <summary>The number of words of the scan window table: one for each map size value, 1 to 8, after a first word no size reads.</summary>
+    public const int ScanWindowCount = 9;
 
     /// <summary>The number of rows of the figure bases (the figure word's high byte, 0 to 0x88).</summary>
     public const int FigureBaseRowCount = 137;
@@ -172,6 +172,15 @@ public sealed class RuleTables
             : throw new InvalidOperationException(
                 $"The tables hold no {typeof(T).Name} for the job {job.GetType().Name}."
             );
+
+    /// <summary>Every job's data that <see cref="Get{T}"/> gives, in the order of the jobs' names and of the data's types.</summary>
+    public ImmutableArray<(Job Job, object Data)> JobData =>
+        [
+            .. _jobData
+                .OrderBy(entry => entry.Key.Item1.ToString(), StringComparer.Ordinal)
+                .ThenBy(entry => entry.Key.Item2.Name, StringComparer.Ordinal)
+                .Select(entry => (entry.Key.Item1, entry.Value)),
+        ];
 
     /// <summary>The class of each object code.</summary>
     public ImmutableArray<ObjectClass> Classes => _classes;

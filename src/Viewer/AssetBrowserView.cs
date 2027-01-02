@@ -8,6 +8,7 @@ using OpenSettlers.Import.ContentSet;
 using OpenSettlers.Import.HistoryEdition;
 using OpenSettlers.Launch;
 using OpenSettlers.MapView;
+using OpenSettlers.Saves;
 
 namespace OpenSettlers.Viewer;
 
@@ -158,7 +159,8 @@ public partial class AssetBrowserView : Control
             },
             a => LaunchInstall.TryOpen(a, out var opened, out var problem) ? (opened, null) : (null, problem),
             PlayScript.Read,
-            () => ProjectSettings.GlobalizePath("res://")
+            () => ProjectSettings.GlobalizePath("res://"),
+            OS.GetUserDataDir
         );
         if (decision is MapLaunch.Exit exit)
         {
@@ -207,8 +209,9 @@ public partial class AssetBrowserView : Control
             loadSteps = () => StepOffsets.Load(install);
         }
 
+        var slots = new SaveSlots(open.SavesFolder);
         var view = layout is not null
-            ? new MapViewControl(tablesSource, loadGraphics, loadSteps, layout)
+            ? new MapViewControl(tablesSource, loadGraphics, loadSteps, layout) { Slots = slots }
             : new MapViewControl(
                 tablesSource,
                 loadGraphics,
@@ -217,12 +220,28 @@ public partial class AssetBrowserView : Control
                 args.Size?.Value ?? MapSize.Offered[0].Value,
                 args.Mode == LaunchMode.GameView,
                 args.Stock,
-                args.Rate
-            );
+                args.Rate,
+                args.Opponents
+            )
+            {
+                Slots = slots,
+                Load = args.Load,
+            };
         AddChild(view);
+        if (view.LoadRefused)
+        {
+            // A driver would end the run with an exit code of its own before the one of the refusal counts.
+            return;
+        }
+
         if (script is not null)
         {
             AddChild(new PlayDriver(view, script, folder!, args.Minimized));
+        }
+
+        if (args.Measure is { } seconds)
+        {
+            AddChild(new MeasureDriver(view, seconds));
         }
     }
 

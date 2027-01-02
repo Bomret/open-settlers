@@ -15,22 +15,21 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class ComputerOpponentLayoutTests
 {
-    // The ticks of the run: the capture of player 0's hut at 15358 is the last thing the play script waits for.
-    const int Bound = 16000;
+    // The ticks of the run: the capture of player 0's hut at 16081 is the last thing the play script waits for.
+    const int Bound = 17000;
 
     // The game view's digest at the tick Bound, as play/computer-opponent.play dumps it. That script's header gives the reasons of its re-pins.
-    const ulong HistoryEditionDigest = 0x582acc0717dbf758UL;
+    const ulong HistoryEditionDigest = 0x62de81efb21e3adbUL;
 
-    // The basic set's run ends at the tick play/basic-computer-opponent.play ends at: the attacks on the hut are launched at 2919 and 5879, and the
-    // second captures it at 6156.
-    const int BasicBound = 19000;
+    // The basic set's run ends at the tick play/basic-computer-opponent.play ends at: the attack on the hut is launched at 5286 and captures it at 5595.
+    internal const int BasicBound = 19000;
 
     // The game view's digest at the tick BasicBound, as play/basic-computer-opponent.play dumps it. That script's header gives the reasons of its re-pins.
-    const ulong BasicDigest = 0x85e45ad827d263fdUL;
+    internal const ulong BasicDigest = 0x68651cfe9571354dUL;
 
-    // The run's end for the storehouse on layouts/computer-storehouse.jsonc: the computer player places one at 28819 (the build task's goal 10), it is
-    // finished at 29690, and its keeper is inside at 29831.
-    const int StorehouseBound = 31000;
+    // The run's end for the storehouse on layouts/computer-storehouse.jsonc: the computer player places one at 21419 (the build task's goal 10), it is
+    // finished at 22322, and its keeper is inside at 22475.
+    const int StorehouseBound = 23500;
 
     // The nodes player 0's castle and guard hut stand on, which the computer player attacks.
     const int HutX = 12;
@@ -65,6 +64,7 @@ public sealed class ComputerOpponentLayoutTests
                 read.Layout.BuildMap(),
                 StartStock.LevelOf(read.Layout.Seed),
                 StartStock.SettlerRateOf(read.Layout.Seed),
+                [],
                 out var game,
                 out var message
             )
@@ -168,8 +168,8 @@ public sealed class ComputerOpponentLayoutTests
             .Be(1, because: "the attack on player 0's hut captured it");
     }
 
-    // The tick by which the computer player's attacks have captured player 0's castle and it burned: the first launch is at 4103 and the castle is
-    // gone by 5735.
+    // The tick by which the computer player's attacks have captured player 0's castle and it burned: the first launch is at 5878 and the castle is
+    // gone by 7511.
     const int CastleBound = 20000;
 
     // The basic set's castle states an attack of its own (content/basic/rules/buildings.jsonc), so a castle of that set is a target too. This test runs
@@ -236,14 +236,14 @@ public sealed class ComputerOpponentLayoutTests
             .BeTrue(because: "its flag marks it as a storage the searches reach");
     }
 
-    // The seed 6356644813537513 draws the start stock level 2 (docs/milestones/m10-computer-opponent.md, "Open"). By tick 30000 the woodcutter's huts
+    // The seed 3548316127352767 draws the start stock level 2 (docs/milestones/m10-computer-opponent.md, "Open"). By tick 30000 the woodcutter's huts
     // are taken down with no tree left to fell, and no planks are left.
     [TestMethod]
     public void WithAPoorStartStockTheStorageSlotsEmptyAndTheKeeperStaysAvailableOnTheBasicSet()
     {
         var path = Path.Combine(PythonTool.RepoRoot(), "layouts", "computer-opponent.jsonc");
         var read = Layout.Read(
-            File.ReadAllText(path).Replace("4455544685788642", "6356644813537513", System.StringComparison.Ordinal),
+            File.ReadAllText(path).Replace("4455544685788642", "3548316127352767", System.StringComparison.Ordinal),
             path
         );
         var game = Started(Basic(), read);

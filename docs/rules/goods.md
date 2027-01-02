@@ -43,7 +43,8 @@ of three flags logs and goods of different ranks laid by hand.
 **Status:** confirmed for a log at a flag with one storage (the castle), for a good that waits with no carrier on the roads,
 and for the push-out of a waiting good by one of a higher transport priority.
 
-`Table70_Pass` at `0x46414d` takes, for each pass in the phases 0 to 31, the flags whose slot divided by 32 is the phase. For a
+`Table70_Pass` at `0x46414d` takes, for each pass in the phases 0 to 31, the flags whose slot divided by 32, modulo 32, is the phase
+([Item tables](item-tables.md#how-a-pass-walks-a-table)). For a
 flag in use (the bitmap at `+0xa4` of the state) it first builds the load of its directions: for each place with a direction,
 bit `d` of byte `k` of a 4-byte word is set when more than `k` goods head in direction `d` (`0x46427c`, kept at `+0x218` to
 `+0x21b`). It builds this load at every turn, and sets the count of the flag's goods at `+0x24e` to 0. With bit 7 of byte 4 set,
@@ -196,7 +197,8 @@ it came in turned round. The order is:
      the road's byte again, bit 7 and its place.
    - **Bit 7 clear:** a carrier that carries a good puts it, with its destination word, on the first empty place and sets bit 7
      of the flag's byte 4; with all eight places full it keeps the good. A carrier that carries nothing does nothing.
-   - The carrier then steps along the heading as on the road. A carrier that carries nothing and comes to a flag whose byte for
+   - The carrier then steps along the heading as on the road, without the check for the flag at the end of the road
+     ([Carriers](carriers.md#the-carriers-walk)). On the road, a carrier that carries nothing and comes to a flag whose byte for
      its road has bit 7 set does not stop next to the flag (state 0x42) but steps onto it, and so takes the good there.
 
 The order goods leave a flag in follows from the places the flag's turn gives the road's byte and from the exchange. The turn
@@ -278,7 +280,6 @@ picks, with its overlay and a second figure, in every recorded pass. The engine'
 
 ## Open leads
 
-- The counter in the player block that the put adds to (`+good - 0x6f`).
 - The passing of two settlers that come the other way at a flag (the emulated game of several carriers shows it at a flag where
   a carrier with a log and a carrier that is to fetch one meet): the swap of a step east, south-east, or south is ported with
   the walk home ([Settlers](settlers.md#walking-home)). The golden scenario `head-on-pass-layout` (`layouts/head-on-pass.jsonc`)

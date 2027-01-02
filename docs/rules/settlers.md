@@ -72,8 +72,8 @@ only ([Carriers](carriers.md#the-flag-pass)).
 **Status:** confirmed.
 
 `0x428728` clears bit 2 of the status of the buildings in a window, one cursor across the table: it takes the window
-size (`+0x52`, which `0x42195c` takes from the table at `0x421d28` by the map size: 16, 30, or 55 buildings for the sizes
-1, 2, 3), starts at the cursor (`+0x54`, which goes back to 0 when it is at the end), clears the bit, and stops
+size (`+0x52`, which `0x42195c` takes from the table at `0x421d28` by the map size: 16 to 500 buildings for the sizes
+1 to 8, [Map form](map-form.md#the-scan-window)), starts at the cursor (`+0x54`, which goes back to 0 when it is at the end), clears the bit, and stops
 after 10 buildings that had it set. A request that found no worker sets the bit, and a building whose bit is set asks
 for no worker; so the request is made again at the building's next turn, once the scan has been past it. The scan also
 clears bit 7 of the status of a window of flags the same way, which the carriers' requests use
@@ -102,7 +102,7 @@ entry ([Layouts](layouts.md#finished-buildings)) stands a finished hut of that t
 flag or takes one, and whose site is small or large. The command `CommandKind.PlaceBuilding` places a building site, which
 asks for its builder ([Build sites](build-sites.md#placing-a-building), [The builder](construction.md)). The placement marks the map as the original's
 `Building_Place` does: the building's node gets flag bits `0x42`, the flag's node bit `0x10`, the object code 2 (3 for a large
-building), and the building's slot in the node's link byte.
+building), and the building's slot in the node's link word.
 
 ## The route search
 
@@ -301,7 +301,7 @@ A settler whose activity is not drawn (`Activity.IsDrawn`) has no record, for ex
 The tile pass draws the carriers and boatmen in 0x42 to 0x45 instead ([Carriers](carriers.md#drawing)).
 
 The time left is the timer less the clock units since the settler's turn, so the animation moves with the game's ticks. The view
-draws the settlers in every wrap copy and rebuilds them after each tick. A settler has a figure where the graphics source draws its
+draws the settlers near it in every wrap copy it shows and rebuilds them after each tick. A settler has a figure where the graphics source draws its
 job. Both sources draw every job the engine ports except the settler without a job (job 21). Those jobs include the
 carrier (job 0), the boatman (job 1, [Carriers](carriers.md#the-boatman)), and the boat builder (job 17). The History
 Edition source holds a look for each of those jobs. The Open Settlers source draws the boatman from four frames of its
@@ -496,8 +496,6 @@ first ring. The ring masks of those phases are read from the code only.
 - The countdown `+0x174` of the castle's handler (`0x42e7e0`), which repeats the request for a knight.
 - The count of blocked turns (10 on a flag, 50 elsewhere) and the step against a chain of blocked settlers (`0x439985`): no
   run reaches them.
-- That the phase count is 33 for the game of one player with no computer opponent (`0x42055e`).
-- The hut's object code and its site rule (no run places a building).
 - The knights' idle turns draw from the game's generator, which continues from the map's generator: ported
   ([Woodcutting](woodcutting.md#the-random-generator)).
 

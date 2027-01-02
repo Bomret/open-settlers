@@ -702,6 +702,29 @@ public sealed class PlayScript
                     : Wrong(words[0], "1 argument", args.Length);
             case "fast-forward":
                 return ParseFastForward(args, number);
+            case "reload":
+                return args.Length == 0
+                    ? (new ReloadStep { Line = number }, null)
+                    : Wrong(words[0], "no argument", args.Length);
+            case "save":
+                if (args.Length < 2)
+                {
+                    return Wrong(words[0], "a slot and a name", args.Length);
+                }
+
+                return
+                    int.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out var slot)
+                    && slot is >= 1 and <= SaveStep.Slots
+                    ? (
+                        new SaveStep
+                        {
+                            Line = number,
+                            Slot = slot,
+                            Name = string.Join(' ', args[1..]),
+                        },
+                        null
+                    )
+                    : (null, $"'{args[0]}' is not a save slot of 1 to {SaveStep.Slots}");
             case "expect":
                 return args.Length > 0 && args[0].Contains('.')
                     ? ParseExpectThing(args, number, declared)

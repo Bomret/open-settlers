@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 
 namespace OpenSettlers.Domain.Military;
@@ -23,6 +25,30 @@ public sealed class MilitarySettings
             _values[setting] = defaults.GetValueOrDefault(setting);
         }
     }
+
+    /// <summary>
+    /// The settings in the state <paramref name="state"/> holds, as a value of each. Throws <see cref="ArgumentException"/> where the state leaves a
+    /// setting out.
+    /// </summary>
+    public MilitarySettings(
+        IReadOnlyDictionary<MilitarySetting, int> defaults,
+        IReadOnlyDictionary<MilitarySetting, int> state
+    )
+        : this(defaults)
+    {
+        foreach (var setting in _values.Keys.ToArray())
+        {
+            _values[setting] = state.TryGetValue(setting, out var value)
+                ? value
+                : throw new ArgumentException(
+                    $"The state holds no value of the setting {setting.Name}.",
+                    nameof(state)
+                );
+        }
+    }
+
+    /// <summary>The whole state of the settings: a copy of the value of each.</summary>
+    public ImmutableDictionary<MilitarySetting, int> State() => _values.ToImmutableDictionary();
 
     /// <summary>The setting's value; 0 for a setting that is none.</summary>
     public int Value(MilitarySetting setting) => _values.GetValueOrDefault(setting);

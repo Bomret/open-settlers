@@ -110,7 +110,7 @@ sealed class SettlerSprites
     }
 
     // The image of an entry filled with a colour (-1 for none), hung moved by x and y; one instance for each, so that the
-    // picks that land on the same image share one layer of the view's array texture (ImageLayers keys an image by reference).
+    // picks that land on the same image share one place in the view's array texture (ImageLayers keys an image by reference).
     ObjectImage? Anchored(int entry, int colour, int x, int y)
     {
         if (!_anchored.TryGetValue((entry, colour, x, y), out var cached))

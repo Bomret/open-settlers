@@ -187,7 +187,7 @@ _Avoid_: handle, key, index
 **Event**
 A record of one change a rule made to a settler, building, or flag: the tick, the rule that made it, the
 thing's state after the change, and its cause. An event names another thing by its ID. The game's history keeps
-every event in one event store, and the state of a thing at an earlier tick is the state in its last event up
+the newest events in one event store, and the state of a thing at an earlier tick is the state in its last event up
 to that tick.
 _Avoid_: log entry, change, history item
 
@@ -230,8 +230,8 @@ It makes no new settlers and counts in no share of the players in the game.
 _Avoid_: dummy player, enemy (an enemy is any other player)
 
 **Computer player**
-A player in the game, 1 to 3, whose commands the computer opponent sends. A layout marks it on its castle entry,
-with its character and its intelligence. A game with a computer player runs 49 phases instead of 33.
+A player in the game, 1 to 3, whose commands the computer opponent sends. A layout marks it on its castle entry. In a seeded game the launch flag `--opponents` names it or takes it from
+the seed. Both give its character and its intelligence. A game with a computer player runs 49 phases instead of 33.
 _Avoid_: AI player, bot, CPU
 
 **Computer opponent**
@@ -342,6 +342,18 @@ _Avoid_: wrapper, port layer
 The game state and the rules that advance it, independent of rendering, input devices, and frame rate.
 _Avoid_: game logic, model, world
 
+**Game state**
+Everything the simulation needs to go on from a moment between two ticks. It holds:
+
+- the map, the random generator, and the clock
+- the settlers, buildings, flags, and roads
+- the players, the waiting commands, and the statistics
+- what the game was started with.
+
+A game gives its state as values (`GameState`), and a game restored from them goes on exactly as the first one. The
+game history is no part of it (INV-0007). A save is the file that holds the game state of one game.
+_Avoid_: capture (an attacker captures a military building), snapshot (a snapshot shows one thing for inspection)
+
 **Tick**
 One fixed step of the simulation: one pass of the original's main loop at its shortest length, that is,
 4 timer calls, 8 units of its game clock, 80 milliseconds at normal speed (`docs/rules/timing.md`,
@@ -361,7 +373,7 @@ _Avoid_: game time, timer
 
 **Command**
 A player's action that the simulation takes at a given tick, such as placing a flag or building a road.
-The same seed and the same commands at the same ticks give the same game (INV-0002).
+The same seed and the same commands at the same ticks, each player's in the same order, give the same game (INV-0002, ADR 0032).
 _Avoid_: input, event, order
 
 **Emulator command**
@@ -460,6 +472,43 @@ A player's fighting spirit, which weighs in its knights' attacks. The gold the p
 military buildings sets it, as a share of all the gold in the game. Taking or losing a castle also moves it. It changes no
 knight's level.
 _Avoid_: motivation, moral, fighting strength, gold bonus
+
+**Share**
+A player's part, in percent, of what all players hold of one category: the land, the strength, the buildings, or the
+overall value that joins the three. It is a whole number from 0 to 99, and a player with exactly three quarters has
+74 (`docs/rules/statistics.md`).
+_Avoid_: score, percentage, ranking
+
+**Share check**
+The moment every 1500 clock units (15 seconds) when the game takes each player's shares. The game writes them into
+the share rings and looks for a winner.
+_Avoid_: statistics tick, snapshot, evaluation
+
+**Share ring**
+The history of one player's share of one category. It holds 112 entries, and a new entry takes the place of the oldest.
+Each category has four share rings, with 15 seconds, 1 minute, 5 minutes, and 25 minutes between two entries.
+_Avoid_: graph, curve, log
+
+**Winner**
+The player who won the game. It is the player with a share of 75 or more of the land and of the strength at the same
+share check. Only one player can hold both shares. The weights of all players' buildings must sum to 50 or more first.
+A winner stays the winner, and the game goes on. In a game
+without an opponent, player 0 is the winner from the start.
+_Avoid_: victor, champion, leader
+
+**Goods made**
+The number of goods of one kind that a player's workers made. A good counts once, when its maker steps out with it or
+lays it on a flag. A good that a storage hands out does not count.
+_Avoid_: output, yield, stock (the goods a storage holds)
+
+**Goods turn**
+The moment, every 6000 clock units (1 minute), when each count of goods made moves into its production ring and starts
+again at 0.
+_Avoid_: production tick, goods check
+
+**Production ring**
+The history of one player's goods made of one kind: 120 entries of one minute each.
+_Avoid_: graph, curve, log
 
 **Deposit**
 What a mountain node holds in the ground: its type (gold, iron ore, coal, or stone) and an amount that a mine's digging
@@ -565,6 +614,60 @@ _Avoid_: order, demand, need
 A player's rank for each kind of good. Where several goods at one flag wait for the same road, the good
 with the highest rank goes next. A new game starts every player with the same default order.
 _Avoid_: goods priority, transport order
+
+## Ui
+
+This section also names parts of the original's interface that the engine does not have: the start
+menu, the frame, the panels, the developer bar, the minimap, the messages, and the reminders.
+[ADR 0029](docs/adr/0029-the-game-shows-the-original-s-interface-and-opens-on-its-start-menu.md)
+decides that the game takes that interface. The engine has the world number, the result message, the
+save, and the save slot.
+
+**Start menu**
+The screen a person sets up or loads a game on, before any game runs: world number, map size, and computer opponents.
+_Avoid_: start screen, main menu, launcher
+
+**World number**
+The seed of a game: the 16 digits from 1 to 8 that fix the map. A person types them on the start
+menu, and in the seed field of the map view and the game view.
+_Avoid_: map code, seed number
+
+**Frame**
+The wooden border and the button bar around the map.
+_Avoid_: window chrome, HUD
+
+**Panel**
+One page of the original's interface that opens over the map, such as the statistics or a building's window.
+_Avoid_: dialog, popup, window
+
+**Developer bar**
+The hidden row of tools that only the engine has, such as the tick display and the work-area overlay.
+_Avoid_: debug menu, toolbar
+
+**Minimap**
+The panel that shows the whole map at once, with layers a person switches.
+_Avoid_: overview, radar
+
+**Message**
+A notice to one player that something happened in the game, with its kind, place, and time.
+_Avoid_: notification, alert, event (an event is a record of the game history)
+
+**Result message**
+The line of text in the game view that tells the person once that the game is won or lost. It shows for 10 seconds of
+real time.
+_Avoid_: end screen, game over, message (a message is a notice about one happening in the game)
+
+**Reminder**
+A call back to a place, a panel, or a building that a person sets for a chosen time.
+_Avoid_: timer, alarm, watch
+
+**Save**
+A file that holds the full state of one game, in the engine's own format (ADR 0030).
+_Avoid_: savegame, snapshot (a snapshot shows one thing for inspection)
+
+**Save slot**
+One of the ten named places a person saves a game to.
+_Avoid_: archive, file
 
 ## Code layout
 

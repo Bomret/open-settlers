@@ -1,3 +1,4 @@
+using OpenSettlers.Application.History;
 using OpenSettlers.Domain.Testing;
 
 namespace OpenSettlers.Adapters.Testing;
@@ -6,6 +7,6 @@ namespace OpenSettlers.Adapters.Testing;
 public static class LayoutGames
 {
     /// <summary>A game on the layout's map with the made-up tables of <see cref="MadeProgram.MadeTables"/>: every step takes 100 clock units and the flag's object class is 3.</summary>
-    public static Game NewGame(Layout layout) =>
-        GameFactory.Create(MadeProgram.MadeTables(), layout.BuildMap(), setup: layout.Setup);
+    public static Game NewGame(Layout layout, int keptEvents = EventStore.Limit) =>
+        GameFactory.Create(MadeProgram.MadeTables(), layout.BuildMap(), setup: layout.Setup, keptEvents: keptEvents);
 }

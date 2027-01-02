@@ -68,4 +68,6 @@ shot built 25 3 4 2
 list built
 # Re-pinned for the emergency program, which every game runs (docs/rules/emergency-program.md): the set-aside stones and planks come back and the
 # generator's words and the sites' requests move with them.
-expect digest = 6a669d05c6523daa
+# Re-pinned for the order of a player's commands of one tick (CommandQueue): they apply in the order given, so the roads of one tick stand in the order of the
+# clicks. Moved parts: the applied commands and the order of the roads. With the earlier queue the earlier pin holds.
+expect digest = 3d7c4640bdbc26b6

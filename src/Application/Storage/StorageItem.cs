@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Runtime.InteropServices;
 using OpenSettlers.Domain;
@@ -24,6 +25,52 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
 
     /// <summary>The slot of the item in the storage table (byte 14 of a settler that waits in it), or -1 for an item outside the table.</summary>
     public int Slot { get; } = slot;
+
+    /// <summary>
+    /// An item in the state <paramref name="state"/> holds. Throws <see cref="ArgumentException"/> where it holds a good the catalog lacks, naming it.
+    /// </summary>
+    internal StorageItem(ContentCatalog catalog, StorageItemState state)
+        : this(catalog, state.Player, state.Slot)
+    {
+        Anchor(state.BuildingSlot, state.FlagSlot);
+        JoblessCount = state.JoblessCount;
+        GoodsSwitch = state.GoodsSwitch;
+        SettlersSwitch = state.SettlersSwitch;
+        LeavingCount = state.LeavingCount;
+        FirstOutstanding = state.FirstOutstanding;
+        SecondOutstanding = state.SecondOutstanding;
+        foreach (var (job, slot) in state.Waiting)
+        {
+            _waiting[job] = slot;
+        }
+
+        if (!state.Stock.IsEmpty)
+        {
+            Place(state.Stock);
+        }
+    }
+
+    /// <summary>The whole state of the item as values.</summary>
+    internal StorageItemState State() =>
+        new()
+        {
+            Player = Player,
+            Slot = Slot,
+            BuildingSlot = BuildingSlot,
+            FlagSlot = FlagSlot,
+            JoblessCount = JoblessCount,
+            GoodsSwitch = GoodsSwitch,
+            SettlersSwitch = SettlersSwitch,
+            LeavingCount = LeavingCount,
+            FirstOutstanding = FirstOutstanding,
+            SecondOutstanding = SecondOutstanding,
+            Waiting = _waiting
+                .Where(entry => entry.Value is not null)
+                .ToImmutableDictionary(entry => entry.Key, entry => entry.Value!.Value),
+            Stock = Stock
+                .Select((count, place) => (Good: new Good { Name = Catalog.Goods[place].Name }, count))
+                .ToImmutableDictionary(entry => entry.Good, entry => entry.count),
+        };
 
     /// <summary>The slot of the storage's building in the building table, or -1 before it is placed.</summary>
     public int BuildingSlot { get; private set; } = -1;

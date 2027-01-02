@@ -62,6 +62,43 @@ public sealed class EmergencyState
     /// </summary>
     public bool IsFirst(int slot) => slot == FirstWoodcutter || slot == FirstSawmill || slot == FirstStonecutter;
 
+    /// <summary>The whole state as values.</summary>
+    internal EmergencyProgramState State() =>
+        new()
+        {
+            Over = Over,
+            PlankShortage = PlankShortage,
+            StoneShortage = StoneShortage,
+            WoodcutterReady = WoodcutterReady,
+            SawmillReady = SawmillReady,
+            StonecutterReady = StonecutterReady,
+            Restricted = Restricted,
+            Timer = Timer,
+            OwedPlanks = OwedPlanks,
+            OwedStones = OwedStones,
+            FirstWoodcutter = FirstWoodcutter,
+            FirstSawmill = FirstSawmill,
+            FirstStonecutter = FirstStonecutter,
+        };
+
+    /// <summary>Takes back the state <see cref="State"/> gave.</summary>
+    internal void Restore(EmergencyProgramState state)
+    {
+        Over = state.Over;
+        PlankShortage = state.PlankShortage;
+        StoneShortage = state.StoneShortage;
+        WoodcutterReady = state.WoodcutterReady;
+        SawmillReady = state.SawmillReady;
+        StonecutterReady = state.StonecutterReady;
+        Restricted = state.Restricted;
+        Timer = state.Timer;
+        OwedPlanks = state.OwedPlanks;
+        OwedStones = state.OwedStones;
+        FirstWoodcutter = state.FirstWoodcutter;
+        FirstSawmill = state.FirstSawmill;
+        FirstStonecutter = state.FirstStonecutter;
+    }
+
     /// <summary>
     /// The castle's placement (<c>0x442704</c>) starts the program: it clears bits 0 to 5 (bit 6 stays), the three slots, and the timer, and sets
     /// the planks and stones it took off the start stock aside.

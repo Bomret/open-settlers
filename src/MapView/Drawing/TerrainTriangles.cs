@@ -13,13 +13,15 @@ public static class TerrainTriangles
     /// Each tile's upper and then lower triangle, tile by tile along a row and row by row from the north, so that a
     /// later triangle paints over an earlier. Every triangle gives a term; the source decides which it draws.
     /// </summary>
-    public static List<TerrainTriangle> Of(Map map)
+    public static List<TerrainTriangle> Of(Map map) => Of(map, 0, map.Size.Height);
+
+    /// <summary>The triangles of <paramref name="rows"/> rows of tiles from <paramref name="firstRow"/> on, in the order of <see cref="Of(Map)"/>.</summary>
+    public static List<TerrainTriangle> Of(Map map, int firstRow, int rows)
     {
         var width = map.Size.Width;
-        var height = map.Size.Height;
         int H(int column, int row) => map.At(column, row).Height;
-        var triangles = new List<TerrainTriangle>(width * height * 2);
-        for (var row = 0; row < height; row++)
+        var triangles = new List<TerrainTriangle>(width * rows * 2);
+        for (var row = firstRow; row < firstRow + rows; row++)
         {
             for (var column = 0; column < width; column++)
             {

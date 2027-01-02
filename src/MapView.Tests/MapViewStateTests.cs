@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.MapView;
 
@@ -120,6 +121,21 @@ public sealed class MapViewStateTests
 
         // The free-game seed 3905,0577,7739 opens the screen with the rate 16 (opponents:3905,0577,7739, byte +0x37c).
         state.SettlerRate.Should().Be(16);
+    }
+
+    [TestMethod]
+    public void TheOpponentsAreDerivedAgainFromEachAppliedSeed()
+    {
+        var state = MapViewState.Open(MadeProgram.Made(), Seed, 1);
+
+        // The characters of opponents:3905,0577,7739 and opponents:C6FA,FA88,88C6, the free-game seeds of the two screen seeds.
+        state.Opponents.Select(seat => seat.Computer!.Value.Character.Value).Should().Equal(6, 7, 7);
+
+        state.Apply("8765432187654321", 1).Should().BeTrue();
+        state.Opponents.Select(seat => seat.Computer!.Value.Character.Value).Should().Equal(2);
+
+        state.Apply("9", 1).Should().BeFalse();
+        state.Opponents.Should().ContainSingle(because: "a refused seed keeps the last world and its opponents");
     }
 
     [TestMethod]
@@ -255,6 +271,28 @@ public sealed class MapViewStateTests
 
         state.Map.Should().BeSameAs(map);
         state.Problem.Should().Contain("layout");
+    }
+
+    // A loaded game keeps the seed and the size it was saved with, as a layout's game keeps the layout's.
+    [TestMethod]
+    public void ALoadedGameShowsItsMapAndRefusesANewSeedAndSize()
+    {
+        var map = LaidGame.Laid().Map;
+
+        var state = MapViewState.OpenLoaded("1234 5678 1234 5634", map);
+        state.Map.Should().BeSameAs(map);
+        state.SeedText.Should().Be("1234 5678 1234 5634");
+        state.SizeValue.Should().Be(map.Size.Value);
+        state.Problem.Should().BeNull();
+
+        state.Apply("8765432187654321", 2).Should().BeFalse();
+        state.Map.Should().BeSameAs(map);
+        state.Problem.Should().Be("The game runs on a save: its seed and size cannot change.");
+
+        var unread = MapViewState.OpenLoaded("", null, "rules/jobs.jsonc: jobs.builder.tool: unknown good");
+        unread.Map.Should().BeNull();
+        unread.Apply("8765432187654321", 2).Should().BeFalse();
+        unread.Problem.Should().Contain("rules/jobs.jsonc: jobs.builder.tool: unknown good");
     }
 
     [TestMethod]

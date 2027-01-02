@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
 
 namespace OpenSettlers.Domain.Goods;
 
@@ -21,6 +24,27 @@ public sealed class DistributionSettings
             _words[setting] = defaults.GetValueOrDefault(setting);
         }
     }
+
+    /// <summary>
+    /// The settings in the state <paramref name="state"/> holds, as a word of each. Throws <see cref="ArgumentException"/> where the state leaves a
+    /// setting out.
+    /// </summary>
+    public DistributionSettings(
+        IReadOnlyDictionary<DistributionSetting, ushort> defaults,
+        IReadOnlyDictionary<DistributionSetting, ushort> state
+    )
+        : this(defaults)
+    {
+        foreach (var setting in _words.Keys.ToArray())
+        {
+            _words[setting] = state.TryGetValue(setting, out var word)
+                ? word
+                : throw new ArgumentException($"The state holds no word of the setting {setting.Name}.", nameof(state));
+        }
+    }
+
+    /// <summary>The whole state of the settings: a copy of the word of each.</summary>
+    public ImmutableDictionary<DistributionSetting, ushort> State() => _words.ToImmutableDictionary();
 
     /// <summary>The setting's word.</summary>
     public ushort Word(DistributionSetting setting) => _words.GetValueOrDefault(setting);

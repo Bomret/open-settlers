@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using OpenSettlers.Application.Settlers;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.Launch;
@@ -31,7 +32,7 @@ public enum LaunchMode
 /// selects <see cref="LaunchMode.Browser"/>. <c>--content &lt;folder&gt;</c> names the content folder (ADR 0025), and every
 /// mode needs it: every mode opens content. The parse reads no environment variable and opens no folder;
 /// <see cref="LaunchInstall"/> opens it. <c>--seed &lt;seed&gt;</c> (every form <see cref="Seed.TryParse"/> takes, quoted when
-/// it holds spaces) and <c>--size &lt;1|2|3&gt;</c> belong to <c>--map</c>, <c>--game-view</c>, and <c>--seed-info</c> only.
+/// it holds spaces) and <c>--size &lt;1..8&gt;</c> belong to <c>--map</c>, <c>--game-view</c>, and <c>--seed-info</c> only.
 /// <para>
 /// Every bad argument is a line in <see cref="Problems"/> and the launch exits with <see cref="BadArgumentExitCode"/>
 /// before it opens the content folder or a window, so that code wins over the exit code 2 of unusable content. The bad
@@ -45,7 +46,13 @@ public enum LaunchMode
 /// <c>--stock &lt;0..40&gt;</c> sets the start stock level of the human player (<see cref="Stock"/>) and belongs to
 /// <c>--game-view</c> without a layout only; a value that is no integer from 0 to 40, a repeat, or another mode is a bad argument.
 /// Two different mode flags with <c>--stock</c> give only the mode problem. <c>--rate &lt;0..40&gt;</c> sets the settler rate of the
-/// human player (<see cref="Rate"/>) under the same rules as <c>--stock</c>.
+/// human player (<see cref="Rate"/>) under the same rules as <c>--stock</c>, and so does <c>--opponents &lt;value&gt;</c>, which names one to three
+/// computer players or takes them from the world number (<see cref="Opponents"/>).
+/// <c>--load &lt;1..10&gt;</c> selects <see cref="LaunchMode.GameView"/> on the game of a save slot (alone or with <c>--game-view</c>); another
+/// value, a repeat, another mode, or a flag that sets up a game (<c>--seed</c>, <c>--size</c>, <c>--layout</c>, <c>--stock</c>, <c>--rate</c>, and
+/// <c>--opponents</c>) with it is a bad argument. <c>--saves &lt;folder&gt;</c> names the folder of the save slots and belongs to the game view only.
+/// <c>--measure &lt;1..600&gt;</c> measures the speed of a late game (<see cref="Measure"/>). It belongs to the game view without a layout, needs
+/// <c>--saves</c>, because it saves over a slot, and does not run under Movie Maker; another value, a repeat, or another use is a bad argument.
 /// <c>--minimized</c> takes no value and minimizes the window of a play run (<see cref="Minimized"/>); without
 /// <c>--play</c>, or repeated, it is a bad argument. <c>--play</c> under Movie Maker whose window started at any size
 /// other than <see cref="PlayWindowWidth"/> x <see cref="PlayWindowHeight"/> is a bad argument; without Movie Maker only
@@ -90,6 +97,18 @@ public sealed class LaunchArgs
     /// <summary>The flag that gives the settler rate of the human player in the game view.</summary>
     public const string RateFlag = "--rate";
 
+    /// <summary>The flag that names the computer players of the game view's games.</summary>
+    public const string OpponentsFlag = "--opponents";
+
+    /// <summary>The flag that names the save slot whose game the game view goes on with.</summary>
+    public const string LoadFlag = "--load";
+
+    /// <summary>The flag that names the folder of the save slots.</summary>
+    public const string SavesFlag = "--saves";
+
+    /// <summary>The flag that measures the speed of a late game in the game view.</summary>
+    public const string MeasureFlag = "--measure";
+
     /// <summary>The flag that minimizes the window of a play run.</summary>
     public const string MinimizedFlag = "--minimized";
 
@@ -103,11 +122,14 @@ public sealed class LaunchArgs
     /// <summary>The window height of a play run in pixels; see <see cref="PlayWindowWidth"/>.</summary>
     public const int PlayWindowHeight = 720;
 
-    /// <summary>The highest start stock level the free-game screen's bar sets.</summary>
-    const int MaxStock = 40;
+    /// <summary>The most seconds a measurement shows one zoom level.</summary>
+    const int MaxMeasure = 600;
+
+    /// <summary>The highest start stock level the free-game screen's bar sets, which is the one of its settler rate.</summary>
+    const int MaxStock = SettlerSupply.HighestRate;
 
     /// <summary>The highest settler rate the free-game screen's bar sets.</summary>
-    const int MaxRate = 40;
+    const int MaxRate = SettlerSupply.HighestRate;
 
     /// <summary>The run's mode; <see cref="LaunchMode.Browser"/> when two different mode flags clash.</summary>
     public required LaunchMode Mode { get; init; }
@@ -138,6 +160,25 @@ public sealed class LaunchArgs
     /// takes the rate the seed draws (<see cref="StartStock.SettlerRateOf"/>).
     /// </summary>
     public int? Rate { get; init; }
+
+    /// <summary>
+    /// The setups of the computer players the opponents flag named, on the seats 1, 2, and 3 in turn (<see cref="Launch.Opponents"/>); null where its
+    /// value is <c>seed</c>, and each game then takes the ones its world number gives (<see cref="MapView.MapViewState.Opponents"/>); empty when no
+    /// valid opponents flag was given, and the game then holds player 0 alone.
+    /// </summary>
+    public IReadOnlyList<PlayerSetup>? Opponents { get; init; } = [];
+
+    /// <summary>The save slot to load, 1 to <see cref="SaveSlots.Count"/>; null when no valid load flag was given.</summary>
+    public int? Load { get; init; }
+
+    /// <summary>The folder of the save slots as given; null when no valid saves flag was given.</summary>
+    public string? Saves { get; init; }
+
+    /// <summary>
+    /// The seconds of game time the measurement of a late game (<see cref="MapView.Measuring.Measurement"/>) shows each zoom level, 1 to
+    /// <see cref="MaxMeasure"/>; null when no valid measure flag was given, and nothing is measured.
+    /// </summary>
+    public int? Measure { get; init; }
 
     /// <summary>The play script path as given; null when no valid play flag was given.</summary>
     public string? Play { get; init; }
@@ -175,11 +216,32 @@ public sealed class LaunchArgs
         var stockGiven = false;
         int? rate = null;
         var rateGiven = false;
+        IReadOnlyList<PlayerSetup>? opponents = [];
+        var opponentsGiven = false;
+        int? load = null;
+        var loadGiven = false;
+        string? saves = null;
+        var savesGiven = false;
+        int? measure = null;
+        var measureGiven = false;
         var minimized = false;
         for (var i = 0; i < args.Length; i++)
         {
             var flag = args[i];
-            if (flag is ContentFlag or SeedFlag or SizeFlag or PlayFlag or LayoutFlag or StockFlag or RateFlag)
+            if (
+                flag
+                is ContentFlag
+                    or SeedFlag
+                    or SizeFlag
+                    or PlayFlag
+                    or LayoutFlag
+                    or StockFlag
+                    or RateFlag
+                    or OpponentsFlag
+                    or LoadFlag
+                    or SavesFlag
+                    or MeasureFlag
+            )
             {
                 // The value is the next argument unless it is missing or another flag; it is not consumed
                 // then, so a mode flag after the flag still selects its mode.
@@ -191,6 +253,10 @@ public sealed class LaunchArgs
                     layoutGiven |= flag == LayoutFlag;
                     stockGiven |= flag == StockFlag;
                     rateGiven |= flag == RateFlag;
+                    opponentsGiven |= flag == OpponentsFlag;
+                    loadGiven |= flag == LoadFlag;
+                    savesGiven |= flag == SavesFlag;
+                    measureGiven |= flag == MeasureFlag;
 
                     continue;
                 }
@@ -204,6 +270,10 @@ public sealed class LaunchArgs
                     || flag == SizeFlag && sizeGiven
                     || flag == StockFlag && stockGiven
                     || flag == RateFlag && rateGiven
+                    || flag == OpponentsFlag && opponentsGiven
+                    || flag == LoadFlag && loadGiven
+                    || flag == SavesFlag && savesGiven
+                    || flag == MeasureFlag && measureGiven
                 )
                 {
                     problems.Add($"repeated {flag}");
@@ -247,6 +317,54 @@ public sealed class LaunchArgs
                         problems.Add($"bad {RateFlag} '{value}': not a settler rate, use 0 to {MaxRate}");
                     }
                 }
+                else if (flag == OpponentsFlag)
+                {
+                    opponentsGiven = true;
+                    opponents = Launch.Opponents.Parse(value, out var problem);
+                    if (problem is not null)
+                    {
+                        problems.Add(problem);
+                    }
+                }
+                else if (flag == LoadFlag)
+                {
+                    loadGiven = true;
+                    if (
+                        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var slot)
+                        && slot is >= 1 and <= SaveSlots.Count
+                    )
+                    {
+                        load = slot;
+                    }
+                    else
+                    {
+                        problems.Add($"bad {LoadFlag} '{value}': not a save slot, use 1 to {SaveSlots.Count}");
+                    }
+                }
+                else if (flag == MeasureFlag)
+                {
+                    measureGiven = true;
+                    if (
+                        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
+                        && seconds is >= 1 and <= MaxMeasure
+                    )
+                    {
+                        measure = seconds;
+                    }
+                    else
+                    {
+                        problems.Add($"bad {MeasureFlag} '{value}': not a number of seconds, use 1 to {MaxMeasure}");
+                    }
+                }
+                else if (flag == SavesFlag)
+                {
+                    savesGiven = true;
+                    saves = value.Length > 0 ? value : null;
+                    if (saves is null)
+                    {
+                        problems.Add($"{SavesFlag} needs a value");
+                    }
+                }
                 else if (flag == PlayFlag)
                 {
                     playGiven = true;
@@ -283,7 +401,7 @@ public sealed class LaunchArgs
                     sizeGiven = true;
                     if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
                     {
-                        problems.Add($"bad {SizeFlag} '{value}': not a size number, use 1, 2 or 3");
+                        problems.Add($"bad {SizeFlag} '{value}': not a size number, use 1 to 8");
                     }
                     else if (!MapSize.TryFromValue(number, out size, out var reason))
                     {
@@ -335,7 +453,32 @@ public sealed class LaunchArgs
             problems.Add($"{SeedInfoFlag} needs {SeedFlag}");
         }
 
-        if (layoutGiven)
+        if (loadGiven)
+        {
+            if (modeFlag is CheckFlag or MapFlag or SeedInfoFlag && conflictFlag is null)
+            {
+                problems.Add($"{LoadFlag} starts the game view, it does not go with {modeFlag}");
+            }
+
+            foreach (
+                var (given, flag) in new[]
+                {
+                    (seedGiven, SeedFlag),
+                    (sizeGiven, SizeFlag),
+                    (layoutGiven, LayoutFlag),
+                    (stockGiven, StockFlag),
+                    (rateGiven, RateFlag),
+                    (opponentsGiven, OpponentsFlag),
+                }
+            )
+            {
+                if (given)
+                {
+                    problems.Add($"{flag} does not apply to {LoadFlag}, the save holds a whole game");
+                }
+            }
+        }
+        else if (layoutGiven)
         {
             // A layout starts the game view with its own seed and size; the mode flags other than the game view's
             // select another mode.
@@ -355,7 +498,40 @@ public sealed class LaunchArgs
             }
         }
 
-        if (!layoutGiven && modeFlag is null or CheckFlag)
+        if (
+            savesGiven
+            && conflictFlag is null
+            && modeFlag != GameViewFlag
+            && !((layoutGiven || loadGiven) && modeFlag is null)
+        )
+        {
+            problems.Add($"{SavesFlag} applies to the game view only");
+        }
+
+        if (measureGiven && conflictFlag is null)
+        {
+            if (layoutGiven)
+            {
+                problems.Add($"{MeasureFlag} does not apply to {LayoutFlag}");
+            }
+            else if (modeFlag != GameViewFlag && !(loadGiven && modeFlag is null))
+            {
+                problems.Add($"{MeasureFlag} applies to the game view only");
+            }
+            else if (movieMaker)
+            {
+                problems.Add($"{MeasureFlag} does not run under Movie Maker, whose frames run on a fixed step");
+            }
+            else if (!savesGiven)
+            {
+                // The measurement saves over a slot, and the person's own slots are not its to write.
+                problems.Add(
+                    $"{MeasureFlag} needs {SavesFlag} <folder>: it saves the measured game over the first slot there"
+                );
+            }
+        }
+
+        if (!layoutGiven && !loadGiven && modeFlag is null or CheckFlag)
         {
             var where = modeFlag is null ? "the asset browser" : CheckFlag;
             if (seedGiven)
@@ -375,17 +551,22 @@ public sealed class LaunchArgs
             problems.Add($"{ContentFlag} <folder> is missing: it names the folder of the content set");
         }
 
-        if (stockGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
+        if (stockGiven && !loadGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
         {
             problems.Add($"{StockFlag} applies to {GameViewFlag} without {LayoutFlag} only");
         }
 
-        if (rateGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
+        if (rateGiven && !loadGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
         {
             problems.Add($"{RateFlag} applies to {GameViewFlag} without {LayoutFlag} only");
         }
 
-        if (playGiven && modeFlag is not (MapFlag or GameViewFlag) && !(layoutGiven && modeFlag is null))
+        if (opponentsGiven && !loadGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
+        {
+            problems.Add($"{OpponentsFlag} applies to {GameViewFlag} without {LayoutFlag} only");
+        }
+
+        if (playGiven && modeFlag is not (MapFlag or GameViewFlag) && !((layoutGiven || loadGiven) && modeFlag is null))
         {
             problems.Add($"{PlayFlag} needs {MapFlag} or {GameViewFlag}");
         }
@@ -415,13 +596,17 @@ public sealed class LaunchArgs
         {
             Play = play,
             Layout = layout,
-            Mode = mode ?? (layoutGiven ? LaunchMode.GameView : LaunchMode.Browser),
+            Load = load,
+            Saves = saves,
+            Measure = measure,
+            Mode = mode ?? (layoutGiven || loadGiven ? LaunchMode.GameView : LaunchMode.Browser),
             Content = content,
             SeedText = seedText,
             Seed = seed,
             Size = size,
             Stock = stock,
             Rate = rate,
+            Opponents = opponents,
             Minimized = minimized,
             Problems = problems,
         };

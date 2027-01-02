@@ -6,6 +6,10 @@ namespace OpenSettlers.MapView.Panels;
 /// </summary>
 public static class SeedBarTime
 {
-    /// <summary>The seed bar's time after <paramref name="tickCount"/> ticks, as <c>Time 1:20.00 (tick 1000)</c>.</summary>
-    public static string Of(long tickCount) => $"Time {GameTime.Moment(tickCount)}";
+    /// <summary>
+    /// The seed bar's time after <paramref name="tickCount"/> ticks, as <c>Time 1:20.00 (tick 1000)</c>, and <c>Paused</c> after it
+    /// while the game is paused.
+    /// </summary>
+    public static string Of(long tickCount, bool paused) =>
+        $"Time {GameTime.Moment(tickCount)}{(paused ? " Paused" : "")}";
 }

@@ -1,0 +1,19 @@
+# The view goes on with a saved game after a restart: a save of play/basic-save.play, in the slot 1 (the attack) or 2 (the F5 in the pause). The view opens
+# on the person's castle and the game runs. A new seed is refused. The run ends at the tick and the digest the saved game ends at. Run
+# play/basic-save.play first, then this with no install:
+#   sh tools/play-run.sh basic-load --load 1 --saves play-out/basic-save/saves --content content/basic --fps 10
+dump opened
+wait 0.3
+expect ticks > 5310
+expect ticks < 5350
+shot opened
+name target 12 14 guard-hut
+expect-event target restored cause restore
+seed 8765432187654321
+wait 0.3
+expect target.player = 0
+shot refused-seed
+fast-forward until ticks >= 19000 max 20000
+expect digest = 68651cfe9571354d
+wait 0.3
+shot late

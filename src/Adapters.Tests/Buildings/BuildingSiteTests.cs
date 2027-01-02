@@ -409,14 +409,13 @@ public sealed class BuildingSiteTests
     }
 
     [TestMethod]
-    public void TwoPlacementsAtOneNodeGiveTheSameDigestInEitherOrderOfEnqueue()
+    public void OfTwoPlacementsAtOneNodeInOneTickTheOneGivenFirstStands()
     {
-        var forward = World();
-        var backward = World();
-        var (x, y, _) = Find(forward, SiteClass.Large);
+        var game = World();
+        var (x, y, _) = Find(game, SiteClass.Large);
         var woodcutter = new Command
         {
-            Tick = forward.TickCount,
+            Tick = game.TickCount,
             Player = 0,
             Kind = CommandKind.PlaceBuilding,
             X = x,
@@ -425,13 +424,11 @@ public sealed class BuildingSiteTests
         };
         var sawmill = woodcutter with { Building = BuildingType.Sawmill };
 
-        forward.Enqueue(woodcutter);
-        forward.Enqueue(sawmill);
-        backward.Enqueue(sawmill);
-        backward.Enqueue(woodcutter);
-        forward.Tick();
-        backward.Tick();
+        game.Enqueue(sawmill);
+        game.Enqueue(woodcutter);
+        game.Tick();
 
-        backward.Digest().Should().Be(forward.Digest());
+        game.Buildings[^1].Type.Should().Be(BuildingType.Sawmill);
+        game.AppliedCommands.Should().Contain(sawmill).And.NotContain(woodcutter);
     }
 }

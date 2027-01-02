@@ -65,13 +65,13 @@ So a grain takes two grindings of `0x17f` and two pauses of `0x5dc`, about 470 p
 ## The step out and the flour
 
 The step out (state `0xb`, `0x43e228`) and the put (state `0xd`, `0x43c6aa`) are the sawmiller's ([the step out](sawmilling.md#the-step-out-and-the-plank)); the flour goes on the flag's
-first empty place and then to a flag that asks for it or to the castle. The baker's flag asks for flour ([Baking](baking.md)). The count of goods made (`0x43e1d0`) is **not ported**.
+first empty place and then to a flag that asks for it or to the castle. The baker's flag asks for flour ([Baking](baking.md)). The step out counts the good ([the goods made](statistics.md#the-goods-made)).
 
 ## The castle's hand-out
 
 The three orders of `0x42a313` hold a step for grain (class 4, first word, good 4) as they hold the plank's. The castle hands grain out to the asking mill as it hands out planks, and the
-mill counts one grain on its way in the low byte (`mill-materials.txt`: stock 3 to 2, fill byte 1, rank 0, then `0x3f`). The step for the food class 0 (fish, meat, bread; the mines ask them) finds
-no asker yet and stays inert (M7). With no grain in the stock the mill waits and the game runs on.
+mill counts one grain on its way in the low byte (`mill-materials.txt`: stock 3 to 2, fill byte 1, rank 0, then `0x3f`). The step for the food class 0 (fish, meat, bread)
+serves the mines ([Mining](mining.md#the-request-for-food)). With no grain in the stock the mill waits and the game runs on.
 
 ## The fill byte of a food good
 
@@ -96,4 +96,4 @@ with no sound. The engine reads them through `RuleTables.Get<FoodHutFigureAdds>(
 ## In the engine
 
 `src/Application/Jobs/MillerRules.cs` is the rules module of the miller (`JobRules<Miller>`): `Start`, `Work` (state `0x23`), and `Turn` (the handler's rank). It stands the miller in a layout (`CanStandInHut`, [Settlers and goods in a layout](layouts.md)).
-The activity is `Grinds` (with the stretch in `Phase`). The step out and the put are `HutWork.StepOutWithGood` and `HutWork.PutDownGood`, shared with the sawmiller. `Building.AtWork` is status bit 4 (the miller's state routine `0x43386b` sets it at `0x4338d0` and clears it at `0x433a0d`; the baker's sets it too, [Baking](baking.md)). `layouts/mill.jsonc` with `play/mill.play` shows a mill working.
+The activity is `Grinds` (with the stretch in `Phase`). The step out and the put are `HutWork.StepOutWithNewGood` and `HutWork.PutDownGood`, shared with the sawmiller. `Building.AtWork` is status bit 4 (the miller's state routine `0x43386b` sets it at `0x4338d0` and clears it at `0x433a0d`; the baker's sets it too, [Baking](baking.md)). `layouts/mill.jsonc` with `play/mill.play` shows a mill working.

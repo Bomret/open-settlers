@@ -31,8 +31,79 @@ The content catalog (`ContentCatalog`, ADR 0020) is built by a rule tables sourc
 `RuleTables.Catalog`. A rule identifies a good, building type, or job by its stable name and never reads an original
 code (INV-0014). The adapters take only the state names from the History Edition source (`JobTableNames`).
 
+A type that holds game state gives its part of it as values (`State()`) and takes it back: a table, a settler, or a building
+through a constructor, a class of the application through an internal `Restore`. `Game.State()` collects the parts into a
+`GameState`, and `GameFactory.Restore` builds a game from one (ADR 0030). A new mutable field joins the state of its type
+([Fields of the game state](#fields-of-the-game-state)).
+
 Place new code by what it does: a rule goes in the application, a type that states what a rule reads goes in the
 domain, and a conversion from or to the original's bytes goes in the adapters.
+
+### Fields of the game state
+
+The domain, the application, and the adapters each have a test `TheStateHoldsEveryMutableFieldOf…`. It fails and names a
+mutable field of its library that the state leaves out. The test changes the field in a sample and restores the sample from
+its state. Then it compares the field at every place that holds an object of the type. It covers these fields:
+
+- An instance field that is not `readonly`, and a property with a `set` accessor, a private one included.
+- A parameter of a primary constructor that a method, a lambda, or an iterator writes.
+- A `readonly` field, a property without a `set` accessor, or a parameter that holds an array or a collection by a writable
+  type. Examples are `List<T>`, `HashSet<T>`, and `Queue<T>`. A tuple or an immutable list of such collections counts too.
+- The mutable fields of an object that a `readonly` field holds. Where another library declares the object's type, the
+  type needs a public `State()` or a public member that can be set.
+- A `readonly` field that holds an object in the sample, and nothing or an object of another type in the restored sample.
+- A static field that is not `readonly`, and a static `readonly` list, dictionary, set, or queue. Such a field fails the test
+  by itself, because no state of a game can hold it. Make it an instance field, or an immutable collection.
+
+The test also names a field that it cannot try: no object of the type is in the sample, the field holds nothing that the check
+can change, or the state refuses the changed value. Give the sample a value there, or use one of the test's lists:
+
+- `Exempt`: a field that holds no game state or that nothing writes, with the reason.
+- `Values`: two values of a type that the check cannot make one of, such as an abstract record, an interface, or a set.
+- `Changes`: a change to an object of another library that holds state, through its public members. The check reads no other
+  member of such an object (INV-0013).
+
+The test does not see a field of these shapes:
+
+- A part of a field beside the one that the check changes, where the sample holds the value of a new object in it. The check
+  changes one entry of a collection and one member of a record.
+- An object in a collection after the first one whose field the check can change, and every object after the first 16.
+- An element of an inline array (`[InlineArray]`) after the first.
+- A number that the state holds in a smaller type. The check sets a number to 0 or 1.
+- The order of a dictionary's entries.
+- A value more than 12 levels deep in the field.
+- A field that holds nothing to change at one place, such as an empty collection, and something at another place.
+- A `readonly` field that is null in the sample.
+- A `readonly` field that holds a plain value, such as a number, which the restored game is built with another value of.
+- A `readonly` field that holds an object of another library, such as `Random` or `Lazy<T>`. The object has neither a public
+  `State()` nor a public member that can be set.
+- What an object of another library keeps without a public member that shows it, and what a base type of another library keeps.
+- A `readonly` field with the type of an interface that only reads, such as `IReadOnlyList<T>`, whose collection changes.
+- A `readonly` field with the type `object` or a type parameter that holds a collection, such as a `List<T>`.
+- The fields of an object that stands in a set, a queue, or a stack, or that is the key of a dictionary.
+- Two `readonly` fields that hold two objects in the running game and the same object in the restored one.
+- A static `readonly` field that holds an array or one object.
+- A local variable that a stored lambda or iterator keeps.
+- A field whose state holds the live array or object itself in place of a copy.
+- A field in `Exempt`.
+
+For a field of such a shape, do one of these:
+
+- Give it a shape that the test covers. For example, use a `List<T>` in place of an `IReadOnlyList<T>` as the type of a
+  private field. Or use a field in place of a local variable of a lambda.
+- Change the sample, so that it holds a value there that no new object has.
+- Write a test of the field itself: give it a value that no new object has, restore the object or the game from its state, and
+  compare what the public members show. `AFreeSlotBetweenUsedOnesIsTheNextOneTakenAfterARestore` is an example.
+
+`src/Saves/` writes each public member of the state records to the save file, so a new member is saved with no code there. Two
+steps go with it:
+
+- Give a whole number its range in `StateRanges`. A save with a number out of its range is refused when it is written and when it is loaded. A
+  test names an `int` or `long` member without a range. Bind a slot by the length of its table only where a rule finds the thing by
+  it unchecked. A table gets shorter where its last thing goes. A slot that is kept after its thing went thus takes the range the table can
+  ever hold (`FormerFlag`). Show with a test that the kept slot is saved and loaded.
+- Raise `Envelope.Version` when a released engine wrote saves without the member. Do the same for every other change of the
+  form of a save.
 
 ## Feature folders
 
@@ -91,7 +162,8 @@ or aliases that namespace in its own file. A folder never has the name of a type
 - `Drawing`: what the map view draws, the draw lists, quads, images, and markers
 - `PlayRuns`: play scripts and their runs, the fast forward, the named things and their readouts, and shot crops
 - `Panels`: the panels, their buttons and readouts, the seed bar, and the view's messages
-- `Input`: clicks, gestures, map keys, the picking of nodes, and road drawing.
+- `Input`: clicks, gestures, map keys, the picking of nodes, and road drawing
+- `Measuring`: the measurement of a late game, its steps, counts, times, and report.
 
 The camera, the map view state, the tick pacer, and the zoom stay in the project root. A map view test that checks a
 game feature through the view goes to the view folder of the type it exercises. A test that exercises types of several

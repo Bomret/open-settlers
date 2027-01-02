@@ -41,6 +41,15 @@ public sealed class SettlerMovement(
     public IEnumerable<(int Index, int Slot)> Occupied =>
         _occupant.OrderBy(pair => pair.Key).Select(pair => (pair.Key, pair.Value));
 
+    /// <summary>The settlers stand where <see cref="Occupied"/> gave them in the state of a game.</summary>
+    internal void Restore(IEnumerable<(int Index, int Slot)> occupied)
+    {
+        foreach (var (index, slot) in occupied)
+        {
+            _occupant[index] = slot;
+        }
+    }
+
     /// <summary>
     /// The slot of the settler that stands on the node, or null for a free node. The original's word names none with 0, the slot its settler
     /// table's dummy holds; this table has no dummy, so the slot 0 is a settler as any other.

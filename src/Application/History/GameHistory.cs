@@ -14,7 +14,8 @@ namespace OpenSettlers.Application.History;
 /// </remarks>
 /// <param name="snapshots">The source of each thing's state.</param>
 /// <param name="tickCount">Reads the number of ticks the game has run.</param>
-public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
+/// <param name="keptEvents">The most events the store holds (<see cref="EventStore"/>).</param>
+public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount, int keptEvents = EventStore.Limit)
 {
     // The state of a settler waiting next to a flag (docs/rules/carriers.md).
     const int WaitingState = 0x42;
@@ -35,10 +36,10 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
     readonly Func<long> _tickCount = tickCount;
 
     /// <summary>
-    /// The event store: every event the rules recorded, in order (ADR 0011). It is outside the game's digest; no rule reads
+    /// The event store: the newest events the rules recorded, in order (ADR 0011). It is outside the game's digest; no rule reads
     /// it or a counter of the IDs.
     /// </summary>
-    public EventStore Events { get; } = new();
+    public EventStore Events { get; } = new(keptEvents);
 
     /// <summary>How an event's text names the good, as the snapshot port writes it (<see cref="IThingSnapshots.GoodText"/>).</summary>
     internal string GoodText(Good good) => _snapshots.GoodText(good);
@@ -73,6 +74,46 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
             Fill = FillOf(_flagFills, slot),
         };
 
+    /// <summary>How often each slot was filled. The events and their causes are no part of a game's state.</summary>
+    internal ThingFills State() =>
+        new()
+        {
+            Settlers = [.. _settlerFills],
+            Buildings = [.. _buildingFills],
+            Flags = [.. _flagFills],
+        };
+
+    /// <summary>
+    /// Starts the history of a game restored at <paramref name="tick"/>: every slot goes on from its fills, so each thing keeps its ID, and each thing
+    /// that stands has one event, which names its state.
+    /// </summary>
+    internal void Restore(
+        ThingFills fills,
+        long tick,
+        IEnumerable<int> settlers,
+        IEnumerable<int> buildings,
+        IEnumerable<int> flags
+    )
+    {
+        _settlerFills.AddRange(fills.Settlers);
+        _buildingFills.AddRange(fills.Buildings);
+        _flagFills.AddRange(fills.Flags);
+        foreach (var slot in buildings)
+        {
+            Record(EventType.Restored, BuildingId(slot), _snapshots.Building(slot), Cause.Restore, null, tick);
+        }
+
+        foreach (var slot in flags)
+        {
+            Record(EventType.Restored, FlagId(slot), _snapshots.Flag(slot), Cause.Restore, null, tick);
+        }
+
+        foreach (var slot in settlers)
+        {
+            Record(EventType.Restored, SettlerId(slot), _snapshots.Settler(slot), Cause.Restore, null, tick);
+        }
+    }
+
     /// <summary>Counts a fill of the settler slot: its next settler takes the next count.</summary>
     internal void FillSettler(int slot) => Fill(_settlerFills, slot);
 
@@ -84,7 +125,7 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
 
     /// <summary>
     /// The state of the thing at the end of <paramref name="tick"/>: the state in its last event at or before that tick. A tick
-    /// before the thing's first event, and a tick that has not run, give no state and the reason in the second part. The
+    /// before the kept history or the thing's first event, and a tick that has not run, give no state and the reason in the second part. The
     /// game's tick count counts as run where a command recorded an event at it: the state then is the state so far, and the
     /// tick's own rules can still change it.
     /// </summary>
@@ -96,6 +137,14 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
             return last < 0
                 ? (null, $"{GameTime.Moment(tick)} has not run: no tick has run")
                 : (null, $"{GameTime.Moment(tick)} has not run: the game ran up to {GameTime.Moment(last)}");
+        }
+
+        if (tick < Events.ReachesBackTo)
+        {
+            return (
+                null,
+                $"{GameTime.Moment(tick)} is from before the kept history, which starts at {GameTime.Moment(Events.ReachesBackTo)}"
+            );
         }
 
         var events = Events.Of(thing);
@@ -165,10 +214,13 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
     }
 
     void Record(string type, ThingId thing, ThingState state, Cause cause, string? other) =>
+        Record(type, thing, state, cause, other, _tickCount());
+
+    void Record(string type, ThingId thing, ThingState state, Cause cause, string? other, long tick) =>
         Events.Add(
             new ThingEvent
             {
-                Tick = _tickCount(),
+                Tick = tick,
                 Type = type,
                 Thing = thing,
                 State = state,

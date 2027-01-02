@@ -25,12 +25,18 @@ public readonly record struct PlayerSetup
 
     /// <summary>
     /// The player's start stock level, 0 to 49: the second byte of its start parameters, which the player setup <c>0x42055e</c> stores at
-    /// <c>+0x162</c> of its block (<c>docs/rules/castle.md</c>, "The start stock"). The engine reads it for a computer player, whose goal
-    /// condition 24 picks its last factors by it (<see cref="OpponentFields.StartStock"/>). Null where the setup names none: the computer
-    /// player then takes the level the game hands its castles (the <c>stockLevel</c> the game is created with), as the original's one byte
-    /// does for both.
+    /// <c>+0x162</c> of its block (<c>docs/rules/castle.md</c>, "The start stock"). It sets the goods of the player's castle, and
+    /// a computer player's goal condition 24 picks its last factors by it (<see cref="OpponentFields.StartStock"/>), as the original's one
+    /// byte does for both. Null where the setup names none: the player then takes the level the game is created with.
     /// </summary>
     public byte? StockLevel { get; init; }
+
+    /// <summary>
+    /// The player's settler rate, 0 to 40, which sets how often its settler supply makes a settler (<see cref="Settlers.SettlerSupply"/>,
+    /// <c>docs/rules/new-settlers.md</c>). A game with the supply refuses any other rate. Null where the setup names none: the player then
+    /// takes the rate the game is created with.
+    /// </summary>
+    public byte? SettlerRate { get; init; }
 
     /// <summary>
     /// Whether the player's byte 2 bit 6 ("in the game") stays clear although it gives commands. The emulator verbs that run without the

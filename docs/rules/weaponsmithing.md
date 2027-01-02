@@ -85,6 +85,5 @@ a pair. Good 26 is the shield by elimination, the other weapon of the manual's w
   `CastleRoster.RequestKnight`): a military building that waits for a knight gets one once a sword and a shield are there.
 - `Turn` keeps the ranks on the turns the smelters' does ([Smelting](smelting.md#in-the-engine)). A request that a waiting weaponsmith answers leaves
   the bit clear, and neither the program nor the engine writes a rank on that turn.
-- **Not ported:** the player's count of goods made, which the step out raises.
 - The basic set asks coal in class 7 of the first word and iron in class 2 of the second word (**stand-ins**, `content/basic/rules/goods.jsonc`),
   with a step for each in the three distribution orders; its weapon pair follows the same alternation.

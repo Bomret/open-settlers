@@ -14,6 +14,36 @@ namespace OpenSettlers.Domain.Buildings;
 /// <param name="constructing">True for a building site and for the castle at the start.</param>
 public sealed class Building(BuildingType type, int x, int y, int flag, bool constructing = false)
 {
+    /// <summary>A building in the state <paramref name="state"/> holds.</summary>
+    public Building(BuildingState state)
+        : this(state.Type, state.X, state.Y, state.Flag, state.Constructing)
+    {
+        Player = state.Player;
+        Site = state.Site;
+        RequestFailed = state.RequestFailed;
+        WorkerOnTheWay = state.WorkerOnTheWay;
+        Asked = state.Asked;
+        WorkerMade = state.WorkerMade;
+        WorkerInside = state.WorkerInside;
+        IsDemolishing = state.IsDemolishing;
+        AtWork = state.AtWork;
+        SecondOfPair = state.SecondOfPair;
+        MinerOut = state.MinerOut;
+        EnemyDistance = state.EnemyDistance;
+        UnderAttack = state.UnderAttack;
+        Worker = state.Worker;
+        KnightsComing = state.KnightsComing;
+        Occupied = state.Occupied;
+        BurnLeft = state.BurnLeft;
+        Stamp = state.Stamp;
+        FillLow = state.FillLow;
+        FillHigh = state.FillHigh;
+        Progress = state.Progress;
+        BoatProgress = state.BoatProgress;
+        Knights.AddRange(state.Knights);
+        _mineHistory = state.MineWord is { } word ? MineHistory.FromWord(word) : null;
+    }
+
     /// <summary>The content of a slot no building holds.</summary>
     public static Building Free() => new(BuildingType.None, -1, -1, -1);
 
@@ -177,6 +207,41 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
 
     /// <summary>Whether the building holds a mine history: the word at 12 is the history's and not <see cref="Progress"/>.</summary>
     public bool HasMineHistory => _mineHistory is not null;
+
+    /// <summary>The whole state of the building as values, which its later turns leave alone.</summary>
+    public BuildingState State() =>
+        new()
+        {
+            Type = Type,
+            X = X,
+            Y = Y,
+            Flag = Flag,
+            Player = Player,
+            Constructing = Constructing,
+            Site = Site,
+            RequestFailed = RequestFailed,
+            WorkerOnTheWay = WorkerOnTheWay,
+            Asked = Asked,
+            WorkerMade = WorkerMade,
+            WorkerInside = WorkerInside,
+            IsDemolishing = IsDemolishing,
+            AtWork = AtWork,
+            SecondOfPair = SecondOfPair,
+            MinerOut = MinerOut,
+            EnemyDistance = EnemyDistance,
+            UnderAttack = UnderAttack,
+            Worker = Worker,
+            KnightsComing = KnightsComing,
+            Occupied = Occupied,
+            BurnLeft = BurnLeft,
+            Stamp = Stamp,
+            FillLow = FillLow,
+            FillHigh = FillHigh,
+            Progress = Progress,
+            BoatProgress = BoatProgress,
+            Knights = [.. Knights],
+            MineWord = _mineHistory?.Word,
+        };
 
     /// <summary>Whether the slot holds no building: a building that burned down left it.</summary>
     public bool IsFree => Type == BuildingType.None;

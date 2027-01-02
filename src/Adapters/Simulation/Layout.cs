@@ -21,7 +21,7 @@ public sealed record LayoutResult
 /// and a key this type does not know is refused, so a later entry (the castle, flags, roads, buildings, settlers,
 /// goods) is a new key that <see cref="Read"/> learns.
 /// <list type="bullet">
-/// <item><c>size</c> (required): a map size value the original offers, 1, 2, or 3 (<see cref="MapSize"/>).</item>
+/// <item><c>size</c> (required): a map size value the original offers, 1 to 8 (<see cref="MapSize"/>).</item>
 /// <item><c>seed</c> (required): the seed of the game's random generator, a string in the free-game screen form.</item>
 /// <item><c>height</c> (required): one string for each row of the map, one character for each tile, <c>0</c>-<c>9</c>
 /// and <c>a</c>-<c>v</c> for the heights 0 to 31.</item>
@@ -33,7 +33,8 @@ public sealed record LayoutResult
 /// (<see cref="BuildMap"/>). A layout with no <c>lakes</c> gets the derived rule.</item>
 /// <item><c>objects</c> (optional): a list of <c>{"x": column, "y": row, "code": 1 to 127}</c>, the original's object
 /// codes, at most one for each tile.</item>
-/// <item><c>castle</c> (optional): <c>{"x", "y"}</c>, the node of the castle, and optionally <c>"stock"</c>, an object of good names and
+/// <item><c>castle</c> (optional): <c>{"x", "y"}</c>, the node of the castle, and optionally <c>"stockLevel"</c> and <c>"rate"</c>, its
+/// player's start stock level and settler rate, each 0 to 40, <c>"stock"</c>, an object of good names and
 /// counts the castle holds in place of its start stock, and <c>"settlers"</c>, an object of job names and counts that wait in it in
 /// place of its 20 first settlers (engine stand-ins, <c>docs/rules/layouts.md</c>); <c>flags</c>: a list of
 /// <c>{"x", "y"}</c>; <c>buildings</c>: a list of finished-building entries <c>{"type", "x", "y"}</c>, the type the
@@ -141,35 +142,21 @@ public sealed class Layout
     /// <summary>
     /// The setup of the game this layout plays on, read from the whole file before any entry applies: player 0, and each other player
     /// a castle, flag, road, or building entry names. A player with building entries and no castle entry is a second party; every other
-    /// player has an economy. A game made without it refuses the entries of the players it lacks.
+    /// player has an economy. A castle entry gives its player the start stock level and the settler rate it names. A game made without the
+    /// setup refuses the entries of the players it lacks.
     /// </summary>
     public GameStart Setup =>
         new()
         {
             Players =
             [
-                new PlayerSetup { Player = 0 },
+                SetupOf(0),
                 .. _steps
                     .Select(step => step.Command.Player)
                     .Where(player => player != 0)
                     .Distinct()
                     .Order()
-                    .Select(player => new PlayerSetup
-                    {
-                        Player = player,
-                        SecondParty =
-                            _steps.Any(step =>
-                                step.Command.Kind == CommandKind.PlaceBuilding && step.Command.Player == player
-                            )
-                            && !_steps.Any(step =>
-                                step.Command.Kind == CommandKind.PlaceCastle && step.Command.Player == player
-                            ),
-                        Computer = _steps
-                            .FirstOrDefault(step =>
-                                step.Command.Kind == CommandKind.PlaceCastle && step.Command.Player == player
-                            )
-                            ?.Computer,
-                    }),
+                    .Select(SetupOf),
             ],
         };
 
@@ -254,6 +241,26 @@ public sealed class Layout
         }
 
         return MapImporter.Import(map);
+    }
+
+    PlayerSetup SetupOf(int player)
+    {
+        var castle = _steps.FirstOrDefault(step =>
+            step.Command.Kind == CommandKind.PlaceCastle && step.Command.Player == player
+        );
+
+        return new PlayerSetup
+        {
+            Player = player,
+            // Player 0 is the person's: a building of it with no castle entry is refused where the layout is built.
+            SecondParty =
+                player != 0
+                && castle is null
+                && _steps.Any(step => step.Command.Kind == CommandKind.PlaceBuilding && step.Command.Player == player),
+            Computer = castle?.Computer,
+            StockLevel = castle?.StockLevel,
+            SettlerRate = castle?.SettlerRate,
+        };
     }
 
     // MapGen_FillLakes (0x422a0e): the generator marks the tiles of a lake (those it reaches by growing from a tile

@@ -96,7 +96,8 @@ The phase selects the work of a pass:
 
 - Phases 0 to 31: the per-player update for player `phase & 3`, and a slice of each item table.
   `Sim_StepPhase` skips the per-player update while the clock step is 0 (`0x429200` to `0x42920d`), and
-  while `Table70_Count` (`+0x25e`) is 50 or more (`0x42920e` to `0x429221`).
+  while `Table70_Count` (`+0x25e`) is 50 or more (`0x42920e` to `0x429221`). The count reaches 50 once 49 slots are in use up to the
+  last flag ([Computer survey](computer-survey.md#the-survey)). The phases 33 to 48 hold no such check.
 - Phase 32: the routine `0x42965c`. It calls `0x42b18d` first. While the clock runs, it then calls
   `0x42a74a`, which copies the running total of the elapsed units and resets it, and further routines.
 - Phases 33 to 48: the routines at `0x4293f6`, `0x42944d`, `0x4294a4`, and `0x4294fb`, one per player
@@ -116,8 +117,10 @@ slices of phase 0, and the next pass starts at phase 1. The per-player update of
 run in that cycle. When a draw at phase 48 leads to the call of `0x46986d`, `Sim_Phase` stays at 48.
 `Sim_StepPhase` wraps it to 0 on the next pass, and the per-player update of phase 0 runs.
 
-Which work runs counts passes, not clock units: each entry of an item table gets its turn once per
-phase cycle, however many clock units the cycle takes. The work on a turn can itself count clock units,
+Which work runs counts passes, not clock units. In each phase cycle an entry of `Table70` or `Table18`
+gets one turn, and an entry of `Table16` gets two
+([Item tables](item-tables.md#how-a-pass-walks-a-table)). The clock units of the cycle do not change
+that. The work on a turn can itself count clock units,
 as the countdowns of `Table18` do. The next section describes them.
 
 While the clock step is 0, the main loop still calls the same routines on each pass, with 0 elapsed
@@ -157,8 +160,8 @@ either those units or the elapsed units at `+0x284`. They count in three ways:
   adding the period to the old value, so the remainder carries into the next period. A rule that fires
   by a countdown repeats until the countdown is no longer below zero: `0x428d10` with a period of 20
   units, and a timer of each player block in `0x428a75`. A rule that compares the clock with a stored
-  mark fires at most once per pass and moves the mark by the period: `Stats_RecordHistory` every 1500
-  units, and `0x42639a` every 6000 units.
+  mark fires at most once per pass and moves the mark by the period: `Stats_RecordHistory` takes the shares every 1500
+  units and moves the goods made every 6000 units ([Statistics and the winner](statistics.md)).
 
 The constants that start these counts include 6000, 180000, and 360000 units. The 20-unit period and
 the 1500-unit interval are not multiples of 8.

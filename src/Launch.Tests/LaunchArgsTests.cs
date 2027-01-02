@@ -266,9 +266,20 @@ public sealed class LaunchArgsTests
     }
 
     [TestMethod]
+    [DataRow("4", 128, 64)]
+    [DataRow("8", 512, 256)]
+    public void TheSizeFlagTakesALargeSize(string size, int width, int height)
+    {
+        var args = LaunchArgs.Parse(["--game-view", "--size", size, .. Content]);
+
+        args.Problems.Should().BeEmpty();
+        ((args.Size!.Width, args.Size.Height)).Should().Be((width, height));
+    }
+
+    [TestMethod]
     [DataRow("-1")]
     [DataRow("0")]
-    [DataRow("4")]
+    [DataRow("9")]
     [DataRow("2.0")]
     [DataRow("abc")]
     [DataRow("99999999999999999999")]
@@ -277,7 +288,7 @@ public sealed class LaunchArgsTests
         var args = LaunchArgs.Parse(["--map", "--size", size, .. Content]);
 
         args.Problems.Should().HaveCount(1);
-        args.Problems[0].Should().Contain("--size");
+        args.Problems[0].Should().Contain("--size").And.Contain("1 to 8");
         args.Size.Should().BeNull();
     }
 
@@ -685,7 +696,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--size", size, .. Content]);
 
-        args.Problems.ToArray().Should().Equal([$"bad --size '{size}': not a size number, use 1, 2 or 3"]);
+        args.Problems.ToArray().Should().Equal([$"bad --size '{size}': not a size number, use 1 to 8"]);
         args.Size.Should().BeNull();
     }
 
@@ -839,5 +850,171 @@ public sealed class LaunchArgsTests
 
         args.Problems.Should().BeEmpty();
         ((args.Stock, args.Rate)).Should().Be((5, 30));
+    }
+
+    // The free-game screen sets each opponent's character and three bars from 0 to 40; --opponents stands in for it, in the order of the seats.
+    [TestMethod]
+    public void TheOpponentsTakeTheSeats1To3InTurn()
+    {
+        var args = LaunchArgs.Parse(["--game-view", "--opponents", "1:0:40:20,10:40:0:40,3:15:20:0", .. Content]);
+
+        args.Problems.Should().BeEmpty();
+        args.Opponents!.Select(seat =>
+                (
+                    seat.Player,
+                    seat.Computer!.Value.Character.Value,
+                    seat.Computer.Value.Intelligence.Value,
+                    seat.StockLevel,
+                    seat.SettlerRate
+                )
+            )
+            .Should()
+            .Equal((1, 1, 0, (byte?)40, (byte?)20), (2, 10, 40, (byte?)0, (byte?)40), (3, 3, 15, (byte?)20, (byte?)0));
+    }
+
+    // Null opponents are those of each game's world number, as a null stock level and rate are.
+    [TestMethod]
+    public void TheOpponentsComeFromTheWorldNumberOnlyWhereTheFlagSaysSeed()
+    {
+        var derived = LaunchArgs.Parse(["--game-view", "--opponents", "seed", .. Content]);
+
+        derived.Problems.Should().BeEmpty();
+        derived.Opponents.Should().BeNull();
+        LaunchArgs.Parse(["--game-view", .. Content]).Opponents.Should().BeEmpty();
+    }
+
+    const string OpponentForm =
+        "use seed alone, or for each opponent <character>:<intelligence>:<stock>:<rate>, a character from 1 to 10 and the others from 0 to 40";
+
+    [TestMethod]
+    [DataRow("--game-view --opponents 0:0:0:0", "bad --opponents '0:0:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 11:0:0:0", "bad --opponents '11:0:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:41:0:0", "bad --opponents '1:41:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:0:41:0", "bad --opponents '1:0:41:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:0:0:41", "bad --opponents '1:0:0:41': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:0:0", "bad --opponents '1:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:0:0:0:0", "bad --opponents '1:0:0:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:x:0:0", "bad --opponents '1:x:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:-1:0:0", "bad --opponents '1:-1:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents 1:0:0:0,2:0:0", "bad --opponents '2:0:0': " + OpponentForm)]
+    [DataRow("--game-view --opponents seed,1:0:0:0", "bad --opponents 'seed': " + OpponentForm)]
+    [DataRow("--map --opponents seed", "--opponents applies to --game-view without --layout only")]
+    [DataRow("--game-view --opponents 1:0:0:0,", "bad --opponents '': " + OpponentForm)]
+    [DataRow(
+        "--game-view --opponents 1:0:0:0,2:0:0:0,3:0:0:0,4:0:0:0",
+        "bad --opponents: 4 opponents, a game holds 1 to 3"
+    )]
+    [DataRow("--game-view --opponents 1:0:0:0 --opponents 2:0:0:0", "repeated --opponents")]
+    [DataRow("--game-view --opponents", "--opponents needs a value")]
+    [DataRow("--opponents --game-view", "--opponents needs a value")]
+    [DataRow("--map --opponents 1:0:0:0", "--opponents applies to --game-view without --layout only")]
+    [DataRow("--check --opponents 1:0:0:0", "--opponents applies to --game-view without --layout only")]
+    [DataRow("--opponents 1:0:0:0", "--opponents applies to --game-view without --layout only")]
+    [DataRow("--layout x.layout --opponents 1:0:0:0", "--opponents applies to --game-view without --layout only")]
+    [DataRow("--game-view --map --opponents 1:0:0:0", "--game-view and --map are different modes, give only one")]
+    public void ABadUseOfTheOpponentsFlagIsOneProblem(string arguments, string problem)
+    {
+        var args = LaunchArgs.Parse([.. arguments.Split(' '), .. Content]);
+
+        args.Problems.ToArray().Should().Equal([problem]);
+    }
+
+    [TestMethod]
+    [DataRow("--load 1", 1, null)]
+    [DataRow("--game-view --load 10", 10, null)]
+    [DataRow("--load 7 --saves /my/saves", 7, "/my/saves")]
+    [DataRow("--game-view --saves /my/saves", null, "/my/saves")]
+    [DataRow("--layout x.layout --saves /my/saves", null, "/my/saves")]
+    public void TheLoadAndSavesFlagsSelectTheGameViewWithASlotAndAFolder(string arguments, int? slot, string? folder)
+    {
+        var args = LaunchArgs.Parse(
+            [.. arguments.Split(' '), "--play", "x.play", .. Content],
+            movieMaker: true,
+            startWindow: PlayWindow
+        );
+
+        args.Problems.Should().BeEmpty();
+        args.Mode.Should().Be(LaunchMode.GameView);
+        ((args.Load, args.Saves)).Should().Be((slot, folder));
+    }
+
+    [TestMethod]
+    [DataRow("--game-view --size 8 --saves a --measure 60", 60)]
+    [DataRow("--game-view --saves a --measure 1", 1)]
+    [DataRow("--load 1 --saves a --measure 600", 600)]
+    [DataRow("--game-view --saves a", null)]
+    public void TheMeasureFlagGivesTheSecondsAZoomLevelShows(string arguments, int? seconds)
+    {
+        var args = LaunchArgs.Parse([.. arguments.Split(' '), .. Content]);
+
+        args.Problems.Should().BeEmpty();
+        args.Mode.Should().Be(LaunchMode.GameView);
+        args.Measure.Should().Be(seconds);
+    }
+
+    [TestMethod]
+    [DataRow("--game-view --saves a --measure 0", "bad --measure '0': not a number of seconds, use 1 to 600")]
+    [DataRow("--game-view --saves a --measure 601", "bad --measure '601': not a number of seconds, use 1 to 600")]
+    [DataRow("--game-view --saves a --measure x", "bad --measure 'x': not a number of seconds, use 1 to 600")]
+    [DataRow("--game-view --saves a --measure", "--measure needs a value")]
+    [DataRow("--game-view --saves a --measure 1 --measure 2", "repeated --measure")]
+    [DataRow(
+        "--game-view --measure 1",
+        "--measure needs --saves <folder>: it saves the measured game over the first slot there"
+    )]
+    [DataRow("--map --measure 1", "--measure applies to the game view only")]
+    [DataRow("--measure 1", "--measure applies to the game view only")]
+    [DataRow("--layout x --saves a --measure 1", "--measure does not apply to --layout")]
+    public void ABadUseOfTheMeasureFlagIsOneProblem(string arguments, string problem)
+    {
+        var args = LaunchArgs.Parse([.. arguments.Split(' '), .. Content]);
+
+        args.Problems.ToArray().Should().Equal([problem]);
+    }
+
+    // Movie Maker's frames run on a fixed step, so they tell nothing of the time a frame takes.
+    [TestMethod]
+    [DataRow("--game-view --saves a --measure 1")]
+    [DataRow("--game-view --saves a --measure 1 --play x.play")]
+    public void AMeasurementUnderMovieMakerIsOneProblem(string arguments)
+    {
+        var args = LaunchArgs.Parse([.. arguments.Split(' '), .. Content], movieMaker: true, startWindow: PlayWindow);
+
+        args.Problems.ToArray()
+            .Should()
+            .Equal(["--measure does not run under Movie Maker, whose frames run on a fixed step"]);
+    }
+
+    [TestMethod]
+    [DataRow("--load 0", "bad --load '0': not a save slot, use 1 to 10")]
+    [DataRow("--load 11", "bad --load '11': not a save slot, use 1 to 10")]
+    [DataRow("--load -1", "bad --load '-1': not a save slot, use 1 to 10")]
+    [DataRow("--load one", "bad --load 'one': not a save slot, use 1 to 10")]
+    [DataRow("--load ", "bad --load '': not a save slot, use 1 to 10")]
+    [DataRow("--load", "--load needs a value")]
+    [DataRow("--load --game-view", "--load needs a value")]
+    [DataRow("--load 1 --load 2", "repeated --load")]
+    [DataRow("--map --load 1", "--load starts the game view, it does not go with --map")]
+    [DataRow("--check --load 1", "--load starts the game view, it does not go with --check")]
+    [DataRow("--load 1 --seed 1234567812345678", "--seed does not apply to --load, the save holds a whole game")]
+    [DataRow(
+        "--game-view --load 1 --seed 1234567812345678",
+        "--seed does not apply to --load, the save holds a whole game"
+    )]
+    [DataRow("--load 1 --size 3", "--size does not apply to --load, the save holds a whole game")]
+    [DataRow("--load 1 --layout x", "--layout does not apply to --load, the save holds a whole game")]
+    [DataRow("--game-view --load 1 --stock 3", "--stock does not apply to --load, the save holds a whole game")]
+    [DataRow("--load 1 --rate 3", "--rate does not apply to --load, the save holds a whole game")]
+    [DataRow("--load 1 --opponents seed", "--opponents does not apply to --load, the save holds a whole game")]
+    [DataRow("--game-view --saves", "--saves needs a value")]
+    [DataRow("--game-view --saves ", "--saves needs a value")]
+    [DataRow("--game-view --saves a --saves b", "repeated --saves")]
+    [DataRow("--map --saves a", "--saves applies to the game view only")]
+    [DataRow("--saves a", "--saves applies to the game view only")]
+    public void ABadUseOfTheLoadOrSavesFlagIsOneProblem(string arguments, string problem)
+    {
+        var args = LaunchArgs.Parse([.. arguments.Split(' '), .. Content]);
+
+        args.Problems.ToArray().Should().Equal([problem]);
     }
 }

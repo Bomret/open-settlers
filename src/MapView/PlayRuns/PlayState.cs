@@ -70,7 +70,7 @@ public sealed record PlayState
 
     /// <summary>
     /// The state as one <c>field=value</c> line per field, each ending in a newline: <see cref="PlayFields.All"/>, then
-    /// in the game view <see cref="PlayFields.Game"/>, a <see cref="PlayFields.Setting"/> line for each distribution setting, the <see cref="PlayFields.Digest"/> where a game runs, and a <see cref="PlayFields.FlagGoods"/> line for each flag that holds
+    /// in the game view <see cref="PlayFields.Game"/>, a <see cref="PlayFields.Setting"/> line for each distribution setting, the <see cref="PlayFields.Winner"/> and the <see cref="PlayFields.Digest"/> where a game runs, and a <see cref="PlayFields.FlagGoods"/> line for each flag that holds
     /// goods, by row and then column.
     /// </summary>
     public string Dump()
@@ -121,6 +121,7 @@ public sealed record PlayState
                 }
             }
 
+            text.Append(PlayFields.Winner).Append('=').Append(Text(PlayFields.Winner)).Append('\n');
             text.Append(PlayFields.Digest)
                 .Append('=')
                 .Append(Game.Digest().ToString("x16", CultureInfo.InvariantCulture))
@@ -283,6 +284,9 @@ public sealed record PlayState
             PlayFields.Time => GameTime
                 .Of(Ticks ?? throw new InvalidOperationException("the map view has no time"))
                 .ToString(),
+            PlayFields.Winner => (Game ?? throw new InvalidOperationException("no game runs")).Winner?.ToString(
+                CultureInfo.InvariantCulture
+            ) ?? "none",
             PlayFields.Digest => (Game ?? throw new InvalidOperationException("no game runs"))
                 .Digest()
                 .ToString("x16", CultureInfo.InvariantCulture),
@@ -361,6 +365,12 @@ public static class PlayFields
     /// <c>expect</c> step compares it as text and takes only <c>=</c>.
     /// </summary>
     public const string Digest = "digest";
+
+    /// <summary>
+    /// The number of the player who won the game, or <c>none</c> (<c>Game.Winner</c>), in the game view where a game runs; the dump lists it before
+    /// <see cref="Digest"/>. An <c>expect</c> step compares it as text and takes only <c>=</c>.
+    /// </summary>
+    public const string Winner = "winner";
 
     /// <summary>Player 0's morale as the last phase routine wrote it (<c>Players.Morale</c>, the word <c>+0x184</c>), in the game view where a game runs.</summary>
     public const string Morale = "morale";
@@ -470,6 +480,7 @@ public static class PlayFields
     public static bool IsGame(string field) =>
         Game.Contains(field)
         || Player.Contains(field)
+        || field == Winner
         || field == Digest
         || FlagNode(field) is not null
         || FlagRankNode(field) is not null
@@ -477,6 +488,6 @@ public static class PlayFields
         || MilitarySettingOf(field) is not null
         || StockOf(field) is not null;
 
-    /// <summary>Whether the field is a number; the seed and the digest are text and take only <c>=</c>, and the time is a game time.</summary>
-    public static bool IsNumeric(string field) => field != Seed && field != Digest && field != Time;
+    /// <summary>Whether the field is a number; the seed, the winner, and the digest are text and take only <c>=</c>, and the time is a game time.</summary>
+    public static bool IsNumeric(string field) => field != Seed && field != Winner && field != Digest && field != Time;
 }

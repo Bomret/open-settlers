@@ -38,16 +38,17 @@ public static class BuildMarkerDraws
     /// <summary>
     /// The markers of every node of <paramref name="game"/>'s map for <paramref name="player"/>, in row-major order, each
     /// at its node raised by the node's height times <see cref="TerrainTriangles.HeightStep"/>; a node the original marks
-    /// with nothing has no draw.
+    /// with nothing has no draw. Only the nodes of <paramref name="area"/> are judged; the whole map without one.
     /// </summary>
-    public static List<BuildMarkerDraw> Of(Game game, int player)
+    public static List<BuildMarkerDraw> Of(Game game, int player, ViewArea? area = null)
     {
         var map = game.Map;
         var hasCastle = game.Players.HasCastle(0);
+        var shown = area ?? ViewArea.Whole(map.Size);
         var draws = new List<BuildMarkerDraw>();
         for (var row = 0; row < map.Size.Height; row++)
         {
-            for (var column = 0; column < map.Size.Width; column++)
+            foreach (var column in shown.Columns(row))
             {
                 var judged = BuildSite.Evaluate(game.Tables, map, column, row, player, hasCastle, game.Buildings);
                 if (BuildMarkers.Of(judged) is not { } marker)

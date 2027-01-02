@@ -1,0 +1,5 @@
+# Output of the emulator verb flaglimit: (tools/GhidraDump/emulate.py, ADR 0008), the whole line. It holds the size of the game buffer, the memory
+# class and the slot limit of the flag table that the program's start leaves, the slot of two calls of the allocator on a table whose last slot
+# alone is free with the count of slots after each, and the phases in which the flag pass serves each listed slot. The slots are the program's.
+# flag-limit flaglimit:4194304:1,31,32,1023,1024,1055,1056,2048,16383,16384,16389
+EMU flaglimit bytes=4194304 class=8 limit=16391 allocate=16390/count=16391 allocate=FULL/count=16391 slot=1/phase=0 slot=31/phase=0 slot=32/phase=1 slot=1023/phase=31 slot=1024/phase=0 slot=1055/phase=0 slot=1056/phase=1 slot=2048/phase=0 slot=16383/phase=31 slot=16384/phase=0 slot=16389/phase=0

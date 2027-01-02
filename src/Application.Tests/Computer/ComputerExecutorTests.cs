@@ -130,20 +130,19 @@ public sealed class ComputerExecutorTests
     }
 
     [TestMethod]
-    public void AnExecutorInStateZeroOrThreeDoesNothing()
+    public void AnExecutorInStateThreeDoesNothing()
     {
         var players = Blocks([(1, 0)]);
         var calls = 0;
         var executor = new ComputerExecutor(
             players,
             _ => calls++,
-            [.. Entries.Select(entry => new OpponentTask(entry, _ => calls++))]
+            [.. Entries.Select(entry => new OpponentTask(entry, _ => calls++))],
+            _ => calls++
         );
-        foreach (var state in new[] { 0, 3 })
-        {
-            players.SetExecutorState(1, state);
-            executor.Turn(1);
-        }
+        players.SetExecutorState(1, 3);
+
+        executor.Turn(1);
 
         calls.Should().Be(0);
         players.FieldsOf(1)!.ExecutorCount.Should().Be(0);
@@ -234,7 +233,6 @@ public sealed class ComputerExecutorTests
                         game!.Players,
                         game.Map,
                         [],
-                        game.Flags,
                         tables,
                         stepped,
                         p => game.Players.HasCastle(p),
@@ -248,6 +246,14 @@ public sealed class ComputerExecutorTests
             var player = int.Parse(spec[0], CultureInfo.InvariantCulture);
             game.Players.SetExecutorState(player, Hex(spec[2]));
             game.Players.FieldsOf(player)!.ExecutorCount = (ushort)Hex(spec[3]);
+        }
+
+        // FLAGS is the count word of the original's flag table, whose first slot holds a dummy from the game's start on (0x421530), so the engine's table
+        // takes one flag less: 48 flags stand at the count 49, and 49 at the count 50. The map holds none of these flags, as in the verb.
+        var standing = arguments.Length > 7 ? int.Parse(arguments[7], CultureInfo.InvariantCulture) - 1 : 0;
+        for (var flag = 0; flag < standing; flag++)
+        {
+            game.Flags.Add(flag % 32, flag / 32);
         }
 
         return game;

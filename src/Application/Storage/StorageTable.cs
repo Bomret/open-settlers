@@ -8,7 +8,7 @@ namespace OpenSettlers.Application.Storage;
 /// The storage items of the game in the order of their slots, those of every player in the one table (<c>CONTEXT.md</c>, ADR 0027,
 /// the original's <c>Table120</c>, <c>docs/rules/item-tables.md</c>). A new item takes the first free slot (<c>0x45dd1c</c>), and a
 /// freed slot is used again; the count falls past the free slots at the table's end (<c>0x45e012</c>). The table holds no slot limit
-/// (<c>+0x264</c>, which <c>0x41dbea</c> sets from the map's size).
+/// (<c>+0x264</c>, which <c>0x41dbea</c> sets from the memory class alone).
 /// </summary>
 /// <param name="catalog">The content catalog of the game: each item holds a place for each of its goods.</param>
 public sealed class StorageTable(ContentCatalog catalog)
@@ -22,9 +22,34 @@ public sealed class StorageTable(ContentCatalog catalog)
         .. Enumerable.Range(0, Territory.Players).Select(player => new StorageItem(catalog, player)),
     ];
 
+    /// <summary>The whole state of the table as values: every slot in order, the free ones too.</summary>
+    internal StorageTableState State() =>
+        new()
+        {
+            Items = [.. _items.Select(item => item?.State())],
+            Outside = [.. _none.Select(item => item.State())],
+            Limit = Limit,
+        };
+
     /// <summary>
-    /// The slot limit (the word <c>+0x264</c>, <c>docs/rules/item-tables.md</c>): an item takes no slot at or past it. The engine sets none
-    /// (the program's value is inferred), so a game holds as many items as its storages need.
+    /// Takes back the state <see cref="State"/> gave. Throws <see cref="ArgumentException"/> where an item holds a good the catalog lacks, or a player
+    /// has no item outside the table.
+    /// </summary>
+    internal void Restore(StorageTableState state)
+    {
+        StateList.Check(state.Outside, _none.Length, nameof(state.Outside));
+        _items.AddRange(state.Items.Select(item => item is null ? null : new StorageItem(catalog, item)));
+        for (var player = 0; player < _none.Length; player++)
+        {
+            _none[player] = new StorageItem(catalog, state.Outside[player]);
+        }
+
+        Limit = state.Limit;
+    }
+
+    /// <summary>
+    /// The slot limit (the word <c>+0x264</c>, <c>docs/rules/item-tables.md</c>, "The slot limits"): an item takes no slot at or past it. The
+    /// program sets it from the memory class. The engine sets none, so a game holds as many items as its storages need.
     /// </summary>
     public int Limit { get; set; } = int.MaxValue;
 

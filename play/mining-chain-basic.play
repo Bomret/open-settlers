@@ -31,6 +31,8 @@
 # Re-pinned when the basic set's boat builder and boatman became ported jobs: the digest mixes a 0 for each unported job's empty waiting list, and
 # a ported job with no original code is mixed only while a settler waits as it, so their two 0s are gone, with nobody waiting
 # (docs/agents/verification.md, "Pinned digests after a change").
+# The order of the clicks and the settings of one tick is part of the run: a player's commands apply in the order given (CommandQueue), and it
+# decides the flags' slots, the settler each geologist order takes, and so the signs that the script expects.
 expect seed = 4455544685788647
 expect size = 1
 # The castle wants 3 defenders from the start and posts its three knights as such (docs/rules/military-settings.md): the script sets the
@@ -44,17 +46,21 @@ expect stock:coal = 0
 expect stock:iron = 0
 expect stock:pliers = 0
 button Flag
-click-tile 8 6
-click-tile 6 6
-click-tile 9 4
 click-tile 1 6
+click-tile 6 6
+click-tile 8 6
+click-tile 9 4
 button Flag
 wait 0.3
 button Road
-click-tile 8 9
-click-tile 8 8
-click-tile 8 7
-click-tile 8 6
+click-tile 6 6
+click-tile 5 6
+click-tile 4 6
+click-tile 3 6
+click-tile 2 6
+click-tile 1 6
+button Road
+button Road
 click-tile 8 6
 click-tile 7 6
 click-tile 6 6
@@ -66,17 +72,15 @@ click-tile 8 4
 click-tile 9 4
 button Road
 button Road
-click-tile 6 6
-click-tile 5 6
-click-tile 4 6
-click-tile 3 6
-click-tile 2 6
-click-tile 1 6
+click-tile 8 9
+click-tile 8 8
+click-tile 8 7
+click-tile 8 6
 button Road
 wait 0.3
 button Guard hut
-click-tile 7 5
 click-tile 5 5
+click-tile 7 5
 button Guard hut
 wait 0.3
 expect-at 7 5 guard-hut
@@ -86,8 +90,8 @@ wait 0.3
 
 # A geologist goes to each of the two flags on the mountain and signs the ground around it.
 button Geologist
-click-tile 9 4
 click-tile 1 6
+click-tile 9 4
 button Geologist
 fast-forward until count tests-ground >= 1 max 3000
 fast-forward until ticks >= 9500 max 9000
@@ -104,18 +108,18 @@ dump signs
 # ore (docs/rules/mining.md). The iron mine at 8,3 reaches the iron sign at 7,1 (offset -1,-2, entry 11).
 # The coal mine stands at 0,3, on a small coal sign, and reaches the coal sign at 29,2 (offset -3,-1 across the map's edge, entry 22). The smelter, the toolmaker, and the weaponsmith
 # stand on large sites near the castle.
-button Iron mine
-click-tile 8 3
-button Iron mine
 button Coal mine
 click-tile 0 3
 button Coal mine
-button Iron smelter
-click-tile 10 8
-button Iron smelter
 button Toolmaker
 click-tile 6 10
 button Toolmaker
+button Iron mine
+click-tile 8 3
+button Iron mine
+button Iron smelter
+click-tile 10 8
+button Iron smelter
 button Weaponsmith
 click-tile 12 11
 button Weaponsmith
@@ -155,15 +159,15 @@ list sites
 
 # The toolmaker's weights leave one tool, the hammer: every other weight is 0. Once the hammer is in the castle, the script moves the weight to the
 # pliers, which the castle lacks and the weaponsmith's forge asks for.
-set-setting shovel-weight 0
-set-setting hammer-weight 25
-set-setting fishing-rod-weight 0
 set-setting butcher-knife-weight 0
-set-setting scythe-weight 0
+set-setting fishing-rod-weight 0
+set-setting hammer-weight 25
 set-setting hatchet-weight 0
-set-setting saw-weight 0
 set-setting pickaxe-weight 0
 set-setting pliers-weight 0
+set-setting saw-weight 0
+set-setting scythe-weight 0
+set-setting shovel-weight 0
 wait 0.3
 expect setting:hammer-weight = 32750
 list before-tools

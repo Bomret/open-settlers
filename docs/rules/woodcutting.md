@@ -127,8 +127,8 @@ job 22 to 25 draws when its timer has run out until a draw is below 4000, 2000, 
 moves its entry in the castle's list), adding 6000 to its timer for each draw above (`0x43910b`, `0x4391eb`, `0x4392cb`, `0x4393ab`);
 job 26 only waits. The engine takes these draws too, so the woodcutter's choice follows the original's. The forest scenario of
 `wood-walks.txt` holds one promotion (the knight of slot 7 at pass 1507, job 22 to 23), and its 16 bytes are checked against the verb. **Departures:** the original
-draws also for the ambient sounds of each view (`0x428964`, `0x428985`) and in `0x428a75` (the castle's later settlers), which the
-simulation must not depend on or does not port, so a real game's tree choices differ from the verb's by those draws.
+draws also for the ambient sounds of each view (`0x428964`, `0x428985`), which the simulation must not depend on. So a real game's tree choices differ from the
+verb's by those draws.
 
 ## Drawing
 
@@ -160,10 +160,7 @@ read from the registers the decompile shows); an open lead.
 
 - The woodcutter's walk to the storage (mode 0xfe) is ported with the walk home ([Settlers](settlers.md#walking-home)). The free
   walk's other directions and the passing of settlers,
-  and the handlers of the codes 0x67 and up. likely
-- The player block's counters of goods on flags (`0x436b46` counts the good up at `+good - 0x6f` of the player block). guess
-- The hut's marks: the engine sets the flag bits `0x42` at the hut's node and `0x10` at its flag's node as the castle's placement
-  does, and the verb sets them the same way; the original's placement of a hut is not recovered. **Inferred.**
+  and the handlers of the codes 0x69 and up. likely
 
 ## In the engine
 

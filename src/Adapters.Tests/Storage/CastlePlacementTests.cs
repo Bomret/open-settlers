@@ -69,10 +69,10 @@ public sealed class CastlePlacementTests
     }
 
     // The emulator's stock list is by the original's codes; the castle keys its stock by catalog entry.
-    static IEnumerable<int> StockInCodeOrder(Game game) =>
+    static IEnumerable<int> StockInCodeOrder(Game game, int player = 0) =>
         game
             .Tables.Catalog.Goods.OrderBy(entry => entry.OriginalCode)
-            .Select(entry => game.CastleStock.Count(new Good { Name = entry.Name }));
+            .Select(entry => game.Storages.Of(player).Count(new Good { Name = entry.Name }));
 
     [TestMethod]
     public void ARefusedPlacementChangesNoState()
@@ -278,6 +278,80 @@ public sealed class CastlePlacementTests
 
         Run().Digest().Should().Be(Run().Digest());
         Run().Digest().Should().NotBe(fresh.Digest());
+    }
+
+    // A game of two players with their castles at 10,10 and 10,26 on flat grass; a null level leaves the player's setup without one.
+    static Game TwoCastles(RuleTables tables, int gameLevel, byte? level0, byte? level1)
+    {
+        var game = GameFactory.Create(
+            tables,
+            Layout.Read(LayoutText.Text(), "t").Layout!.BuildMap(),
+            gameLevel,
+            setup: new GameStart
+            {
+                Players =
+                [
+                    new PlayerSetup { Player = 0, StockLevel = level0 },
+                    new PlayerSetup { Player = 1, StockLevel = level1 },
+                ],
+            }
+        );
+        for (var player = 0; player < 2; player++)
+        {
+            game.Enqueue(
+                new Command
+                {
+                    Tick = 0,
+                    Player = player,
+                    Kind = CommandKind.PlaceCastle,
+                    X = 10,
+                    Y = 10 + 16 * player,
+                }
+            );
+        }
+
+        game.ApplyCommands();
+
+        return game;
+    }
+
+    // The good of the code 5 counts 10 times the row plus 4 in the made rows of the levels 0, 10, 20, 30, and 40 (MadeProgram.MadeStartStock).
+    [TestMethod]
+    [DataRow((byte)10, (byte)40, 14, 44)]
+    [DataRow((byte)40, (byte)10, 44, 14)]
+    [DataRow((byte)0, null, 4, 24)]
+    [DataRow(null, (byte)0, 24, 4)]
+    [DataRow(null, null, 24, 24)]
+    public void EachPlayersCastleHoldsTheStockOfItsOwnLevelAndOfTheGamesLevel20WhereItsSetupNamesNone(
+        byte? level0,
+        byte? level1,
+        int count0,
+        int count1
+    )
+    {
+        var game = TwoCastles(MadeProgram.MadeTables(), 20, level0, level1);
+
+        new[] { game.Storages.Of(0), game.Storages.Of(1) }
+            .Select(castle => castle.Count(TestCatalog.GoodOf(5)))
+            .Should()
+            .Equal(count0, count1);
+    }
+
+    // The stock lines are the emulator's for the levels 5 and 25 (castle-placements.txt): a castle's stock follows from its level alone.
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TwoPlayersCastlesHoldTheStocksTheEmulatorGivesForTheirLevels()
+    {
+        var game = TwoCastles(TestProgram.Tables(), 0, 5, 25);
+
+        foreach (var (player, level) in new[] { (0, "5"), (1, "25") })
+        {
+            var recorded = Lines.Select(line => Fields((string)line[0])).First(fields => fields["level"] == level)[
+                "stock"
+            ];
+
+            string.Join(',', StockInCodeOrder(game, player)).Should().Be(recorded, because: $"player {player}");
+        }
     }
 
     // Emulator: opponents:S0,S1,S2 (FreeGame_RandomizeOpponents at 0x4692d4) wrote the setting byte at +0x37a, the

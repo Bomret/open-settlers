@@ -258,11 +258,12 @@ public sealed class SettlerSupplyTests
             .BeTrue(because: "every carrier has left the castle");
     }
 
-    // Map_SetGeometry (0x42195c): (width / 32) * (height / 32) * 500 for the 32 x 32, 64 x 32, and 64 x 64 maps.
+    // Map_SetGeometry (0x42195c): (width / 32) * (height / 32) * 500 for the 32 x 32, 64 x 32, 64 x 64, and 512 x 256 maps.
     [TestMethod]
     [DataRow(1, 500)]
     [DataRow(2, 1000)]
     [DataRow(3, 2000)]
+    [DataRow(8, 64000)]
     public void EachMapSizeGivesItsSettlerTableSize(int value, int size)
     {
         MapSize.TryFromValue(value, out var mapSize, out _);
@@ -442,6 +443,100 @@ public sealed class SettlerSupplyTests
 
         game.Settlers.Count.Should().Be(count);
         game.SupplyState!.Countdown.Should().NotBe(0, because: "the periods pass all the same");
+    }
+
+    // The passes at which each of two players gained a settler, with their castles at 10,10 and 10,26 on flat grass and the game's rate 20.
+    static (long[] Player0, long[] Player1) GrowthOfTwo(byte? rate0, byte? rate1, int passes)
+    {
+        var game = GameFactory.Create(
+            MadeProgram.MadeTables(),
+            Layout.Read(LayoutText.Text(), "t").Layout!.BuildMap(),
+            settlerSupply: true,
+            settlerRate: 20,
+            setup: new GameStart
+            {
+                Players =
+                [
+                    new PlayerSetup { Player = 0, SettlerRate = rate0 },
+                    new PlayerSetup { Player = 1, SettlerRate = rate1 },
+                ],
+            }
+        );
+        for (var player = 0; player < 2; player++)
+        {
+            game.Enqueue(
+                new Command
+                {
+                    Tick = 0,
+                    Player = player,
+                    Kind = CommandKind.PlaceCastle,
+                    X = 10,
+                    Y = 10 + 16 * player,
+                }
+            );
+        }
+
+        game.Tick();
+        List<long>[] grown =
+        [
+            [],
+            [],
+        ];
+        for (var pass = 0; pass < passes; pass++)
+        {
+            int[] before = [CountOf(game, 0), CountOf(game, 1)];
+            game.Tick();
+            for (var player = 0; player < 2; player++)
+            {
+                if (CountOf(game, player) > before[player])
+                {
+                    grown[player].Add(game.TickCount);
+                }
+            }
+        }
+
+        return ([.. grown[0]], [.. grown[1]]);
+    }
+
+    static int CountOf(Game game, int player) => game.Settlers.Count(settler => settler.Player == player);
+
+    // In 800 passes a player gains a settler every 375 passes at rate 0, every 250 at rate 20, and every 125 at rate 40.
+    [TestMethod]
+    [DataRow((byte)0, (byte)40, 2, 6)]
+    [DataRow((byte)40, (byte)0, 6, 2)]
+    [DataRow((byte)0, null, 2, 3)]
+    [DataRow(null, (byte)40, 3, 6)]
+    [DataRow(null, null, 3, 3)]
+    public void EachPlayerGainsSettlersAtItsOwnRateAndAtTheGamesRate20WhereItsSetupNamesNone(
+        byte? rate0,
+        byte? rate1,
+        int gained0,
+        int gained1
+    )
+    {
+        var (player0, player1) = GrowthOfTwo(rate0, rate1, 800);
+
+        new[] { player0.Length, player1.Length }.Should().Equal(gained0, gained1);
+    }
+
+    [TestMethod]
+    public void AnotherRateOfOnePlayerLeavesTheOthersSettlersComingAtTheSamePasses()
+    {
+        var slow = GrowthOfTwo(30, 0, 800);
+        var fast = GrowthOfTwo(30, 40, 800);
+
+        fast.Player1.Should().NotEqual(slow.Player1);
+        fast.Player0.Should().Equal(slow.Player0);
+    }
+
+    [TestMethod]
+    public void ARateOfASetupAbove40IsRefused()
+    {
+        FluentActions
+            .Invoking(() => GrowthOfTwo(0, 41, 0))
+            .Should()
+            .ThrowExactly<ArgumentOutOfRangeException>()
+            .WithMessage("*41*");
     }
 
     [TestMethod]

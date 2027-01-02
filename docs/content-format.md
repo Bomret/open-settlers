@@ -81,6 +81,9 @@ Each value is the set's own; the basic set's values are stand-ins that the proje
 comment beside it.
 
 - `rules/world.jsonc`: object classes, step times, scan windows, frame rows, road capacities, and walk rows.
+  `scanWindows` names a window for each map size by its columns and rows. The sizes `32x32`, `64x32`, and `64x64` are
+  required. The sizes `128x64`, `128x128`, `256x128`, `256x256`, and `512x256` are optional, and a size left out takes
+  the window of the largest size named.
 - `rules/goods.jsonc`: the goods, their counting and priorities, requests, the distribution orders, the start stock, and
   the request ranks.
 - `rules/buildings.jsonc`: each building type's size, needs, door speeds, the builder's materials and blows, and the

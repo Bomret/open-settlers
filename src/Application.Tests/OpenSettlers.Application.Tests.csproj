@@ -27,11 +27,13 @@
     <Using Include="OpenSettlers.Domain.World" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="statistics.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
       Include="Jobs/boat-builder-emergency.txt"
       Link="boat-builder-emergency.txt"
       CopyToOutputDirectory="PreserveNewest"
     />
+    <None Include="Transport/flag-limit.txt" Link="flag-limit.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Computer/computer-phases.txt" Link="computer-phases.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
       Include="Computer/computer-executor.txt"

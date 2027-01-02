@@ -145,7 +145,7 @@ platform posts one result: `check (ubuntu-latest)`, `check (macos-latest)`, and 
 one platform does not stop the others. A new commit on a pull request cancels the run of its earlier commit, and every
 run for a push to `main` finishes.
 
-The job runs `mise run check` unchanged, with no filter of its own. It installs only the .NET SDKs and the Python that
+The job runs `mise run check` unchanged, with no filter of its own. It installs only the .NET SDK and the Python that
 `mise.toml` pins: `MISE_DISABLE_TOOLS` leaves out Java, Gradle, Godot, and Ghidra. It sets no `SIEDLER_DIR` and uses no
 secret, so the categories `Install` and `Ghidra` stay filtered out. A step before the full command prints the path and
 version of the Python that the tests reach.
@@ -233,6 +233,66 @@ puts nothing else in backticks.
 
 `.claude/skills/verify/SKILL.md`
 
+## The measurement of a late game
+
+`--measure <seconds>` measures whether a late game keeps normal speed, 12.5 ticks a second, while it is drawn. Run it
+on a change that can slow a tick or a frame, and compare the report with the table below:
+
+```sh
+mise run game -- --content "$SIEDLER_DIR" --size 8 --seed 1234567812345634 --opponents 2:40:40:40,3:40:40:40,4:40:40:40 --saves <folder> --measure 60
+```
+
+It takes about 20 minutes on an Apple M1: some 4 minutes to bring the game to its late state, and a minute for each of the 15
+zoom levels. To measure the same game again, go on with its save, which skips the first part. A smaller number of
+seconds gives a shorter run:
+
+```sh
+mise run game -- --content "$SIEDLER_DIR" --load 1 --saves <folder> --measure 2
+```
+
+The run has these steps:
+
+1. It places a castle for player 0 and plays the game without drawing until it is late: at least 5,000 settlers, 500
+   buildings, and 900 flags at a whole thousand of ticks. The window shows a notice with the tick and the counts.
+2. It saves the game over slot 1 of the `--saves` folder and loads it from there. Each run saves, so a run with `--load` also writes over slot 1. Keep a copy of a save that other runs start from.
+3. It shows each zoom level for the given seconds of game time, over the castle of each player in turn. It counts the ticks
+   the pacer drops (`TickPacer.Dropped`). It compares the ticks with a clock of its own, because Godot shortens the
+   time it reports for a long frame.
+4. At the widest zoom level it places a building and a road for player 0 and measures the frames after each. Build help is off, in this step and the others.
+
+It fails with exit code 1 in these cases:
+
+- A tick was dropped.
+- The game is more than one tick behind the clock.
+- Saving or loading took 5 seconds or more.
+- A frame after a placing took more than 100 ms.
+- The window could not draw every frame, or was closed before the end.
+
+These notes apply to a run:
+
+- Keep the window in view. While it is covered or minimized, Godot draws no frame. The game goes on at normal speed, but the
+  report tells nothing of the drawing and fails. A frame without the focus is drawn and does not fail it.
+- Close other programs that use the processor. Another program's load shows in the longest frame first.
+- The command makes a debug build, whose C# code the compiler does not optimize. The report names the build. A person who starts the game with
+  `mise run game` plays the same build.
+
+The table shows the result of the command at the commit `da6d9ed5`. The machine was an Apple M1 (8 processors), with a load average of 1.9 at the start.
+The window was 1152 x 648, and the build was a debug build. A commit
+that changes a rule plays another game from the same seed, so its counts can differ:
+
+| What | Result |
+|---|---|
+| Game | seed `1234567812345634`, size 8, from tick 238,000 |
+| Settlers, buildings, flags | 6,960, 573, 900 |
+| Drawn | 11,250 ticks in 900 s, none dropped, not behind the clock |
+| A tick | 4.0 ms on average, 99 in 100 within 12.1 ms, longest 26.6 ms |
+| A frame | 16.7 ms on average, 99 in 100 within 33.0 ms, longest 42.7 ms |
+| Frames after placing a building, a road | longest 39.6 ms, 38.6 ms |
+| Saving, loading | 0.80 s, 0.50 s |
+
+With Build help on, the view judges every node it shows again on each redraw. A probe on the same machine measured this at the widest zoom level: a frame
+takes 44 ms on average and 117 ms at the longest. The longest frame after placing a building is 74.0 ms, and after a road 67.0 ms.
+
 ## Map view Definition-of-Done lines
 
 Verify a Definition-of-Done line about what a player sees in the map view with a play run, and judge
@@ -241,12 +301,25 @@ situation and takes named screenshots and dumps, then run it under Movie Maker t
 wrapper, from the repository root:
 
 ```sh
-sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <seed>] [--size <n>] --fps <fps> [--fresh] [--repro] [--timeout <s>]
+sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <seed>] [--size <n>] [--opponents <list|seed>] [--load <slot>] [--saves <folder>] --fps <fps> [--fresh] [--repro] [--timeout <s>]
 ```
 
 Without `--game-view` the wrapper runs the map view. `--game-view` runs the game view on `--seed` and `--size`.
 `--layout <file>` runs the game view on a layout and implies `--game-view`. A layout holds its own seed and size.
 The wrapper exits 2 on `--layout` with `--seed` or `--size`, on an empty value, and on a missing file.
+`--opponents <list|seed>` names the computer players of a seeded game, or takes them from the seed (`README.md`). The wrapper passes the
+value on unchecked. A bad value, or a value without `--game-view` or with a layout, ends the run with exit 4.
+`--load <slot>` runs the game view on the save in a slot of the folder `--saves <folder>` names, and implies `--game-view`. A save comes
+from an earlier run: `play/basic-save.play` saves into `play-out/basic-save/saves/`, and `play/basic-load.play` loads from there.
+The wrapper exits 2 in these cases:
+
+- `--load` without `--saves`
+- `--load` with `--seed`, `--size`, `--layout`, or `--opponents`
+- a `--saves` folder inside the run's own `play-out/<stem>/`, which the wrapper clears.
+
+An empty slot and a refused save end the run with exit 7, and nothing is stored.
+A run without `--saves` keeps its slots in `play-out/<stem>/saves/`. They are part of the stored result. Saves written to a `--saves` folder
+are not, so pass `--fresh` where the run has to write them again.
 `--content <folder>` names the content folder of the run: `content/basic` for the basic set, `"$SIEDLER_DIR"` for the
 install. The wrapper reads no `SIEDLER_DIR` itself. It resolves the folder to its physical absolute path and passes that
 path to Godot, so `content/basic`, `./content/basic`, `content/basic/`, the absolute path, and a symlink to the folder
@@ -269,9 +342,16 @@ size, such as on a display that clamps or scales the window, exits 4 and stores 
   with the stored exit status, which the wrapper exits with. Only a run that exits 0 or 1 is stored. `--fresh` always runs and replaces the
   stored result.
 - The hash covers every tracked or untracked, not ignored file under `src/`, `scenes/`, and `content/` (content and
-  path). It also covers `project.godot`, `OpenSettlers.csproj`, `global.json`, `Directory.Build.props`, the play script, the mode, the
-  layout's path and content, the seed, the size, the content folder's resolved path, the frame rate, and the Godot
-  version.
+  path). It also covers these inputs:
+
+  - `project.godot`, `OpenSettlers.csproj`, `global.json`, and `Directory.Build.props`
+  - the play script, the mode, and the frame rate
+  - the layout's path and content
+  - the seed, the size, and the opponents
+  - the loaded slot, its folder, and its save's content
+  - the content folder's resolved path
+  - the Godot version.
+
   It leaves out `.godot/` and the files of a content folder outside `src/`, `scenes/`, and `content/`, such as the
   install. After a change to such a folder, run with `--fresh`.
 - A failed build prints the build output, starts no Godot, stores nothing, and exits 3. Bad arguments
@@ -477,6 +557,22 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/basic-storehouse.play`, `play/basic-storehouse-split.play`, `play/basic-storehouse-switches.play` (with a pinned digest), and
   `play/basic-storage-panel.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1. They cover a storehouse built
   from a fresh game, the new settlers over two storages, the switch commands, and the storage panel.
+- `play/basic-pause.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: the game is paused, and a shot and a
+  `fast-forward` leave it paused. Two switches, ten presses of one setting, and a flag given in the pause all apply after it. The script checks
+  one switch, and `castle.events.txt` shows both.
+- `layouts/many-flags.jsonc` with `play/basic-flag-limit.play` (`--content content/basic`, no install): four castles and their players' flags fill the
+  first 285 slots of the flag table. A flag placed by a click takes the next slot. A hut at a flag of a late slot is built with the castle's planks.
+- `play/basic-one-step-roads.play` on the game view with `--content content/basic` and no install, seed `1366635253361177`, size 1: a carrier works a road of
+  one step between two flags, and one of the flags is taken down under him. In a second game two flags with such a road lose their land with a guard hut.
+- `layouts/computer-opponent.jsonc` with `play/basic-reload.play` (`--content content/basic`, no install) and `play/reload.play` (the install): the `reload`
+  step takes the state of the running game during an attack and goes on in a game restored from it. Each script ends on the digest that the run without a
+  `reload` ends on. The basic script also reloads a paused game with an open storage panel.
+- `layouts/computer-opponent.jsonc` with `play/basic-save.play` (`--content content/basic`, no install) and `play/save.play` (the install): the
+  game is saved during an attack, with the `save` step and with `F5`, and ends on the digest of a run without a save. `play/basic-load.play` and
+  `play/load.play` then go on with `--load` in a new process and end on the same digest. The basic scripts also save in a pause, fill all ten slots, and
+  refuse a new seed.
+- `play/save-size-8.play` and then `play/load-size-8.play` on the game view, with the install or `--content content/basic`: a game of three computer players on
+  the largest map is saved and goes on in a new process. Both write the same `end.things.txt` and the same digest. The run lines are in each script's header.
 - `play/basic-goods-empty-out.play` on the game view with `--content content/basic`, seed `1234567812345634`, size 1: a castle with no road empties its
   goods out. The flag fills up, the keeper waits at the door, and the stock stays once both outstanding slots are taken.
 - `layouts/castle-falls.jsonc` with `play/castle-falls.play` (the install): a castle falls and its owner plays on with a storehouse.
@@ -490,10 +586,16 @@ script alone. Add a layout only where none of them holds the situation.
   The run line is in each script's header.
 - `play/military-settings.play` on the game view with the install (seed `1234567812345634`, size 1): the military settings of the Settings list, pressed and set, and the castle's defenders and the hinterland occupation changed. The basic set's counterpart is `play/basic-military-settings.play`, listed below.
 - `layouts/war.jsonc` with `play/war.play` (the install) and `play/basic-war.play` (`--content content/basic`, no install): the whole war. The castle sends gold to a border guard hut, the attackers setting is raised, knights attack a second party's guard hut, the fight is won, and the hut is captured, each script ending on a pinned digest. The territory is no play field; the captured hut's owner is the check. The run line is in each script's header.
+- `layouts/game-won.jsonc` with `play/basic-game-won.play` and `layouts/game-lost.jsonc` with `play/basic-game-lost.play` (`--content content/basic`, no install):
+  one side holds the land and all knights. It wins once the buildings it builds in the game bring the weights of all buildings to 50. The scripts read `winner` and
+  show the text of the result. `play/basic-game-alone.play` on the game view shows that a game without an opponent tells none.
 - `layouts/two-players.jsonc` with `play/two-players.play` (the install) and `play/basic-two-players.play` (`--content content/basic`, no install):
   two players with the same economy on mirrored ground, player 1's castle 16 rows south of player 0's. Both castles draw, each
   woodcutter and sawmill has its worker, and each sawmill saws logs of its own woodcutter into planks for its own castle. The run line is in each
   script's header.
+- `layouts/start-parameters.jsonc` with `play/basic-start-parameters.play` (`--content content/basic`, no install): three players with their own
+  start stock levels and settler rates. Each castle holds the goods of its own level, or the exact goods it names. The settlers of all players by
+  tick 800 are those their own rates give.
 - `layouts/military.jsonc` with `play/military-layout.play` (the install) and `play/basic-military-layout.play`
   (`--content content/basic`, no install): the three military types standing finished from a layout, a finished large castle
   taken down with the Remove button, and a large castle site and a watchtower site built to their ends from a castle stock of 20 planks and 20 stones.
@@ -530,12 +632,20 @@ script alone. Add a layout only where none of them holds the situation.
   opponent places a boat builder, and a boat reaches its castle. The run lines are in the script's header.
 - `play/computer-water-road.play` on `layouts/computer-water-road.jsonc`, with the install or `--content content/basic`: the computer
   opponent lays a water road over a lake, and its boatman carries a log across. The run lines are in the script's header.
+- `play/seeded-opponents.play` on the game view with `--opponents 3:40:40:40`, seed `8765432187654321`, and size 1, with the install or
+  `--content content/basic`: a computer player sites its own castle with no layout. A person builds a guard hut near it, and the computer player
+  attacks the hut and captures it. A new seed starts a new game with the same computer player. The run lines are in the script's header.
+- `play/derived-opponents.play` on the game view with `--opponents seed`, seed `1234567812345678`, and size 1, with the install or
+  `--content content/basic`: the seed gives three computer players. A new seed starts a new game with the one computer player that it gives.
+  The dumps list the computer players. The run lines are in the script's header.
 - `play/waterways.play` (the install) and `play/waterways-basic.play` (`--content content/basic`, no install) on
   `layouts/waterways.jsonc`: the whole boat chain through the game view's controls. The computer player's boatman carries
   a log. A person builds a boat builder, raises its planks in the Settings list, and draws a water road with the Road
   button. A boatman carries grain over the lake, and a carrier takes it into the mill. A water road with no road on land
   stays without a boatman. A flag splits the first water road. A half is taken down under its boatman, who walks into
   the castle.
+- `play/map-size-8.play` on the game view with seed `1234567812345634` and size 8, on the basic set or with the install: a castle in the last
+  row of the 512 x 256 map, a woodcutter's hut, and the road between them over the map's edge. It pins no digest.
 - `play/mining-site-history.play` on the game view with the install, seed `4455544685788642`: a coal mine site on the mountain, drawn with the original's scaffold object 185.
 - `play/mining-chain-basic.play` on the game view with `--content content/basic`, seed `4455544685788647`, size 1, and no install.
   `play/mining-chain.play` runs the same seed with the install. Both play the milestone's chain from a fresh game.
@@ -590,7 +700,7 @@ applies it to a game. A layout that does not load therefore fails the unit tests
 
 **The format.** A layout is JSONC, so it allows comments. Its keys draw the map:
 
-- `size`: 1, 2, or 3.
+- `size`: 1 to 8.
 - `seed`.
 - `height` and `terrain`, and optionally `terrainLower`.
 - Optionally `lakes`, a grid of `.` and `L` that sets Flags bit 6 and replaces the derived lake rule.
@@ -599,7 +709,8 @@ applies it to a game. A layout that does not load therefore fails the unit tests
 The entries follow, and the game applies them in the file's order:
 
 - `castle`: `{"x","y"}`, optionally with `stock`, the goods it holds by name, and `settlers`, the settlers that wait in it by job name
-  ([The layout rules](../rules/layouts.md#the-castles-goods)).
+  ([The layout rules](../rules/layouts.md#the-castles-goods)). `stockLevel` and `rate`, each 0 to 40, set its player's start stock level and
+  settler rate ([The castle's start parameters](../rules/layouts.md#the-castles-start-parameters)).
 - `flags`.
 - `roads`: `{"x","y","directions"}`, the start flag and one direction for each step.
 - `buildings`: finished-building entries `{"type","x","y"}`. The type is the stable name of a building type the content set can place,

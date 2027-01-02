@@ -127,6 +127,8 @@
     <None Include="Settlers/worker-walks.txt" Link="worker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Transport/carrier-walks.txt" Link="carrier-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="golden.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="statistics-games.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Application.Tests/statistics.txt" Link="statistics.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Military/attack-launches.txt" Link="attack-launches.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Storage/baker-materials.txt" Link="baker-materials.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Buildings/baker-removals.txt" Link="baker-removals.txt" CopyToOutputDirectory="PreserveNewest" />
@@ -164,6 +166,7 @@
       Link="military-removals.txt"
       CopyToOutputDirectory="PreserveNewest"
     />
+    <None Include="Buildings/one-step-roads.txt" Link="one-step-roads.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Buildings/building-sites.txt" Link="building-sites.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Transport/busy-road-walks.txt" Link="busy-road-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Storage/butcher-materials.txt" Link="butcher-materials.txt" CopyToOutputDirectory="PreserveNewest" />
@@ -229,6 +232,12 @@
     <None Include="Buildings/pig-removals.txt" Link="pig-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Jobs/pig-walks.txt" Link="pig-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Computer/computer-roads.txt" Link="computer-roads.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Computer/seeded-castles.txt" Link="seeded-castles.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Computer/free-game-opponents.txt"
+      Link="free-game-opponents.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
     <None
       Include="Computer/computer-flag-roads.txt"
       Link="computer-flag-roads.txt"

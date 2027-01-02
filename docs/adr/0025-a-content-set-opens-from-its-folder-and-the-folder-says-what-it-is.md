@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0029](0029-the-game-shows-the-original-s-interface-and-opens-on-its-start-menu.md)
+
 Amends [ADR 0015](0015-the-repository-ships-content-sets.md) and
 [ADR 0018](0018-a-content-set-carries-its-own-rules-and-one-flag-picks-it.md).
 

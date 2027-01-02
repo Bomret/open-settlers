@@ -1,3 +1,6 @@
+using System;
+using System.Linq;
+
 namespace OpenSettlers.Application.Computer;
 
 /// <summary>
@@ -24,7 +27,7 @@ public sealed class OpponentFields
     /// <summary>
     /// The byte at <c>+0x162</c>, the player's start stock level (0 to 49, <c>docs/rules/castle.md</c>, "The start stock"); the castle condition
     /// (<c>0x478d97</c>) picks its last factors by it. The player setup writes it (<c>0x42055e</c>); the engine takes it from the setup
-    /// (<see cref="PlayerSetup.StockLevel"/>), and a setup that names none gives the level the game hands its castles.
+    /// (<see cref="PlayerSetup.StockLevel"/>), and a setup that names none gives the level the game is created with.
     /// </summary>
     public byte StartStock { get; set; }
 
@@ -44,8 +47,11 @@ public sealed class OpponentFields
     /// <summary>The word <c>+0x19a</c>: the slot of the building the building review reviews next (<c>docs/rules/computer-building-review.md</c>). Start value 0.</summary>
     public ushort ReviewCursor { get; set; }
 
-    /// <summary>The 25 goal timers (the words <c>+0x402</c> on), which the threshold decay raises (<c>0x42a7ac</c>).</summary>
-    public ushort[] GoalTimers { get; } = new ushort[Goals];
+    /// <summary>
+    /// The 25 goal timers (the words <c>+0x402</c> on), which the threshold decay raises (<c>0x42a7ac</c>). Each starts at <c>0xffff</c>, as the player
+    /// setup <c>0x42055e</c> leaves it, so no goal waits for its timer at the start of a game.
+    /// </summary>
+    public ushort[] GoalTimers { get; } = [.. Enumerable.Repeat(ushort.MaxValue, Goals)];
 
     /// <summary>The number of goal timers.</summary>
     public const int Goals = 25;
@@ -113,4 +119,54 @@ public sealed class OpponentFields
 
     /// <summary>The executor's site lists, which the pruning task keeps clean.</summary>
     public SiteLists Sites { get; } = new();
+
+    /// <summary>The whole state of the computer opponent as values: these fields and its <paramref name="goals"/>.</summary>
+    internal OpponentState State(GoalLists goals) =>
+        new()
+        {
+            Goals = goals.State(),
+            StartStock = StartStock,
+            SiteBits = SiteBits,
+            ExecutorCount = ExecutorCount,
+            ReviewCursor = ReviewCursor,
+            BuildThreshold = BuildThreshold,
+            MilitaryLevel = MilitaryLevel,
+            KnightTotal = KnightTotal,
+            ScanCursor = ScanCursor,
+            GoalTimers = [.. GoalTimers],
+            Ratios = [.. Ratios],
+            Waiting = [.. Waiting],
+            Stock = [.. Stock],
+            Needs = [.. Needs],
+            Counters = Counters.State(),
+            Road = Road.State(),
+            Captured = Captured.State(),
+            Sites = Sites.State(),
+        };
+
+    /// <summary>
+    /// Takes back the state <see cref="State"/> gave, the goals into <paramref name="goals"/>. Throws <see cref="ArgumentException"/> where a list has
+    /// more or fewer values.
+    /// </summary>
+    internal void Restore(OpponentState state, GoalLists goals)
+    {
+        goals.Restore(state.Goals);
+        StartStock = state.StartStock;
+        SiteBits = state.SiteBits;
+        ExecutorCount = state.ExecutorCount;
+        ReviewCursor = state.ReviewCursor;
+        BuildThreshold = state.BuildThreshold;
+        MilitaryLevel = state.MilitaryLevel;
+        KnightTotal = state.KnightTotal;
+        ScanCursor = state.ScanCursor;
+        StateList.Take(state.GoalTimers, GoalTimers, nameof(state.GoalTimers));
+        StateList.Take(state.Ratios, Ratios, nameof(state.Ratios));
+        StateList.Take(state.Waiting, Waiting, nameof(state.Waiting));
+        StateList.Take(state.Stock, Stock, nameof(state.Stock));
+        StateList.Take(state.Needs, Needs, nameof(state.Needs));
+        Counters.Restore(state.Counters);
+        Road.Restore(state.Road);
+        Captured.Restore(state.Captured);
+        Sites.Restore(state.Sites);
+    }
 }

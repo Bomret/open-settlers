@@ -8,6 +8,12 @@ namespace OpenSettlers.Application.History;
 /// </summary>
 public static class EventType
 {
+    /// <summary>
+    /// The first event of a thing that stood when the game was restored from its state (<see cref="Game.Restore"/>): the history before it is not
+    /// part of the state.
+    /// </summary>
+    public const string Restored = "restored";
+
     /// <summary>The castle's placement: the castle, its flag, and its first settlers.</summary>
     public const string PlaceCastle = "place-castle";
 
@@ -459,5 +465,6 @@ public static class EventType
         BuildingFinished,
         LeavesSite,
         SettlerMade,
+        Restored,
     ];
 }

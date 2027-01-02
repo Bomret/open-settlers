@@ -228,4 +228,7 @@ expect knights = 72
 expect swords = 125
 expect shields = 125
 dump chain-done
-expect digest = d4e2b82cfd0075c6
+# Re-pinned for the order of a player's commands of one tick (CommandQueue): they apply in the order given, so the flags, roads, and sites of one tick take their
+# slots in the order of the clicks. Moved parts: the applied commands, those slots, and then the turns, the stock, the settlers, and the generator's draws that
+# follow them. With the earlier queue the earlier pin holds.
+expect digest = 8014040048739a68

@@ -5,8 +5,8 @@ using OpenSettlers.Domain;
 
 namespace OpenSettlers.Tests.Computer;
 
-// The computer opponent's survey inside a game made by GameFactory (docs/rules/computer-survey.md): the factory hands it the game's draws, its flag
-// table, and the castle test, hands the opponent's state the start stock level of the setup, and refuses a computer game that lacks the counter table.
+// The computer opponent's survey inside a game made by GameFactory (docs/rules/computer-survey.md): the factory hands it the game's draws
+// and the castle test, hands the opponent's state the start stock level of the setup, and refuses a computer game that lacks the counter table.
 // No emulator recording holds a whole game, so the survey of the game is compared with what ComputerOpponent.Survey gives for the same world and the
 // same generator state (ComputerSurveyTests compares that survey with the emulator).
 [TestClass]
@@ -211,7 +211,6 @@ public sealed class ComputerSurveyInGameTests
             blocks,
             world.Map,
             (BuildingTable)world.Buildings,
-            world.Flags,
             world.Tables,
             draws,
             player => withCastle && player == 1

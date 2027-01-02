@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
 
 namespace OpenSettlers.Domain.Transport;
 
@@ -11,12 +13,22 @@ namespace OpenSettlers.Domain.Transport;
 public sealed class FlagTable : IReadOnlyList<Flag>
 {
     /// <summary>
-    /// The number of flags the table holds. simplicity: the link keeps the slot in one byte, so a table holds 256 flags.
-    /// The original's limit is set from the machine's memory at start-up and is not recovered (<c>docs/rules/flags.md</c>).
+    /// The number of flags the table holds, the same for every map size. The original's table has 16391 slots (the word <c>+0x258</c>,
+    /// which <c>0x41dbea</c> sets at the program's start) and gives its first slot to a dummy, which this table lacks: the slot n here is the
+    /// slot n + 1 there (<c>docs/rules/item-tables.md</c>).
     /// </summary>
-    public const int Capacity = 256;
+    public const int Capacity = 16390;
 
     readonly List<Flag> _flags = [];
+
+    /// <summary>A table with no flag.</summary>
+    public FlagTable() { }
+
+    /// <summary>A table with a flag, or a free slot, for each entry of <paramref name="state"/> in the order of the slots.</summary>
+    public FlagTable(ImmutableArray<FlagState> state) => _flags.AddRange(state.Select(flag => new Flag(flag)));
+
+    /// <summary>The whole state of the table as values: every slot in order, the free ones with the item their last flag left.</summary>
+    public ImmutableArray<FlagState> State() => [.. _flags.Select(flag => flag.State())];
 
     /// <summary>The number of slots, free ones before the last flag included.</summary>
     public int Count => _flags.Count;

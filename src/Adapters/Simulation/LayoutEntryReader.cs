@@ -344,7 +344,7 @@ sealed class LayoutEntryReader(LayoutProblems problems)
             .FirstOrDefault(n =>
                 n is not ("x" or "y" or "player")
                 && !(road && n == "directions")
-                && !(castle && n is "stock" or "settlers" or "computer")
+                && !(castle && n is "stock" or "stockLevel" or "rate" or "settlers" or "computer")
             );
         if (unknown is not null)
         {
@@ -384,6 +384,19 @@ sealed class LayoutEntryReader(LayoutProblems problems)
 
         Dictionary<Good, int>? stock = null;
         if (castle && entry.TryGetProperty("stock", out var stockEntry) && !ReadStock(name, stockEntry, out stock))
+        {
+            return false;
+        }
+
+        byte? stockLevel = null;
+        byte? settlerRate = null;
+        if (
+            castle
+            && (
+                !ReadStartParameter(name, entry, "stockLevel", out stockLevel)
+                || !ReadStartParameter(name, entry, "rate", out settlerRate)
+            )
+        )
         {
             return false;
         }
@@ -434,8 +447,32 @@ sealed class LayoutEntryReader(LayoutProblems problems)
                 Command = command,
                 Check = stock is null ? null : game => LayoutBuilder.StockRefusal(game, stock),
                 Computer = computer,
+                StockLevel = stockLevel,
+                SettlerRate = settlerRate,
             }
         );
+
+        return true;
+    }
+
+    // The castle's stockLevel or rate key: a whole number from 0 to 40, or null where the entry does not name it. The bars of the free-game screen set
+    // the stock level up to the highest settler rate too (0x46919a).
+    bool ReadStartParameter(string name, JsonElement entry, string key, out byte? parameter)
+    {
+        parameter = null;
+        if (!entry.TryGetProperty(key, out _))
+        {
+            return true;
+        }
+
+        if (!Whole(entry, key, out var value) || value is < 0 or > SettlerSupply.HighestRate)
+        {
+            Fail(name, $"{key} must be a whole number from 0 to {SettlerSupply.HighestRate}");
+
+            return false;
+        }
+
+        parameter = (byte)value;
 
         return true;
     }

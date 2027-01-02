@@ -83,7 +83,7 @@ counts it at the pass 12709.
 ## The step out and the pig
 
 The step out (state `0xb`, `0x43e228`) and the put (state `0xd`, `0x43c6aa`) are the sawmiller's ([the step out](sawmilling.md#the-step-out-and-the-plank)); the pig goes on the flag's first empty place and
-then to a flag that asks for it, a butcher's shop's ([Butchering](butchering.md)), or to the castle. The count of goods made (`0x43e1d0`) is **not ported**.
+then to a flag that asks for it, a butcher's shop's ([Butchering](butchering.md)), or to the castle. The step out counts the good ([the goods made](statistics.md#the-goods-made)).
 
 ## The castle's hand-out
 
@@ -112,6 +112,6 @@ the pig, on the put, and at the door. The `basic` content set draws him as a pin
 ## In the engine
 
 `src/Application/Jobs/PigFarmerRules.cs` is the rules module of the pig farmer (`JobRules<PigFarmer>`): `Start`, `Work` (state `0x25`), and `Turn` (the handler's rank). It stands the pig farmer in a layout (`CanStandInHut`,
-[Settlers and goods in a layout](layouts.md)). The activity is `TendsPigs` (with the stretch in `Phase`). The step out and the put are `HutWork.StepOutWithGood` and `HutWork.PutDownGood`, shared with the sawmiller
+[Settlers and goods in a layout](layouts.md)). The activity is `TendsPigs` (with the stretch in `Phase`). The step out and the put are `HutWork.StepOutWithNewGood` and `HutWork.PutDownGood`, shared with the sawmiller
 and the miller. The building's byte 9 is `Building.FillHigh`. `PigFarmRates` holds the rank base and the growth table the importer reads (`PigFarmerTables`). `layouts/pig-farm.jsonc` with `play/pig-farm.play`
 shows a pig farm working.

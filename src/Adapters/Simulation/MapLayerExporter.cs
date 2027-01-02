@@ -26,7 +26,8 @@ public static class MapLayerExporter
             heights[index] = (byte)(node.Height | node.Owner.Code << 5);
             terrain[index] = (byte)(node.Upper.Code << 4 | node.Lower.Code);
             objects[index] = (byte)(node.Object.Code | (node.WaterTriangle ? 0x80 : 0));
-            // The link takes the byte of the deposit and the lake detail, which are the same bytes.
+            // The link takes the byte of the deposit and the lake detail, which are the same bytes. Of a slot past 255 the layer keeps the
+            // low byte, as the byte at the start of the original's link word does.
             deposits[index] = (byte)(node.Link ?? (node.DepositType << 5 | node.DepositAmount));
         }
 

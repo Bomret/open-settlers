@@ -28,9 +28,10 @@ request clears the job bits (`0x42bbea`, `& 0x83`) and no tool is taken from the
 **Status:** confirmed for the road loop; the goods part of `0x46414d` is in [Goods at a flag](goods.md).
 
 `0x46414d` runs once for each pass in the phases 0 to 31, after the phase step and before the building pass. It handles the
-flags in use whose slot divided by 32 is the phase, in the order of their slots. A flag is therefore handled once for each phase
+flags in use whose slot divided by 32, modulo 32, is the phase, in the order of their slots. A flag is therefore handled once for each phase
 cycle: 33 passes in a game with 33 phases, 33 to 49 passes in a game with 49
-([Timing](timing.md#rules-that-count-passes)). The first flags, slots 0 to 31, belong to phase 0. In a game with 33 phases,
+([Timing](timing.md#rules-that-count-passes)). The first flags, slots 0 to 31, belong to phase 0, and so do the slots 1024 to 1055. These are the program's
+slots. The engine's slots are one lower, and its pass groups those by the same rule ([Item tables](item-tables.md#in-the-engine)). In a game with 33 phases,
 they are handled in the pass with the number 32 of a game. After the flag's goods it
 reaches `Flag_VisitRoads` at `0x464c36`, which looks at each direction from north (5) to east (0) that holds a road. The
 rules below are for a road that is not busy (fewer than three of the flag's goods head along it); a busy road is
@@ -45,7 +46,7 @@ rules below are for a road that is not busy (fewer than three of the flag's good
   (`0x42b455`, for a land road; a water road asks `0x42b4bc`). A request that finds no carrier sets status bit 7, so the flag
   makes no more requests, for any of its roads, until the retry scan has cleared the bit.
 - The retry scan (`0x428728`) clears bit 7 of the status of a window of flags from a cursor (`+0x56`) that wraps at the end
-  of the table: the window is the buildings' (16, 30, or 55 by map size), the scan stops after 10 flags that had the bit set.
+  of the table: the window is the buildings' (16 to 500 by map size). The scan stops after 10 flags that had the bit set.
   It is the building scan of [Settlers](settlers.md#the-retry-scan) with the flag table's items (70 bytes) and bit 7.
 
 A road split by a flag ([Roads](roads.md#a-flag-on-a-road)) leaves the half without the old carrier with its road bytes at the
@@ -182,7 +183,8 @@ A capture dismisses through the same walk, so it does the same to him (**confirm
   `0x51 + direction`, and the heading the direction less 6; at the next turn after the timer the carrier tries the same
   direction again. A step tried again goes through the table at `0x43adea`, whose six entries (`0x43b83a`, `0x43ba9f`,
   `0x43be55`, `0x43c0c0`, `0x43c20a`, `0x43c350`) enter the step routines after their check for the flag at the end of the
-  road: a step tried again is never a last step. A step in state 3 leaves byte 15 as it is; only the step of state 2
+  road: a step tried again is never a last step. A step out of a flag is none either. After the exchange at the flag (`0x43af07`), the carrier steps at `0x43b410`
+  through the table at `0x43b423`. That table holds the same six entries. A step in state 3 leaves byte 15 as it is; only the step of state 2
   (`0x43a64c`) clears it. A step east, south-east, or south onto a settler coming the other way, whose own heading is that direction's opposite
   less 6, passes it instead ([Settlers](settlers.md#walking-home), *Passing*; `HeadOnPassTests` reaches it with two carriers).
 - **The last step.** Where the next node is the flag at the end of the road and the carrier's mode is 0, the carrier stays on
@@ -230,8 +232,13 @@ names the flag the engine holds (the carrier s6 of `src/Adapters.Tests/Buildings
 0x43, 3, and 0xe keep the low word of the address while the carrier carries no good. The word at 12 is a good's
 destination only where byte 11 is not 0.
 
-So the carrier of a road stands on the node of the road next to the flag at the road's far end, the end its storage's flag was
-not marked from, however long the road.
+So the carrier of a road of two or more steps stands on the node of the road next to the flag at the road's far end. That is the
+end its storage's flag was not marked from.
+
+**A road of one step** has no node between its flags, so every step of its carrier is a step out of a flag. He never takes state 0x42: he
+walks to and fro between the two flags, and his wait at a flag is the exchange there. **Emulated:** `join` in
+`src/Adapters.Tests/Buildings/one-step-roads.txt` (the carrier of slot 5 walks between 16,6 and 17,7 from the pass 135 on, until the
+take-down of the flag 17,7 at the pass 900). `RemovalLogicTests` holds the rule on made-up tables.
 
 ## Drawing
 
@@ -303,7 +310,6 @@ The overlays of the boat and of the walker take the player's color, as a carrier
   counters at `+0x14` and `+0x18` of a 120-byte item).
 - The passing of two settlers on a road (ported: [Settlers](settlers.md#walking-home)), and a carrier that goes home when its road goes
   away (ported: [Removal](removal.md#taking-a-road-down)).
-- Which flags' carriers a flag pass of a player with a computer opponent sees: the phase count (33) is inferred.
 - A carrier released from a busy road whose road is taken down before it reaches a flag: the removal's gather skips a marked
   carrier, and what the original does with it is not recovered.
 - What a carrier that walked home does in the castle after it enters: in `drain` it comes out and goes in again every 82 passes

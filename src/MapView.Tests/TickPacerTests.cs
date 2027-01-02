@@ -59,6 +59,67 @@ public sealed class TickPacerTests
         pacer.Due(0.3).Should().Be(3);
     }
 
+    // Runs the ticks that fall due in frames of 0.1 s, as the game view does.
+    static void RunFrames(TickPacer pacer, Game game, int frames)
+    {
+        for (var frame = 0; frame < frames; frame++)
+        {
+            for (var due = pacer.Due(0.1); due > 0; due--)
+            {
+                game.Tick();
+            }
+        }
+    }
+
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(1000)]
+    public void APausedGameKeepsItsDigestHoweverLongThePauseLastsAndRunsOnFromItsTickWithNoBacklog(int frames)
+    {
+        var game = WoodcuttingWorld.World(true, out _);
+        var pacer = new TickPacer();
+        RunFrames(pacer, game, 8);
+        var (tick, digest) = (game.TickCount, game.Digest());
+
+        pacer.TogglePause();
+        RunFrames(pacer, game, frames);
+
+        pacer.Paused.Should().BeTrue();
+        game.TickCount.Should().Be(tick);
+        game.Digest().Should().Be(digest);
+
+        pacer.TogglePause();
+        RunFrames(pacer, game, 8);
+
+        pacer.Paused.Should().BeFalse();
+        game.TickCount.Should().Be(tick + 10, because: "0.8 s are 10 ticks, and the pause adds none");
+    }
+
+    [TestMethod]
+    public void AShotOfAPausedGameLeavesItPaused()
+    {
+        var pacer = new TickPacer();
+        pacer.TogglePause();
+
+        pacer.ShotTaken();
+
+        pacer.Due(0.3).Should().Be(0);
+        pacer.Paused.Should().BeTrue();
+    }
+
+    [TestMethod]
+    public void ANewGameStartsUnpaused()
+    {
+        var pacer = new TickPacer();
+        pacer.TogglePause();
+        pacer.Paused.Should().BeTrue();
+
+        pacer.Reset();
+
+        pacer.Paused.Should().BeFalse();
+        pacer.Due(0.3).Should().Be(3);
+    }
+
     [TestMethod]
     public void TheSpeedStepsThroughTheFactorsOfTheHistoryEditionAndBackToNormal()
     {
@@ -94,6 +155,25 @@ public sealed class TickPacerTests
         }
 
         pacer.Due(10).Should().Be(32, because: "a 10 s frame at 8x holds 1000 ticks; 4 times 8 run");
+    }
+
+    [TestMethod]
+    public void ThePacerCountsTheTicksItDropsAndNoneOfAPause()
+    {
+        var pacer = new TickPacer();
+
+        pacer.Due(0.3);
+        pacer.Dropped.Should().Be(0, because: "3.75 ticks are within the bound of 4");
+
+        pacer.Due(1);
+        pacer.Dropped.Should().Be(9, because: "0.75 carried and 12.5 make 13 whole ticks, and 4 of them run");
+
+        pacer.Due(0.8);
+        pacer.Dropped.Should().Be(15, because: "10 ticks fell due, and 4 of them run");
+
+        pacer.TogglePause();
+        pacer.Due(100);
+        pacer.Dropped.Should().Be(15, because: "no tick falls due in a pause");
     }
 
     [TestMethod]

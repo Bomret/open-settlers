@@ -65,6 +65,7 @@ public sealed class SimulationBoundaryTests
     static GameParts PartsOf(params ICommandHandler[] handlers) =>
         new()
         {
+            Start = null!,
             Tables = null!,
             Map = null!,
             Storages = null!,
@@ -79,6 +80,7 @@ public sealed class SimulationBoundaryTests
             History = null!,
             Causes = null!,
             Clock = null!,
+            Statistics = null!,
             Draws = null!,
             Movement = null!,
             Behaviours = null!,

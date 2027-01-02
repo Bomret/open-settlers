@@ -124,7 +124,7 @@ sealed class LayoutReader(string file)
     {
         if (entry.ValueKind != JsonValueKind.Number || !entry.TryGetInt32(out var value))
         {
-            Fail("size", "must be a whole number, 1, 2, or 3");
+            Fail("size", "must be a whole number from 1 to 8");
 
             return null;
         }

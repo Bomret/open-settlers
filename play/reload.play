@@ -1,0 +1,28 @@
+# The run goes on in a game restored from the state of the running one (the reload step, ADR 0030), on layouts/computer-opponent.jsonc with the History Edition's
+# art and rules: play/basic-reload.play does the same on the basic set. The reload at the tick 16000 comes while player 1's knights attack player 0's
+# guard hut at 12,14, which they capture at 16081. The run ends at the tick and the digest play/computer-opponent.play ends at without a reload
+# (ComputerOpponentLayoutTests pins it). Run it with the install in SIEDLER_DIR:
+#   sh tools/play-run.sh reload --layout layouts/computer-opponent.jsonc --content "$SIEDLER_DIR" --fps 10
+wait 0.3
+name home 22 14 castle
+name target 12 14 guard-hut
+fast-forward until ticks >= 15990 max 17000
+wait 0.3
+list before
+shot before 12 14 6
+fast-forward until ticks >= 16000 max 17000
+expect target.player = 0
+expect-event target attack-launched
+list attack
+reload
+list attack-reloaded
+expect home.player = 1
+expect-event target restored cause restore
+wait 0.3
+shot after 12 14 6
+fast-forward until ticks >= 17000 max 18000
+expect target.player = 1
+expect-event target captured
+expect digest = 62de81efb21e3adb
+wait 0.3
+shot captured 12 14 6

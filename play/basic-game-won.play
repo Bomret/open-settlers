@@ -1,0 +1,58 @@
+# The win of player 0 (docs/rules/statistics.md) on layouts/game-won.jsonc with the basic content set. Player 0 is above both marks from the start, and the
+# castles of both players weigh 12 each. So nobody wins before the weights of all buildings reach 50: two large castles of 10 make 44, and the third makes 54.
+# The checks run every 1500 clock units, 15 seconds. The line under the bar shows the win for 10 seconds of real time, a pause included (the shots "told" and "gone").
+# The game then runs on, the winner stands, and the text does not come back (the shot "later"). Run it with no install:
+#   sh tools/play-run.sh basic-game-won --layout layouts/game-won.jsonc --content content/basic --fps 10
+wait 0.3
+expect winner = none
+button Large castle
+click-tile 13 8
+button Large castle
+wait 0.3
+button Large castle
+click-tile 7 8
+button Large castle
+wait 0.3
+button Large castle
+click-tile 10 11
+button Large castle
+wait 0.3
+expect-count building = 12
+button Road
+click-tile 11 9
+click-tile 12 9
+click-tile 13 9
+click-tile 14 9
+button Road
+wait 0.3
+button Road
+click-tile 11 9
+click-tile 10 9
+click-tile 9 9
+click-tile 8 9
+button Road
+wait 0.3
+button Road
+click-tile 11 9
+click-tile 11 10
+click-tile 11 11
+click-tile 11 12
+button Road
+wait 0.3
+shot sites
+name second 7 8 large-castle
+name third 10 11 large-castle
+fast-forward until winner = 0 max 30000
+wait 0.3
+expect second.constructing = false
+expect third.constructing = false
+shot told
+dump told
+press P
+wait 10
+shot gone
+press P
+fast-forward until ticks >= 30000 max 30000
+expect winner = 0
+wait 0.3
+shot later

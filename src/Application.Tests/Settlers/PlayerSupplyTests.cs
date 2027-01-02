@@ -7,7 +7,7 @@ using OpenSettlers.Domain;
 namespace OpenSettlers.Tests.Settlers;
 
 // The settler supply and the settler cap of each player in the game (docs/rules/new-settlers.md): every player's castle starts its own
-// supply at the game's one settler rate, and the table's slots are shared among the players by the land each owns (0x42a3f1, 0x42a567).
+// supply, and the table's slots are shared among the players by the land each owns (0x42a3f1, 0x42a567). The games of these tests give every player one rate.
 // Games of two players on a flat map of 64 by 64 nodes, the castles 32 rows apart.
 [TestClass]
 public sealed class PlayerSupplyTests

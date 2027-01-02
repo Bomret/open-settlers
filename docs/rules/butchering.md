@@ -68,7 +68,7 @@ So one pig takes one stretch of `0x5ff` clock units, about 190 passes, and one p
 ## The step out and the meat
 
 The step out (state `0xb`, `0x43e228`) and the put (state `0xd`, `0x43c6aa`) are the sawmiller's ([the step out](sawmilling.md#the-step-out-and-the-plank)); the meat goes on the flag's
-first empty place and then to a flag that asks for it or to the castle. No flag asks for meat yet: the mines are M7's. The count of goods made (`0x43e1d0`) is **not ported**.
+first empty place and then to a flag that asks for it or to the castle. The mines ask for meat ([Mining](mining.md#the-request-for-food)). The step out counts the good ([the goods made](statistics.md#the-goods-made)).
 
 ## The castle's hand-out
 
@@ -97,4 +97,4 @@ node held, on the step out with the meat, on the put, and at the door. The `basi
 
 `src/Application/Jobs/ButcherRules.cs` is the rules module of the butcher (`JobRules<Butcher>`): `Start`, `Work` (state `0x26`), and `Turn` (the handler's rank). It stands the butcher in a layout
 (`CanStandInHut`, [Settlers and goods in a layout](layouts.md)), with the knife from the castle's stock. The activity is `Butchers` (with `Working`). The step out and the put are
-`HutWork.StepOutWithGood` and `HutWork.PutDownGood`, shared with the sawmiller and the miller. `layouts/butcher.jsonc` with `play/butcher.play` shows a shop working.
+`HutWork.StepOutWithNewGood` and `HutWork.PutDownGood`, shared with the sawmiller and the miller. `layouts/butcher.jsonc` with `play/butcher.play` shows a shop working.

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 
 namespace OpenSettlers.Domain.World;
 
@@ -12,6 +14,26 @@ namespace OpenSettlers.Domain.World;
 public sealed class Map(MapSize size)
 {
     readonly Node[] _nodes = new Node[size.Width * size.Height];
+
+    /// <summary>
+    /// A map in the state <paramref name="state"/> holds. Throws <see cref="ArgumentException"/> where the state holds another number of nodes than its
+    /// size has.
+    /// </summary>
+    public Map(MapState state)
+        : this(state.Size)
+    {
+        if (state.Nodes.Length != _nodes.Length)
+        {
+            throw new ArgumentException(
+                $"A map of size {state.Size.Value} has {_nodes.Length} nodes, and the state holds {state.Nodes.Length}.",
+                nameof(state)
+            );
+        }
+
+        state.Nodes.CopyTo(_nodes);
+        Generator = state.Generator;
+        Resource1Total = state.Resource1Total;
+    }
 
     /// <summary>The size the map was made for.</summary>
     public MapSize Size { get; } = size;
@@ -78,6 +100,16 @@ public sealed class Map(MapSize size)
             return deposits;
         }
     }
+
+    /// <summary>The whole state of the map as values, which later changes of the map leave alone.</summary>
+    public MapState State() =>
+        new()
+        {
+            Size = Size,
+            Nodes = [.. _nodes],
+            Generator = Generator,
+            Resource1Total = Resource1Total,
+        };
 
     /// <summary>The index of a node; the column and the row wrap at the edges.</summary>
     public int Index(int x, int y) => (y & (Size.Height - 1)) * Size.Width + (x & (Size.Width - 1));

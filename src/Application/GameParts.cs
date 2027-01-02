@@ -8,6 +8,9 @@ namespace OpenSettlers.Application;
 /// </summary>
 public sealed class GameParts
 {
+    /// <summary>What the game is started with.</summary>
+    public required StartParameters Start { get; init; }
+
     /// <summary>The rule tables.</summary>
     public required RuleTables Tables { get; init; }
 
@@ -97,6 +100,9 @@ public sealed class GameParts
 
     /// <summary>The settler supply of each player, or null in a game that does not run it.</summary>
     public SettlerSupplies? Supplies { get; init; }
+
+    /// <summary>The statistics and the winner.</summary>
+    public required Statistics Statistics { get; init; }
 
     /// <summary>The digest port.</summary>
     public required IGameDigest Digest { get; init; }

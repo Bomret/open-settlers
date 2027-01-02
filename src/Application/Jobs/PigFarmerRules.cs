@@ -10,9 +10,9 @@ namespace OpenSettlers.Application.Jobs;
 /// pigs the building holds may grow (a draw against the program's table). After the sixth stretch the building may give a pig: always at 8
 /// held, never below 4, and with the odds of the held count in 20 between. A pig goes out as the sawmiller's plank does (state 0xb,
 /// <c>0x43e1d0</c>, then <see cref="HutWork.PutDownGood"/>). Where no pig is given the work goes on with the next round, or, with the odds of
-/// 1 in 16, waits for a new grain. **Not ported:** the player statistic the step out counts (the goods made). It is the rules module of the
+/// 1 in 16, waits for a new grain. The step out counts the good for the player's statistics. It is the rules module of the
 /// pig farmer job (<see cref="JobRules{TJob}"/>) and takes the movement, the flag table, the history, the draws, and the step out with a
-/// good (<see cref="HutWork.StepOutWithGood"/>) from the <see cref="JobParts"/>.
+/// good (<see cref="HutWork.StepOutWithNewGood"/>) from the <see cref="JobParts"/>.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class PigFarmerRules(JobParts parts) : JobRules<PigFarmer>(parts)
@@ -129,7 +129,7 @@ public sealed class PigFarmerRules(JobParts parts) : JobRules<PigFarmer>(parts)
         _history.RecordSettler(slot, EventType.TendsPigs, Cause.Settlers);
         if (done)
         {
-            _hut.StepOutWithGood(slot, settler);
+            _hut.StepOutWithNewGood(slot, settler);
         }
     }
 

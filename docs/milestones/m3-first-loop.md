@@ -39,8 +39,7 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
 
 - `0x4422c5`: known. Places a flag on the node the evaluator judged; with `0x45d7ad`, `0x449f58`, and `0x44a0aa`:
   [Flags](../rules/flags.md). Its second caller `0x440c24` (the click handler) is not recovered: open lead.
-- The flag table's slot limit (state `+0x258`, set by `0x41dbea` from a start-up value): open lead, inferred. The
-  engine holds 256 flags.
+- The flag table's slot limit (state `+0x258`, set by `0x41dbea`): known. [The limit](../rules/flags.md#the-limit).
 - The flag's colour bits in the object byte (`0x44db26`): open lead, inferred. The engine draws entry 1378 always.
 - `0x442002`, `0x44b6ce`, the click step `0x443f62` to `0x44477f` of `0x440c24`, the commit `0x444e68`, and the road
   strips `0x428008`, `0x428105`, and `0x4281cc`: known. Drawing a road, what it writes, and how it is drawn:
@@ -89,9 +88,9 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
 ## The first walk (open leads, inferred values)
 
 - The woodcutter's hut is the building type 2 and its worker job 5 (known: [Woodcutting](../rules/woodcutting.md#the-hut-and-the-job)),
-  its sprite entry 1418 (known: the draw stub `0x44e63b`). Its object code (2), its site rule (node state 5, site 3 or 4), and the
-  marks on its node (flag bits `0x42`, and `0x10` on its flag's node) are inferred; no run places a building. Lead: the
-  building placement routine (the click handler `0x440c24` reaches it) and a Windows run that places a hut. The type 1 and job 11 that
+  its sprite entry 1418 (known: the draw stub `0x44e63b`). Its object code (2) and its site rule (a site of 3 or more) are known
+  ([Mining buildings](../rules/mining-buildings.md#the-mine-site)). The marks on its node (flag bits `0x42`, and `0x10` on its flag's
+  node) are known too ([Settlers](../rules/settlers.md#the-request)). The type 1 and job 11 that
   the first walk was read with are another hut's and worker's (the work at `0x433f71`: a node with no object by the water, likely a
   fisherman's).
 - The settler's drawing follows the figure word and the tables at `0x4501a1` and `0x4503c5`
@@ -111,14 +110,14 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
   (**inferred**): the count of blocked turns of a walking settler, the step against a chain of blocked settlers, the second and
   third rings and the last phase of the random search. The counting back of a good (`0x462c8d`) is ported and matches the emulator for
   a log with the castle as its destination ([Removal](../rules/removal.md#a-good-that-is-lost)). The free walk's passing of
-  settlers and its check of a node marked solid, and the handlers of the object codes from
-  `0x67` (`0x428eb8`): likely, not ported ([Woodcutting](../rules/woodcutting.md#open-leads)).
+  settlers and its check of a node marked solid, and the handlers of the object codes from `0x69` (`0x428eb8`): likely, not ported
+  ([Woodcutting](../rules/woodcutting.md#open-leads)).
 - The drawing of the walk home is confirmed by the `walk-home`, `dismissed`, and `dismissed-with-log` recordings: the state `0x19` is drawn
   (the frame `0x52` picks the sequence) and the state `0x1c` is not ([Settlers](../rules/settlers.md#the-draw-path-emulated)).
 - The drawing of the goods on a flag (`0x44db26`, `0x44de9a`): the place offsets and the sprite entry 320 plus the good (a log is
   entry 327) are read from the decompile and **inferred**; no emulator or debugger run of the draw confirms them. Lead: run `0x44db26`
   in the emulator with a flag that holds a log and read the position and entry `0x44de9a` hands the blit.
-- The hut's node and flag marks (`0x42`, `0x10`) that the `wood` verb writes by hand are **inferred** (above); the expected walk of
+- The `wood` verb writes the hut's node and flag marks (`0x42`, `0x10`) by hand, as the placement does (above). The expected walk of
   the woodcutter in `wood-walks.txt` depends on them.
 - The flag's deposit move (`0x449f58`): a byte with type bits and amount 0 moving to the first empty neighbour, and the move across
   the column wrap, are **inferred** from the decompile. Lead: an emulator verb that sets a map byte before `flagput`, then a case
@@ -128,7 +127,8 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
   `1234,5678,9ABC` map every second road found crosses the hut's node or a road node. So a map or verb that lays the roads is
   needed. The carrier request with no job-0 or job-21 settler is tested by emptying the castle's table of waiting
   settlers through an internal seam.
-- The phase count of a game with one player and no computer opponent (33, inferred from `0x42055e`).
+- The phase count of a game with one player and no computer opponent is known: 33
+  ([Computer player](../rules/computer-player.md#the-player-setup)).
 - The passing of two settlers going opposite ways and the walk home (mode 254) are known and ported
   ([Settlers](../rules/settlers.md#walking-home)). A blocked step is settled: the settler tries it again
   ([Settlers](../rules/settlers.md#the-walk)).

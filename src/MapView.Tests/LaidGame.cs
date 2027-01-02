@@ -19,11 +19,11 @@ static class LaidGame
         """;
 
     /// <summary>A game with the layout entries applied (<see cref="Built"/> unless the test gives others).</summary>
-    public static Game Laid(string extra = Built)
+    public static Game Laid(string extra = Built, int keptEvents = EventStore.Limit)
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + extra), "test.jsonc");
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
-        var game = LayoutGames.NewGame(read.Layout!);
+        var game = LayoutGames.NewGame(read.Layout!, keptEvents);
         read.Layout!.Apply(game).Should().BeNull();
 
         return game;

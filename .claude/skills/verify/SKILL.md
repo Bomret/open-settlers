@@ -15,7 +15,7 @@ holds the full contract of the play-run wrapper. This file is the short path thr
 From the repository root, run the play-run wrapper in the background:
 
 ```sh
-mise run play -- <stem> --content <folder> [--layout layouts/<file>.jsonc | --game-view --seed <seed> --size <n>] --fps 10 --fresh
+mise run play -- <stem> --content <folder> [--layout layouts/<file>.jsonc | --game-view --seed <seed> --size <n> [--opponents <list|seed>] | --load <slot> --saves <folder>] --fps 10 --fresh
 ```
 
 `<stem>` names the play script `play/<stem>.play` (see `## Drive`). `--content` names the content folder:
@@ -28,8 +28,10 @@ Readiness is the wrapper's exit, since a play run ends by itself:
 
 - `0`: the run finished, and every `expect` held.
 - `1`: a failed `expect`, or a problem in the script. Read the output for the step.
-- `2`: bad arguments. `3`: the build failed, and its output is printed. `4`: the window started at a size other
-  than 1280 x 720, and nothing is stored. `6`: the run outlasted its timeout and was stopped, and nothing is stored.
+- `2`: bad arguments. `3`: the build failed, and its output is printed. `4`: the window started at a size other than
+  1280 x 720, or `--opponents` has a bad value or stands without `--game-view` or with a layout. Nothing is stored.
+  `6`: the run outlasted its timeout and was stopped, and nothing is stored. `7`: the save slot of `--load` is empty
+  or its save is refused, and nothing is stored.
 
 A code-style violation fails the build with exit 3 (`docs/agents/verification.md`).
 

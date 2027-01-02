@@ -253,32 +253,74 @@ public sealed class Removal(
     }
 
     // 0x462e1d: the road through the node is taken down, from the node's first two road bits; false where the node holds no two
-    // directions among 0 to 5 or no road passes it.
+    // directions among 0 to 5 or no road passes it. On a flag the two bits are two roads, and both go (TakeDownFrom).
     bool TakeRoadDownAt(int index)
     {
         var nodeRoads = Map.At(index).Roads;
-        if (RoadThrough(index) is not { } road || nodeRoads.Count < 2)
-        {
-            return false;
-        }
-
-        if (RoadBits(nodeRoads) is not { } bits)
+        if (nodeRoads.Count < 2 || RoadBits(nodeRoads) is not { } bits)
         {
             return false;
         }
 
         var (first, second) = bits;
+        if (Map.At(index).FlagMark)
+        {
+            // 0x444b29 walks the first and the last direction to a flag, and where one leads to none nothing goes.
+            var slot = Map.At(index).LinkedSlot;
+            if (roads.RoadAt(slot, first) is null || roads.RoadAt(slot, nodeRoads.Last) is null)
+            {
+                return false;
+            }
 
-        // A road has no ID: its cause names the flag it leaves from.
+            TakeDownFrom(index, first);
+            TakeDownFrom(index, second);
+
+            return true;
+        }
+
+        if (RoadThrough(index) is not { } road)
+        {
+            return false;
+        }
+
+        Raze(
+            road,
+            () =>
+            {
+                TakeRoadDown(index, first);
+                TakeRoadDown(index, second);
+            }
+        );
+
+        return true;
+    }
+
+    // The road that leaves the flag on the node in the direction is taken down, both its ends included: the step along a road of one step
+    // (0x463204) ends at the other flag, and this flag loses its end of the road the same way. Nothing goes where no road leaves it there.
+    void TakeDownFrom(int flagNode, int direction)
+    {
+        if (roads.RoadAt(Map.At(flagNode).LinkedSlot, direction) is { } road)
+        {
+            Raze(
+                road,
+                () =>
+                {
+                    TakeRoadDown(flagNode, direction);
+                    EndOfRoad(flagNode, direction);
+                }
+            );
+        }
+    }
+
+    // A road goes: its bits and ends by takeDown, then the road itself. A road has no ID: its cause names the flag it leaves from.
+    void Raze(Road road, Action takeDown)
+    {
         var outer = _raze;
         _raze ??= Cause.Razed(history.FlagId(road.FromSlot)) with { Sender = sender?.Invoke() };
-        TakeRoadDown(index, first);
-        TakeRoadDown(index, second);
+        takeDown();
         roads.Remove(road);
         _raze = outer;
         carriers.ForgetCause(road);
-
-        return true;
     }
 
     // The take-down and the split walk from a node along its first two road bits (0x462e1d, 0x4662e2); a second bit found at 4
@@ -678,7 +720,7 @@ public sealed class Removal(
 
     /// <summary>
     /// 0x462153: the flag on the node is taken down with no check of the click (public for the test of the join of two water
-    /// roads, whose flag the original's click refuses). A flag with roads (the check allows two) joins its two roads into one
+    /// roads, whose flag the original's click refuses). A flag with two roads (the check allows no other number) joins them into one
     /// between the flags at their far ends; the flag then goes as a flag with no road does: the node loses its flag mark, object,
     /// and link, the settlers on their way to it go home, the goods that lie on it are counted lost, and its slot is free.
     /// </summary>
@@ -807,20 +849,33 @@ public sealed class Removal(
     // debugger run reaches it. Open lead in docs/milestones/m3-first-loop.md (more settlers on a joined road than its class holds).
     void JoinRoads(int index, int slot)
     {
-        // **Inferred:** bit 4 with no road there is the mark of a hut standing at the flag (PlaceBuilding), no road bit. Nothing
+        // **Inferred:** a bit with no road there is the mark of a hut standing at the flag (PlaceBuilding), no road bit. Nothing
         // shows that the original (0x462153) masks it so: its click refuses a flag with a hut (ClickClass) and a hut's removal
         // clears the mark first, so only a direct TakeFlagDown reaches this. A guard for a state the original's input never reaches.
-        var nodeRoads = roads.RoadAt(slot, 4) is null ? Map.At(index).Roads.Without(4) : Map.At(index).Roads;
-        if (nodeRoads.IsEmpty)
+        var ways = Enumerable.Range(0, 6).Where(direction => roads.RoadAt(slot, direction) is not null).ToList();
+
+        // **Stand-in** (ADR 0026; docs/rules/removal.md, "A road of one step at a lost flag"): the original joins the first road and the last
+        // whatever their number. With one road it joins the road with itself, and with more than two it leaves the others with no end. Here
+        // the roads between the first and the last go, and so does a road that is both.
+        foreach (var between in ways.Skip(1).SkipLast(1))
+        {
+            TakeDownFrom(index, between);
+        }
+
+        if (
+            ways.Count == 0
+            || roads.RoadAt(slot, ways[0]) is not { } roadA
+            || roads.RoadAt(slot, ways[^1]) is not { } roadB
+        )
         {
             return;
         }
 
-        var first = nodeRoads.First;
-        var last = nodeRoads.Last;
-
-        if (roads.RoadAt(slot, first) is not { } roadA || roads.RoadAt(slot, last) is not { } roadB)
+        var (first, last) = (ways[0], ways[^1]);
+        if (roadA == roadB)
         {
+            TakeDownFrom(index, first);
+
             return;
         }
 

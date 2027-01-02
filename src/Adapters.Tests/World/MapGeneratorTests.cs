@@ -18,41 +18,43 @@ public sealed class MapGeneratorTests
 {
     static readonly string[] Seeds = ["1234,5678,9ABC", "6359,A0D2,B4FA", "FFFF,0001,8001"];
 
-    public static IEnumerable<object[]> Passes => Enum.GetValues<MapPass>().Select(pass => new object[] { pass });
+    public static IEnumerable<object[]> SizesAndSeeds =>
+        MapSize.Offered.SelectMany(size => Seeds.Select(seed => new object[] { size.Value, seed }));
 
     [TestMethod]
-    [DynamicData(nameof(Passes))]
+    [DynamicData(nameof(SizesAndSeeds))]
     [TestCategory(Needs.Install)]
-    public void EveryPassMatchesTheEmulatorForEverySizeAndSeed(MapPass pass)
+    public void EveryPassMatchesTheEmulatorForEverySizeAndSeed(int sizeValue, string seed)
     {
-        var expected = ExpectedLines().Where(line => line.Pass == pass).ToList();
+        var expected = ExpectedLines().Where(line => line.StartsWith($"{sizeValue} {seed} ")).ToList();
+        expected.Should().HaveCount(Enum.GetValues<MapPass>().Length, because: "the recording holds every pass");
 
-        var actual = new List<ExpectedLine>();
-        foreach (var size in MapSize.Offered)
-        {
-            foreach (var seed in Seeds)
-            {
-                actual.Add(Observe(size, ParseSeed(seed)).Single(line => line.Pass == pass));
-            }
-        }
-
-        actual.Select(line => line.Text).ToList().Should().Equal(expected.Select(line => line.Text).ToList());
+        Observe(MapSize.Offered[sizeValue - 1], ParseSeed(seed)).Should().Equal(expected);
     }
 
     [TestMethod]
     public void TheOfferedSizesAreThoseTheEmulatorFindsFromTheSizeValue()
     {
-        // Emulator: gen:1:... gives width=32 height=32, gen:2:... 64 by 32, gen:3:... 64 by 64.
+        // Emulator: the first line of gen:N:1234,5678,9ABC gives the width and the height of the size value N.
         MapSize
             .Offered.Select(size => (size.Value, size.Width, size.Height))
             .ToArray()
             .Should()
-            .Equal([(1, 32, 32), (2, 64, 32), (3, 64, 64)]);
+            .Equal([
+                (1, 32, 32),
+                (2, 64, 32),
+                (3, 64, 64),
+                (4, 128, 64),
+                (5, 128, 128),
+                (6, 256, 128),
+                (7, 256, 256),
+                (8, 512, 256),
+            ]);
     }
 
     [TestMethod]
     [DataRow(0)]
-    [DataRow(4)]
+    [DataRow(9)]
     [DataRow(-1)]
     public void ASizeOutsideTheOriginalsSetIsRefusedWithAMessage(int value)
     {
@@ -60,7 +62,7 @@ public sealed class MapGeneratorTests
 
         accepted.Should().BeFalse();
         size.Should().BeNull();
-        problem.Should().Be($"the map size {value} is not one of the sizes the original offers: 1, 2, 3");
+        problem.Should().Be($"the map size {value} is not one of the sizes the original offers: 1 to 8");
     }
 
     [TestMethod]
@@ -76,7 +78,7 @@ public sealed class MapGeneratorTests
                 W1 = 2,
                 W2 = 3,
             },
-            4,
+            9,
             (_, _, _) => passes++,
             out var map,
             out var problem
@@ -419,41 +421,35 @@ public sealed class MapGeneratorTests
         return steps;
     }
 
-    static IEnumerable<ExpectedLine> Observe(MapSize size, MapSeed seed)
+    static List<string> Observe(MapSize size, MapSeed seed)
     {
-        var lines = new List<ExpectedLine>();
+        var lines = new List<string>();
         MapGenerator.Generate(
             TestProgram.Tables(),
             seed,
             size,
             (pass, map, generator) =>
                 lines.Add(
-                    new ExpectedLine
-                    {
-                        Pass = pass,
-                        Text =
-                            $"{size.Value} {Format(seed)} {pass} {generator.W0:X4},{generator.W1:X4},{generator.W2:X4}"
-                            + (
-                                pass == MapPass.Seed
-                                    ? ""
-                                    : " "
-                                        + string.Join(
-                                            " ",
-                                            Enum.GetValues<MapLayer>().Select(layer => $"{map.Digest(layer):X16}")
-                                        )
-                            )
-                            + (pass == MapPass.CountResource1 ? $" total={map.Resource1Total}" : ""),
-                    }
+                    $"{size.Value} {Format(seed)} {pass} {generator.W0:X4},{generator.W1:X4},{generator.W2:X4}"
+                        + (
+                            pass == MapPass.Seed
+                                ? ""
+                                : " "
+                                    + string.Join(
+                                        " ",
+                                        Enum.GetValues<MapLayer>().Select(layer => $"{map.Digest(layer):X16}")
+                                    )
+                        )
+                        + (pass == MapPass.CountResource1 ? $" total={map.Resource1Total}" : "")
                 )
         );
 
         return lines;
     }
 
-    static IEnumerable<ExpectedLine> ExpectedLines() =>
+    static IEnumerable<string> ExpectedLines() =>
         File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "map-digests.txt"))
-            .Where(line => line.Length > 0 && !line.StartsWith('#'))
-            .Select(line => new ExpectedLine { Pass = Enum.Parse<MapPass>(line.Split(' ')[2]), Text = line });
+            .Where(line => line.Length > 0 && !line.StartsWith('#'));
 
     static MapSeed ParseSeed(string words)
     {
@@ -468,10 +464,4 @@ public sealed class MapGeneratorTests
     }
 
     static string Format(MapSeed seed) => $"{seed.W0:X4},{seed.W1:X4},{seed.W2:X4}";
-
-    sealed record ExpectedLine
-    {
-        public required MapPass Pass { get; init; }
-        public required string Text { get; init; }
-    }
 }

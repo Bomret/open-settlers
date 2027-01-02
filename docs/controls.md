@@ -25,7 +25,7 @@ zoom before 1/4.
 ### Seed and size
 
 - The seed field takes 16 digits from 1 to 8, as the original's screen shows the seed. Press Enter to apply it.
-- The size picker offers the three map sizes. A new size applies at once and keeps the last applied seed.
+- The size picker offers the eight map sizes, from 1 (32 x 32 tiles) to 8 (512 x 256). A new size applies at once and keeps the last applied seed.
 
 A valid seed or a new size makes a new map. An invalid seed shows its reason and keeps the last map. Text typed in
 the seed field and not applied with Enter stays unapplied. The arrow keys do not move the view while the seed field
@@ -34,6 +34,10 @@ has the focus.
 ## Game view
 
 The seed bar shows the game time and the tick count, as `Time 1:20.00 (tick 1000)`. It then shows the log, plank, stone, and food counts of your storages, summed over the castle and every storehouse. Each good that the content set's start stock does not list and the storages hold follows, by its stable name. A second line shows the knights that wait in your storages, then the swords and the shields in the storages' stock. A new seed or size starts a new game on the new map.
+
+You play player 0. The launch flag `--opponents` adds one to three computer players ([README](../README.md#run-the-asset-check-the-asset-browser-and-the-map-view)), and every new game
+of the view holds them. With `--opponents seed` each new game holds the computer players that its own seed gives. Each places its own castle after a while, whether yours stands or not. A computer player that finds no
+castle site builds nothing, and the game goes on.
 
 A click is a press and release of the left mouse button, or a tap on a touchpad, that does not move the view. A
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
@@ -51,8 +55,8 @@ off. The Remove and Geologist buttons share a row, and the Attack button shares 
 
 ### Flag
 
-A click puts a flag on the node. The node must lie in the castle's territory and allow a flag: for example, a flag
-does not go next to another flag, or on a tree or a stone. A flag on a node of a road splits the road into two roads
+A click puts a flag on the node. The node must lie in the castle's territory and allow a flag. For example, a flag does not go on a tree or a stone. It goes
+next to another flag only where a building could stand. A flag on a node of a road splits the road into two roads
 that meet at the new flag. The carrier of the old road keeps one half, and the other half waits for a carrier
 to come from a storage.
 
@@ -139,7 +143,14 @@ and nothing on or around the node south-east of it but such a flag. Connect the 
 building site has no worker. A finished guard hut, watchtower, or large castle asks your storages for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). An occupied building
 then asks your storages for gold up to the room of its type and keeps what arrives ([Gold and morale](rules/military-gold.md)). The list of the things names each
-military building's `gold` and `gold-coming`, and the game's dump ends with the player's `morale`, `gold-total`, and `strength`, then `phases` (33, or 49 in a game with a computer player) and a `computer-N` line for each computer player with its character, intelligence, and executor state. The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
+military building's `gold` and `gold-coming`. The game's dump ends with these fields:
+
+- the player's `morale`, `gold-total`, and `strength`
+- `phases` (33, or 49 in a game with a computer player)
+- a `computer-N` line for each computer player, with its character, intelligence, and executor state
+- `winner`.
+
+The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
 The History Edition set has the 23 building buttons above, in that order. A content set that adds building types has one more
 button for each. The added buttons follow Boat builder, sorted among themselves by stable name. A button's text is the stable
@@ -196,7 +207,8 @@ on a military building there. The basic set draws a cross of its own.
 
 ### Geologist
 
-The Geologist button stands below Remove. A click on a flag of yours sends a geologist to it ([The geologist](rules/geologist.md)).
+The Geologist button stands beside Remove. A click on a flag of yours sends a geologist to it
+([The geologist](rules/geologist.md)).
 A geologist who waits in a storage goes first. Otherwise a settler without a job and a hammer becomes one.
 
 The geologist tests the mountain nodes around the flag and puts a sign on each. The sign's color shows the deposit's type.
@@ -280,8 +292,8 @@ occupation below the kept minimum of its line, or a kept minimum above its occup
 these names too, and `expect setting:<name> = <value>` reads the value (the attackers as 0 or 1).
 
 The command applies at the next tick, and the row shows the new word after it.
-Two presses of one setting in one tick both count, and the second applies one tick later than the first. A military press that the other
-value of its line holds back (an occupation press and a kept press of one line) counts the value the first press queued and applies one tick after it.
+Presses before the next tick all count and apply at that tick, in the order you made them. A military press that the other value of its line
+holds back (an occupation press and a kept press of one line) counts the value the last press of that other value queued.
 Pressing Settings leaves the other buttons as they are. Settings changes nothing in the game itself. The map view has no Settings button.
 
 ### The storage panel
@@ -296,6 +308,36 @@ closes the panel. Only the buttons take a click. A click on the rest of the pane
 storage, on a site, or with any button on (Flag, Road, a building, Remove, Geologist, Attack) opens no panel. The panel is a stand-in for the
 original's storage window. The map view has no storage panel. In the play script the `button` step presses the six switch buttons and
 Close storage by these labels while the panel is open.
+
+### Winning and losing
+
+You win when you hold more than 75% of the land that all players own and more than 75% of the strength of all knights. The game checks this every 15 seconds
+of game time. Nobody wins before the finished buildings of all players reach a minimum together. Another player wins in the same way, and then you lose
+([Statistics and the winner](rules/statistics.md)). A line under the seed bar then shows `You have won the game.` or `You have lost the game.` for 10 seconds, once, also
+while the game is paused. You can play on, and the winner stays the same. In a game without an opponent the line never shows.
+
+### Pause
+
+Press `P` to pause the game, and press it again to resume. The seed bar shows `Paused` after the tick count while the game is
+paused. The key does nothing while the seed field has the focus. A new game starts unpaused. The map view has no game to pause.
+
+While the game is paused, no tick runs. You can move the view, zoom, open panels, and give orders. An order takes effect when the
+game resumes, so the map, the Settings list, and the storage panel show its result after the pause. For example, a road can end
+at a flag you placed in the pause only after you resume. All your orders apply in the order you gave them, and each repeat
+counts. The game runs on from the tick it stopped at and does not catch up on the time of the pause.
+
+### Save and load
+
+Press `F5` to save the game. It goes to the first empty one of ten save slots, and its name is the seed with the game time,
+as in `1234567812345678, 1:20.00`. A line under the seed bar shows the slot and the name for 10 seconds. When all ten slots
+hold a save, the line says so, and no save is replaced. Delete a slot's file to empty the slot. The line says why when the file cannot be written, or when no load would take the game's
+state. The earlier saves stay. Saving changes nothing in the game. It works in a pause too, and the orders you gave in the pause are saved with the
+game. The key does nothing while the seed field has the focus. The map view has no game to save.
+
+Start the game view with `--load <1..10>` to go on with the game of a slot. The game goes on exactly as the saved one would have. Its fights,
+boats, waiting orders, computer players, statistics, settings, and winner are as they were. It starts unpaused and at 1x, with the view on
+your castle, or on the middle of the map if you have none. Its seed and size cannot change, as on a layout. A save needs a content set with the
+same rules as the one it was made with. [README](../README.md#save-slots) says where the slots lie and which saves are refused.
 
 ### Speed
 

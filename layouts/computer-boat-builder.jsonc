@@ -90,7 +90,7 @@
   ],
   "castle": [
     {"x": 10, "y": 10},
-    {"x": 22, "y": 14, "player": 1, "stock": {"plank": 40, "stone": 40, "hammer": 30}, "computer": {"character": 3, "intelligence": 40}}
+    {"x": 22, "y": 14, "player": 1, "stock": {"plank": 60, "stone": 40, "hammer": 30}, "computer": {"character": 3, "intelligence": 40}}
   ],
   "buildings": [
     {"type": "guard-hut", "x": 12, "y": 14, "knights": {"knight-level-0": 1}}

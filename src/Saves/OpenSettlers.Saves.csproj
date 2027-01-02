@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- The tests read the internal members of the save format. -->
+    <InternalsVisibleTo Include="OpenSettlers.Saves.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="OpenSettlers.Application" />
+    <Using Include="OpenSettlers.Domain" />
+    <Using Include="OpenSettlers.Domain.Buildings" />
+    <Using Include="OpenSettlers.Domain.Goods" />
+    <Using Include="OpenSettlers.Domain.Jobs" />
+    <Using Include="OpenSettlers.Domain.Military" />
+    <Using Include="OpenSettlers.Domain.Settlers" />
+    <Using Include="OpenSettlers.Domain.World" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Domain/OpenSettlers.Domain.csproj" />
+    <ProjectReference Include="../Application/OpenSettlers.Application.csproj" />
+  </ItemGroup>
+</Project>

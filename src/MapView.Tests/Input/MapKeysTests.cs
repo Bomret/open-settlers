@@ -35,6 +35,21 @@ public sealed class MapKeysTests
     }
 
     [TestMethod]
+    public void PTogglesThePauseOnceForEachPress()
+    {
+        MapKeys.Action(MapKey.P, pressed: true, echo: false, seedFocused: false).Should().Be(MapKeyAction.TogglePause);
+        MapKeys.Action(MapKey.P, pressed: true, echo: true, seedFocused: false).Should().Be(MapKeyAction.None);
+        MapKeys.Action(MapKey.P, pressed: true, echo: false, seedFocused: true).Should().Be(MapKeyAction.None);
+    }
+
+    [TestMethod]
+    public void F5SavesOnceForEachPress()
+    {
+        MapKeys.Action(MapKey.F5, pressed: true, echo: false, seedFocused: false).Should().Be(MapKeyAction.Save);
+        MapKeys.Action(MapKey.F5, pressed: true, echo: true, seedFocused: false).Should().Be(MapKeyAction.None);
+    }
+
+    [TestMethod]
     public void AnotherKeyDoesNothing()
     {
         MapKeys.Action(MapKey.Other, pressed: true, echo: false, seedFocused: false).Should().Be(MapKeyAction.None);

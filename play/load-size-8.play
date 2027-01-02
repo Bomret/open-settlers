@@ -1,0 +1,9 @@
+# The view goes on with the save of play/save-size-8.play after a restart. It opens on the middle of the map, because the person has no castle. Run
+# play/save-size-8.play first, then this on the same content:
+#   sh tools/play-run.sh load-size-8 --load 10 --saves play-out/save-size-8/saves --content content/basic --fps 10
+dump opened
+wait 0.3
+shot opened
+fast-forward until ticks >= 10000 max 11000
+dump end
+list end

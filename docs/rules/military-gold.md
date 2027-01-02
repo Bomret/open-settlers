@@ -112,7 +112,7 @@ morale of `0x400`), a total of 0, and the morale after a building holding gold b
 `MainPass` calls the routine, and the readouts (`morale`, `gold-total`, and `strength` of the game view, each building's `gold` and
 `gold-coming`) name the words. The engine's morale adjustment (the word `+0x15e`, `PlayerBlocks.MoraleAdjustment`) is 0 until a castle falls: the capture of a castle
 raises the conqueror's by 1 and the take-down lowers the owner's by 1 where the castle's byte 5 bit 6 is set ([The capture](military-fight.md#the-capture)), both ported.
-**Not ported:** the statistics that read strength times morale (`0x425cb9`).
+The statistics scale the strength by the morale ([Statistics](statistics.md#the-shares)).
 
 ## The gold a building loses
 

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace OpenSettlers.Tests.Commands;
@@ -19,10 +18,28 @@ public sealed class CommandQueueTests
             Y = y,
         };
 
+    // The commands due at the tick, as the queue hands them out after the commands were added in the order given.
+    static List<Command> TakenOf(long tick, params Command[] added)
+    {
+        var queue = new CommandQueue();
+        foreach (var command in added)
+        {
+            queue.Add(command, 0);
+        }
+
+        var taken = new List<Command>();
+        while (queue.TryTakeDue(tick, out var command))
+        {
+            taken.Add(command);
+        }
+
+        return taken;
+    }
+
     [TestMethod]
     public void ACommandForATickThatHasRunIsRefused()
     {
-        var queue = new CommandQueue(TestCatalog.Default);
+        var queue = new CommandQueue();
 
         FluentActions
             .Invoking(() => queue.Add(At(2), tickCount: 3))
@@ -33,7 +50,7 @@ public sealed class CommandQueueTests
     [TestMethod]
     public void ACommandForTheCurrentTickIsQueued()
     {
-        var queue = new CommandQueue(TestCatalog.Default);
+        var queue = new CommandQueue();
         queue.Add(At(3), tickCount: 3);
 
         queue.TryTakeDue(3, out var command).Should().BeTrue();
@@ -43,88 +60,36 @@ public sealed class CommandQueueTests
     [TestMethod]
     public void ACommandForALaterTickIsNotDue()
     {
-        var queue = new CommandQueue(TestCatalog.Default);
+        var queue = new CommandQueue();
         queue.Add(At(5), tickCount: 0);
 
         queue.TryTakeDue(4, out _).Should().BeFalse();
     }
 
     [TestMethod]
-    public void TheCommandsOfOneTickComeInTheirTotalOrderWhateverTheOrderTheyWereAdded()
+    public void OnePlayersCommandsOfOneTickComeInTheOrderTheyWereAddedAndARepeatIsKept()
     {
-        var queue = new CommandQueue(TestCatalog.Default);
-        queue.Add(At(1, x: 9), 0);
-        queue.Add(At(1, x: 2, player: 1), 0);
-        queue.Add(At(1, x: 5), 0);
+        var (nine, five) = (At(1, x: 9), At(1, x: 5));
 
-        var taken = new System.Collections.Generic.List<Command>();
-        while (queue.TryTakeDue(1, out var command))
-        {
-            taken.Add(command);
-        }
-
-        taken.Should().Equal([At(1, x: 5), At(1, x: 9), At(1, x: 2, player: 1)]);
+        TakenOf(1, nine, five, At(2), nine, five).Should().Equal([nine, five, nine, five]);
     }
 
     [TestMethod]
-    public void ACommandEqualToOneAlreadyQueuedQueuesOnce()
+    public void TheCommandsOfTwoPlayersComeInOneOrderWhicheverPlayersArriveFirst()
     {
-        var queue = new CommandQueue(TestCatalog.Default);
-        queue.Add(At(1), 0);
-        queue.Add(At(1), 0);
+        var (nine, five) = (At(1, x: 9), At(1, x: 5));
+        var (other, another) = (At(1, x: 8, player: 1), At(1, x: 2, player: 1));
+        Command[] expected = [nine, five, other, another];
 
-        queue.TryTakeDue(1, out _).Should().BeTrue();
-        queue.TryTakeDue(1, out _).Should().BeFalse();
-    }
-
-    [TestMethod]
-    public void TheDirectionsOfARoadCompareOneByOneThenByLength()
-    {
-        var queue = new CommandQueue(TestCatalog.Default);
-        var longer = new Command
-        {
-            Tick = 1,
-            Player = 0,
-            Kind = CommandKind.BuildRoad,
-            X = 1,
-            Y = 1,
-            Directions = new[] { 1, 2, 3 },
-        };
-        var shorter = new Command
-        {
-            Tick = 1,
-            Player = 0,
-            Kind = CommandKind.BuildRoad,
-            X = 1,
-            Y = 1,
-            Directions = new[] { 1, 2 },
-        };
-        var other = new Command
-        {
-            Tick = 1,
-            Player = 0,
-            Kind = CommandKind.BuildRoad,
-            X = 1,
-            Y = 1,
-            Directions = new[] { 0, 5 },
-        };
-        queue.Add(longer, 0);
-        queue.Add(shorter, 0);
-        queue.Add(other, 0);
-
-        var order = new System.Collections.Generic.List<Command>();
-        while (queue.TryTakeDue(1, out var command))
-        {
-            order.Add(command);
-        }
-
-        order.Should().Equal([other, shorter, longer]);
+        TakenOf(1, nine, five, other, another).Should().Equal(expected);
+        TakenOf(1, other, nine, another, five).Should().Equal(expected);
+        TakenOf(1, other, another, nine, five).Should().Equal(expected);
     }
 
     [TestMethod]
     public void ACallerChangingTheDirectionsOfAQueuedCommandChangesNothing()
     {
-        var queue = new CommandQueue(TestCatalog.Default);
+        var queue = new CommandQueue();
         var directions = new[] { 1, 2 };
         queue.Add(
             new Command
@@ -142,91 +107,6 @@ public sealed class CommandQueueTests
 
         queue.TryTakeDue(0, out var command).Should().BeTrue();
         command.Directions.Should().Equal([1, 2]);
-    }
-
-    static Command Place(BuildingType? building) =>
-        new()
-        {
-            Tick = 1,
-            Player = 0,
-            Kind = CommandKind.PlaceBuilding,
-            X = 4,
-            Y = 4,
-            Building = building,
-        };
-
-    static Command Taken(CommandQueue queue)
-    {
-        queue.TryTakeDue(1, out var command).Should().BeTrue();
-        return command;
-    }
-
-    // The made-up catalog ranks each type by its original code, as the History Edition importer does: the woodcutter's hut (2) and the
-    // stonecutter's hut (4) come before the forester's hut (9) and the sawmill (0x11), against the order of their stable names.
-    [TestMethod]
-    public void TwoPlacementsThatDifferInTheBuildingAreBothKeptInTheOrderOfTheirTieRanksWhicheverIsAddedFirst()
-    {
-        foreach (
-            var (first, second) in new[]
-            {
-                (BuildingType.Woodcutter, BuildingType.Sawmill),
-                (BuildingType.Stonecutter, BuildingType.Forester),
-            }
-        )
-        {
-            var forward = new CommandQueue(TestCatalog.Default);
-            forward.Add(Place(first), 0);
-            forward.Add(Place(second), 0);
-            var backward = new CommandQueue(TestCatalog.Default);
-            backward.Add(Place(second), 0);
-            backward.Add(Place(first), 0);
-
-            forward.Count.Should().Be(2);
-            backward.Count.Should().Be(2);
-            Taken(forward).Should().Be(Place(first), because: $"{first} before {second}");
-            Taken(backward).Should().Be(Place(first), because: $"{first} before {second}, added last");
-        }
-    }
-
-    // An added type with no code states its rank in its data: the tannery's 0 puts it before the stonecutter's hut (4), though its
-    // stable name sorts after.
-    [TestMethod]
-    public void AnAddedTypeWithNoCodeGoesByTheTieRankItsDataStatesWhicheverIsAddedFirst()
-    {
-        var tannery = new BuildingType { Name = "tannery" };
-        var catalog = new ContentCatalog(
-            TestCatalog.Default.Goods,
-            TestCatalog
-                .Buildings()
-                .Append(TestCatalog.Buildings().First() with { Name = tannery.Name, OriginalCode = null, TieRank = 0 }),
-            TestCatalog.Jobs()
-        );
-        var forward = new CommandQueue(catalog);
-        forward.Add(Place(tannery), 0);
-        forward.Add(Place(BuildingType.Stonecutter), 0);
-        var backward = new CommandQueue(catalog);
-        backward.Add(Place(BuildingType.Stonecutter), 0);
-        backward.Add(Place(tannery), 0);
-
-        Taken(forward).Should().Be(Place(tannery));
-        Taken(backward).Should().Be(Place(tannery), because: "added last");
-    }
-
-    [TestMethod]
-    public void ACommandWithNoBuildingAndOneWithABuildingAreBothKeptInAFixedOrder()
-    {
-        var none = Place(null);
-        var built = Place(BuildingType.Woodcutter);
-        var forward = new CommandQueue(TestCatalog.Default);
-        forward.Add(none, 0);
-        forward.Add(built, 0);
-        var backward = new CommandQueue(TestCatalog.Default);
-        backward.Add(built, 0);
-        backward.Add(none, 0);
-
-        forward.Count.Should().Be(2);
-        backward.Count.Should().Be(2);
-        Taken(backward).Should().Be(Taken(forward));
     }
 
     // A good the stock does not name counts 0, so a stock that names a good with 0 is the stock that leaves it out.
@@ -249,15 +129,5 @@ public sealed class CommandQueueTests
         left.Should().Be(named);
         named.Should().Be(left);
         Castle(new() { [Good.Log] = 3, [Good.Grain] = 1 }).Should().NotBe(Castle(new() { [Good.Log] = 3 }));
-    }
-
-    [TestMethod]
-    public void AnExactRepeatOfAPlacementQueuesOnce()
-    {
-        var queue = new CommandQueue(TestCatalog.Default);
-        queue.Add(Place(BuildingType.Sawmill), 0);
-        queue.Add(Place(BuildingType.Sawmill), 0);
-
-        queue.Count.Should().Be(1);
     }
 }

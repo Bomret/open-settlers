@@ -63,4 +63,6 @@ shot shrunk 14 10 12 2
 list shrunk
 # The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
 # pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
-expect digest = 48c5e03934516e3c
+# Re-pinned for the order of a player's commands of one tick (CommandQueue): they apply in the order given. Moved part: the order of the applied commands of one
+# tick, and nothing else. With the earlier queue the earlier pin holds.
+expect digest = e2ed73b708d6d6b4

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -204,6 +205,8 @@ public sealed class ComputerCensusTests
     public void TheDecayOfAGameRunsOnlyForComputerPlayersWithTheUnitsSinceTheLastDecay()
     {
         var players = ComputerExecutorTests.Blocks([(1, 0)]);
+        // The timers start at their highest value; from 0 the raise shows.
+        Array.Clear(players.FieldsOf(1)!.GoalTimers);
 
         players.DecayGoalTimers(392, _ => 0);
         players.DecayGoalTimers(784, _ => 0);

@@ -6,17 +6,26 @@ namespace OpenSettlers.Application.Computer;
 
 /// <summary>
 /// The computer player's executor (<c>Ai_ExecutorEntry</c>, <c>0x46986d</c>, <c>docs/rules/computer-executor.md</c>): the phases 33 to 48 call it for the
-/// player whose draw was below its threshold. It jumps by the executor state: state 1 runs the survey and counts the castle's 24 turns down, state 2
-/// counts up and runs the survey on seven of eight turns and the opponent task of the rotation's slot on the eighth, state 3 idles. State 0, the
-/// castle's own siting, is not ported: a computer player starts with the castle of its layout, whose placement sets state 1 (<see cref="PlaceCastleHandler"/>).
+/// player whose draw was below its threshold. It jumps by the executor state: state 0 sites the player's castle (<see cref="CastleSiting"/>), whose placement
+/// sets state 1 (<see cref="PlaceCastleHandler"/>), state 1 runs the survey and counts the castle's 24 turns down, state 2
+/// counts up and runs the survey on seven of eight turns and the opponent task of the rotation's slot on the eighth, state 3 idles.
 /// </summary>
 /// <param name="players">The player blocks: the executor state and count.</param>
 /// <param name="survey">The survey entry (<c>0x474da3</c>).</param>
 /// <param name="rotation">The 16 slots of the rotation, in order.</param>
-public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, IReadOnlyList<OpponentTask> rotation)
+/// <param name="siting">The turn of state 0 (<c>0x474bf4</c>); null does nothing.</param>
+public sealed class ComputerExecutor(
+    PlayerBlocks players,
+    Action<int> survey,
+    IReadOnlyList<OpponentTask> rotation,
+    Action<int>? siting = null
+)
 {
     /// <summary>The number of slots of the rotation.</summary>
     public const int Slots = 16;
+
+    /// <summary>The executor's state 0, in which every computer player starts: it has no castle and looks for a site.</summary>
+    public const int Siting = 0;
 
     /// <summary>The count the castle's placement starts the executor with (<c>0x474d8c</c>).</summary>
     public const int StartCount = 24;
@@ -65,7 +74,8 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
         SettingsTask? settings = null,
         FlagRoads? flagRoads = null,
         ComputerBuildTask? build = null,
-        AttackTask? attack = null
+        AttackTask? attack = null,
+        CastleSiting? siting = null
     )
     {
         var tasks = new Dictionary<string, OpponentTask>
@@ -101,7 +111,8 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
         return new ComputerExecutor(
             players,
             survey,
-            [.. Entries.Select(entry => tasks.TryGetValue(entry, out var task) ? task : OpponentTask.Unported(entry))]
+            [.. Entries.Select(entry => tasks.TryGetValue(entry, out var task) ? task : OpponentTask.Unported(entry))],
+            siting is null ? null : siting.Run
         );
     }
 
@@ -111,6 +122,10 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
         var fields = players.FieldsOf(player)!;
         switch (players.ExecutorState[player])
         {
+            case Siting:
+                siting?.Invoke(player);
+
+                break;
             case Counting:
                 survey(player);
                 fields.ExecutorCount = (ushort)(fields.ExecutorCount - 1);

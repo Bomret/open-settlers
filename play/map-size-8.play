@@ -1,0 +1,43 @@
+# A game on the largest map, 512 x 256 tiles: a person places a castle in the map's last row and a woodcutter's hut beside it, and draws the
+# road between their flags over the map's edge. A carrier takes the castle's planks over the road, a builder builds the hut, and its
+# woodcutter moves in. The script holds for both content sets and pins no digest, because the two sets' rules differ. Run it with each:
+#   sh tools/play-run.sh map-size-8 --content content/basic --game-view --seed 1234567812345634 --size 8 --fps 10
+#   sh tools/play-run.sh map-size-8 --content "$SIEDLER_DIR" --game-view --seed 1234567812345634 --size 8 --fps 10
+# The castle stands at 500,255, so its flag is at 501,0. The hut stands at 503,255 and its flag at 504,0.
+expect seed = 1234567812345634
+expect size = 8
+wait 0.3
+shot start
+# The view starts at the map's first column and row; the drag brings the last columns and rows onto it.
+drag 300 250 1000 500
+wait 0.3
+click-tile 500 255
+wait 0.3
+expect-at 500 255 castle
+dump castle
+button Woodcutter
+click-tile 503 255
+button Woodcutter
+wait 0.3
+expect-at 503 255 woodcutter-hut
+expect-at 504 0 flag
+button Road
+click-tile 501 0
+click-tile 502 0
+click-tile 503 0
+click-tile 504 0
+button Road
+wait 0.3
+expect-count road = 4
+shot sites 502 255 4 2
+name hut 503 255 woodcutter-hut
+fast-forward until ticks >= 3000 max 4000
+wait 0.3
+expect hut.constructing = false
+expect-count woodcutter >= 1
+expect-count carrier >= 1
+events hut hut
+shot built 502 255 4 2
+shot view
+dump built
+list built

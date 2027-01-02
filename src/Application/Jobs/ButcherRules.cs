@@ -6,10 +6,10 @@ namespace OpenSettlers.Application.Jobs;
 /// The butcher's shop and its butcher (<c>docs/rules/butchering.md</c>): the building's handler (<c>0x42e1b3</c>) keeps the rank of its flag's
 /// request for pigs, the start routine of job 13 at the door (<c>0x43d275</c>) makes that request, and state 0x26 (<c>0x4332a8</c>) takes a pig
 /// out of the building's fill, works on it for one stretch of 0x5ff clock units with the node held, and sends the butcher out with meat
-/// (state 0xb, <c>0x43e1d0</c>), who lays it on the flag (state 0xd, <c>0x43c6aa</c>) and goes back in. One pig makes one meat. **Not ported:** the
-/// player statistic the step out counts (the goods made). It is the rules module of the butcher job (<see cref="JobRules{TJob}"/>) and takes
+/// (state 0xb, <c>0x43e1d0</c>), who lays it on the flag (state 0xd, <c>0x43c6aa</c>) and goes back in. One pig makes one meat. The step
+/// out counts the good for the player's statistics. It is the rules module of the butcher job (<see cref="JobRules{TJob}"/>) and takes
 /// the movement, the flag table (the shop's flag holds its request and takes the meat), the history, and the step out with the meat and the
-/// put of it (<see cref="HutWork.StepOutWithGood"/>) from the <see cref="JobParts"/>.
+/// put of it (<see cref="HutWork.StepOutWithNewGood"/>) from the <see cref="JobParts"/>.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class ButcherRules(JobParts parts) : JobRules<Butcher>(parts)
@@ -105,7 +105,7 @@ public sealed class ButcherRules(JobParts parts) : JobRules<Butcher>(parts)
         _history.RecordSettler(slot, EventType.Butchers, Cause.Settlers);
         if (done)
         {
-            _hut.StepOutWithGood(slot, settler);
+            _hut.StepOutWithNewGood(slot, settler);
         }
     }
 }

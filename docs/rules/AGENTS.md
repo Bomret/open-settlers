@@ -105,8 +105,8 @@ When the dump is missing, build it before you investigate.
 
 - [Game code](game-code.md): where the game code lies inside `Siedler1.exe`.
 - [Timing](timing.md): the timer, the game clock, and how the main loop advances the simulation.
-- [Map start](map-start.md): the random generator, the free-game seed, and where the seed enters the
-  map generation.
+- [Map start](map-start.md): the random generator, the free-game seed, the opponents drawn from the seed, and where the
+  seed enters the map generation.
 - [Map form](map-form.md): the map sizes, the layout of the map in memory, the canonical form the engine and the
   emulator harness write for comparison, and the generation passes.
 - [Map objects](map-objects.md): which sprite an object code draws, where it sits on its tile, and its
@@ -171,7 +171,7 @@ When the dump is missing, build it before you investigate.
 - [Computer player](computer-player.md): how the player setup marks a computer player, the six words of its character, and the draws of the phases 33 to 48 that give its executor a turn.
 - [Computer roads](computer-roads.md): the computer player's road search, its judgment of a node, its commit, and the flag search that starts it.
 - [Computer flag roads](computer-flag-roads.md): the roads-and-flags task, the list of captured flags it works through, and its sweep for unconnected flags.
-- [Computer executor](computer-executor.md): the executor's states, the rotation of the opponent tasks, the census and site-list pruning tasks, the threshold decay of the goal timers, the weight counter of a player's buildings, and the command sink.
+- [Computer executor](computer-executor.md): the executor's states, the siting of the castle, the rotation of the opponent tasks, the census and site-list pruning tasks, the threshold decay of the goal timers, the weight counter of a player's buildings, and the command sink.
 - [Computer building review](computer-building-review.md): the computer player's building review task: its walk over the buildings and the take-downs of the ones with nothing left to work on.
 - [Computer settings](computer-settings.md): the settings task of the computer player: the surge, the recruiting of knights, the castle's defenders, the military level and the occupation of the lines, and the distribution words it writes.
 - [Computer build task](computer-build.md): the 25 needs of the build task, the entry that picks the largest, the can-build check, and the placement that follows.
@@ -179,4 +179,5 @@ When the dump is missing, build it before you investigate.
 - [The emergency program](emergency-program.md): the flags of the player block's byte `+0x163` that the player check sets when the castle runs out of planks or stones, what they change in the building pass, the digger, the toolmaker, and the mines, and the rules of the game's pass that run for computer players alone.
 - [Computer survey](computer-survey.md): the counters of a computer player's survey, the ring searches that fill them, the goal lists, and the attack scorers.
 - [Storehouse](storehouse.md): the storehouse handler's first turn and its requests, the keeper, a settler waiting in the storage, and the take-down loop of a castle or a storehouse.
+- [Statistics and the winner](statistics.md): the players' shares of the land, the buildings, and the strength, their history, and the count of the goods made. It also covers how a game gets its winner.
 - [Layouts](layouts.md): how a layout starts settlers and puts goods on flags, and the entry states the engine allows.

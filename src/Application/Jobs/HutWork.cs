@@ -21,6 +21,7 @@ namespace OpenSettlers.Application.Jobs;
 /// <param name="walkHome">The walk home, where the free walk arrives and the door leads into the storage.</param>
 /// <param name="layGood">Lays a good on a place of a flag: the flag slot, the place, and the good.</param>
 /// <param name="inLayout">Whether a layout is being built: its rules record their events with the cause layout.</param>
+/// <param name="statistics">The statistics that count the goods the workers make; null counts none.</param>
 public sealed class HutWork(
     SettlerMovement movement,
     SettlerTable settlers,
@@ -29,7 +30,8 @@ public sealed class HutWork(
     IRandomDraws draws,
     WalkHomeBehavior walkHome,
     Action<int, int, Good> layGood,
-    Func<bool> inLayout
+    Func<bool> inLayout,
+    Statistics? statistics = null
 )
 {
     // The object pass (0x428d10): the clock at its last run, its countdown (a debt that wraps while 20 units are due),
@@ -49,6 +51,10 @@ public sealed class HutWork(
     /// </summary>
     public (ushort Stamp, ushort Timer, int X, int Y, ushort Decay) ObjectPassState =>
         (_objectStamp, _objectTimer, _objectX, _objectY, _objectDecay);
+
+    /// <summary>The object pass goes on from the state <see cref="ObjectPassState"/> gave.</summary>
+    internal void Restore((ushort Stamp, ushort Timer, int X, int Y, ushort Decay) state) =>
+        (_objectStamp, _objectTimer, _objectX, _objectY, _objectDecay) = state;
 
     // The job rules modules by the type of their job: the hooks the shared states call. A job without a module has none.
     readonly System.Collections.Generic.Dictionary<Type, JobRules> _modules = [];
@@ -120,6 +126,17 @@ public sealed class HutWork(
     // The frame of a settler that waits for a busy node (0x43e44b).
     const int WaitFrame = 0x52;
     const int FlagPlaces = 8;
+
+    /// <summary>
+    /// The start of state 0xb for a worker who made a good inside his building (0x43e1d0): the good counts for the player's statistics, once however long
+    /// the worker waits for the flag, and the worker steps out (<see cref="StepOutWithGood"/>). A storage's keeper brings a good he did not make and starts
+    /// behind the count.
+    /// </summary>
+    internal void StepOutWithNewGood(int slot, Settler settler)
+    {
+        statistics?.CountMade(settler.Player, ((StepsOutWithGood)settler.Activity).Good);
+        StepOutWithGood(slot, settler);
+    }
 
     /// <summary>
     /// State 0xb (0x43e228): the step from the door onto the flag south-east of it, as the step of state 7 is (0x43e036), with one more
@@ -607,8 +624,9 @@ public sealed class HutWork(
     }
 
     /// <summary>
-    /// The settler lays a good on the first empty place of the flag it stands on (0x436b46). The flag changes and records with
-    /// <paramref name="cause"/>; the settler does not.
+    /// The settler lays a good he made outside on the first empty place of the flag it stands on (0x436b46), and the good counts for the player's
+    /// statistics (0x436c22). A flag with no empty place takes nothing, and nothing counts. The flag changes and records with <paramref name="cause"/>; the
+    /// settler does not.
     /// </summary>
     internal void PutGood(int slot, Settler settler, Good good, Cause cause)
     {
@@ -617,6 +635,7 @@ public sealed class HutWork(
         if (place >= 0)
         {
             layGood(flag, place, good);
+            statistics?.CountMade(settler.Player, good);
             history.RecordFlag(flag, EventType.PutGood, cause, history.SettlerId(slot).ToString());
         }
     }

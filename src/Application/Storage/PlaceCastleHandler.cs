@@ -4,12 +4,16 @@ namespace OpenSettlers.Application.Storage;
 /// Puts the command's player's first castle on the node where the original allows it, and once for each player
 /// (<see cref="CommandKind.PlaceCastle"/>): the castle with its stock, its flag, its territory, and its 20 first settlers, or the stock and
 /// settlers the command names. The castle takes the first free slot of the building table and of the flag table (<c>0x442704</c>); a node
-/// another player owns is no castle site, because the site is judged for a player who owns nothing yet.
+/// another player owns is no castle site, because the site is judged for a player who owns nothing yet. A castle is refused where the
+/// flag table is full.
 /// </summary>
 /// <param name="tables">The rule tables.</param>
 /// <param name="map">The map the castle is written into: the castle, its flag, the heights, and the territory.</param>
 /// <param name="storages">The storage table: the castle takes its first free item.</param>
-/// <param name="startStock">The stock the castle holds when it is placed, unless the command names its own (<see cref="Command.Stock"/>).</param>
+/// <param name="startStocks">
+/// The stock each player's castle holds when it is placed, by the player's number, unless the command names its own
+/// (<see cref="Command.Stock"/>).
+/// </param>
 /// <param name="flags">The flag table.</param>
 /// <param name="buildings">The building table: the castle takes its next free slot.</param>
 /// <param name="roster">The castle's settlers.</param>
@@ -25,7 +29,7 @@ public sealed class PlaceCastleHandler(
     RuleTables tables,
     Map map,
     StorageTable storages,
-    System.Collections.Generic.IReadOnlyDictionary<Good, int> startStock,
+    System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<Good, int>> startStocks,
     FlagTable flags,
     BuildingTable buildings,
     CastleRoster roster,
@@ -48,7 +52,8 @@ public sealed class PlaceCastleHandler(
     public bool Handle(Command command)
     {
         var (x, y) = (command.X, command.Y);
-        if (players.HasCastle(command.Player))
+        // A full flag table ends the placement before it writes anything (0x442704).
+        if (players.HasCastle(command.Player) || flags.IsFull)
         {
             return false;
         }
@@ -61,7 +66,7 @@ public sealed class PlaceCastleHandler(
 
         // The castle is one item of the storage table (0x45dd1c); the player's castle bit and the castle's node are the player's.
         var castle = storages.Allocate(command.Player);
-        castle.Place(command.Stock ?? startStock);
+        castle.Place(command.Stock ?? startStocks[command.Player]);
         players.PlaceCastle(
             command.Player,
             new Castle

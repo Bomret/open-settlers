@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
 using OpenSettlers.Domain.Testing;
@@ -61,9 +62,32 @@ public sealed class SettingControlsTests
         game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, 1));
         game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, 1));
         game.Tick();
-        game.Tick();
 
         game.Settings.Step(DistributionSetting.ConstructionPlanks).Should().Be(12, because: "10 and two presses up");
+    }
+
+    [TestMethod]
+    public void TenPressesAndAnotherOrderAllApplyInTheNextTickInTheOrderGiven()
+    {
+        var game = NewGame(13100);
+        var presses = new SettingPresses();
+        Command[] orders =
+        [
+            .. Enumerable.Range(0, 5).Select(_ => presses.Press(game, DistributionSetting.ConstructionPlanks, 1)),
+            .. Enumerable.Range(0, 5).Select(_ => presses.Press(game, DistributionSetting.ConstructionPlanks, -1)),
+            presses.Press(game, MilitarySetting.Attackers, 1),
+        ];
+
+        foreach (var order in orders)
+        {
+            game.Enqueue(order);
+        }
+
+        game.Tick();
+
+        game.AppliedCommands.Should().Equal(orders);
+        orders.Select(order => order.Value).Should().Equal(11, 12, 13, 14, 15, 14, 13, 12, 11, 10, 1);
+        game.Settings.Step(DistributionSetting.ConstructionPlanks).Should().Be(10);
     }
 
     [TestMethod]
@@ -75,12 +99,10 @@ public sealed class SettingControlsTests
         game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, 1));
         game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, -1));
         game.Tick();
-        game.Tick();
         game.Settings.Step(DistributionSetting.ConstructionPlanks).Should().Be(10, because: "up, then down");
 
         game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, -1));
         game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, 1));
-        game.Tick();
         game.Tick();
         game.Settings.Step(DistributionSetting.ConstructionPlanks).Should().Be(10, because: "down, then up");
     }
@@ -351,13 +373,10 @@ public sealed class SettingControlsTests
         var presses = new SettingPresses();
         game.Enqueue(presses.Set(game, MilitarySetting.Kept(1), 2));
         game.Tick();
-        game.Tick();
 
         // The second line's occupation 2 may not fall below its kept minimum 2: the first press changes nothing, the second raises.
         game.Enqueue(presses.Press(game, MilitarySetting.Occupation(1), -1));
         game.Enqueue(presses.Press(game, MilitarySetting.Occupation(1), 1));
-        game.Tick();
-        game.Tick();
         game.Tick();
 
         game.Players.Military[0].OccupationOf(1).Should().Be(3, because: "the refused lowering never took");
@@ -371,13 +390,10 @@ public sealed class SettingControlsTests
         game.Enqueue(presses.Set(game, MilitarySetting.Occupation(2), 3));
         game.Enqueue(presses.Set(game, MilitarySetting.Kept(2), 3));
         game.Tick();
-        game.Tick();
 
         // "occupation +" then "kept +" in one tick: the kept press stops at the occupation the first press queued, 4, not at the present 3.
         game.Enqueue(presses.Press(game, MilitarySetting.Occupation(2), 1));
         game.Enqueue(presses.Press(game, MilitarySetting.Kept(2), 1));
-        game.Tick();
-        game.Tick();
         game.Tick();
 
         game.Players.Military[0].KeptOf(2).Should().Be(4, because: "the occupation raised to 4 in the same tick");
@@ -392,8 +408,6 @@ public sealed class SettingControlsTests
         game.Enqueue(presses.Set(game, MilitarySetting.CastleDefenders, 5));
         game.Enqueue(presses.Press(game, MilitarySetting.CastleDefenders, 1));
         game.Enqueue(presses.Press(game, MilitarySetting.CastleDefenders, -1));
-        game.Tick();
-        game.Tick();
         game.Tick();
 
         game.Players.Military[0].WantedDefenders.Should().Be(5, because: "5, then up, then down");

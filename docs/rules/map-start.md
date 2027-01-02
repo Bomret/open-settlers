@@ -72,6 +72,49 @@ differ, apart from groups of all zero bits or all one bits. Whether the History 
 same text is not checked against the running game: the operator can confirm it by typing
 `1234567812345678` and reading the screen.
 
+## The opponents from the seed
+
+**Status:** confirmed, except where marked.
+
+`FreeGame_RandomizeOpponents` at `0x4692d4` derives the settings of the free game's players from the seed. It seeds the
+generator from the seed words with the masks of the [map seed](#from-the-seed-to-the-map) and then draws in this order:
+
+1. Four rounds, one for each seat from seat 3 down to seat 0. A round draws the seat's character, its intelligence, its
+   start stock level, and its settler rate. The character is `draw × 10 / 65536 + 1`, from 1 to 10. Each of the other three is
+   `draw × 41 / 65536`, from 0 to 40. Both divisions round down.
+2. Two rounds for the persons of player 1 and then of player 0. A round draws the person's start stock level and then the
+   settler rate, each from 0 to 40.
+3. One draw that empties seats. Where its lowest three bits are 0, the seats 2 and 3 are empty, and the routine draws no more.
+4. Otherwise one more draw. Where its lowest two bits are 0, the seat 3 is empty.
+
+Seat 1 is therefore always filled, and seat 2 is never empty while seat 3 is filled. An empty seat has the character 0 and keeps
+its other three settings, which no rule reads.
+
+The settings are bytes of the game state. Each group lies in the order of the seats:
+
+- the characters from `+0x36a`
+- the intelligences from `+0x36e`
+- the stock levels from `+0x372`
+- the rates from `+0x376`.
+
+The persons' stock levels of the players 0 and 1 are at
+`+0x37a` and `+0x37b`, and their rates at `+0x37c` and `+0x37d`. `Game_SetStartParams` (`0x468717`) copies the settings of the seats 1 to 3
+into the start parameters of the players 1 to 3 ([The player setup](computer-player.md#the-player-setup)). In a game of one person, player 0
+takes the person's stock level and rate, and no rule reads the seat 0's own settings. Where the word
+`+0x352` is 4 (**inferred:** the demo mode), player 0 is a computer player with the settings of seat 0.
+
+The routine also sets bit 1 of `+0x37e`. **Inferred:** the bit turns on the star of the start screen, which shows that the world and the
+opponents come from the same number (`THE SETTLERS - Manual-EN.pdf`, p. 94).
+
+**Emulated:** the emulator verb `opponents:S0,S1,S2` runs the routine and prints the 20 bytes.
+`src/Adapters.Tests/Computer/free-game-opponents.txt` holds its output for the seeds in the file. Some of them fill every seat, some
+leave seat 3 empty, and some leave the seats 2 and 3 empty.
+
+**In the engine:** `DerivedOpponents.Of` (`src/Adapters/Simulation/DerivedOpponents.cs`) gives the setups of the filled seats, and
+`StartStock.LevelOf` and `StartStock.SettlerRateOf` give the person's stock level and rate ([Castle](castle.md#the-start-stock),
+[New settlers](new-settlers.md)). `MapViewState.Opponents` holds the opponents of the applied seed, and the launch value `--opponents seed`
+puts them into every game the view starts.
+
 ## From the seed to the map
 
 **Status:** confirmed.

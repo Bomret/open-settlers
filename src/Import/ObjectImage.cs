@@ -36,25 +36,6 @@ public sealed record ObjectImage
         };
 
     /// <summary>
-    /// The image with its pixel rows laid out in a <paramref name="width"/> x <paramref name="height"/> layer, at the
-    /// top left; <see cref="Width"/>, <see cref="Height"/> and the offsets stay the image's own, and the rest is
-    /// transparent. An array texture takes images of one size.
-    /// </summary>
-    public ObjectImage Padded(int width, int height)
-    {
-        var padded = new byte[width * height * 4];
-        for (var y = 0; y < Height; y++)
-        {
-            Array.Copy(Rgba, y * Width * 4, padded, y * width * 4, Width * 4);
-        }
-
-        return this with
-        {
-            Rgba = padded,
-        };
-    }
-
-    /// <summary>
     /// The part of the image a growing draw shows (<c>Gfx_DrawSpriteGrowing</c>, <c>0x406350</c>): the bottom <c>(fraction * height >> 16) + 1</c>
     /// rows, the top of the clip moved up from the bottom row by that fraction of the height. A fraction of 0xffff shows the whole image.
     /// </summary>

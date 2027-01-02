@@ -9,20 +9,47 @@ progress bar are not covered. Addresses and routine names are in the
 
 ## Map sizes
 
-**Status:** confirmed for the sizes, inferred for the set.
+**Status:** confirmed.
 
-A map has a size value. `StartScreen_StartGame` at `0x4685bc` takes the value from `Game_SetStartParams`
-at `0x468717` and starts the map at 32 columns and 32 rows. For each step of the value above 1 it doubles
-the columns, then the rows, then the columns again (`0x4685da` to `0x468603`). **Emulated:** the harness
-ran those instructions: value 1 gives 32 by 32 tiles, value 2 gives 64 by 32, and value 3 gives 64 by 64.
-A value of 0 would count down through 65535 steps, so it is no size.
+A map has one of eight size values, 1 to 8:
 
-`Game_SetStartParams` hands on 3 for a mission, and for any other start the free-game size value at state
-`+0x362`. The program sets that value once, at start-up (`Game_InitSettings` at `0x424fca`): the low 4 bits
-of the memory class at `+0x30c`, at most 3. The save loader lowers it to the memory class when the saved
-value is higher (`0x4604ed`). **Inferred:** the original offers exactly the sizes 1, 2, and 3, because no
-click handler of the free-game page writes `+0x362`, and the memory class of a normal start is at least 1.
-The engine refuses any other value with a message and generates nothing.
+| Size value | Columns | Rows | Scan window |
+| --- | --- | --- | --- |
+| 1 | 32 | 32 | 16 |
+| 2 | 64 | 32 | 30 |
+| 3 | 64 | 64 | 55 |
+| 4 | 128 | 64 | 90 |
+| 5 | 128 | 128 | 150 |
+| 6 | 256 | 128 | 220 |
+| 7 | 256 | 256 | 350 |
+| 8 | 512 | 256 | 500 |
+
+`StartScreen_StartGame` at `0x4685bc` takes the value from `Game_SetStartParams` at `0x468717` and starts the map at
+32 columns and 32 rows. Each step of the value above 1 is one doubling, of the columns and the rows in turn, the
+columns first (`0x4685da` to `0x468603`). **Emulated:** the harness ran those instructions for each value, and they
+give the columns and rows of the table. A value of 0 would count down through 65535 steps, so it is no size.
+
+`Game_SetStartParams` hands on 3 for a mission, and for any other start the free-game size value at state `+0x362`.
+These routines write that value:
+
+- `Game_InitSettings` at `0x424fca` sets it at start-up: the low 4 bits of the memory class at `+0x30c`, at most 3.
+- The start screen's size buttons change it. `StartScreen_SmallerMap` at `0x4696a1` (action 7) takes 1 off and leaves 1
+  as it is. `StartScreen_LargerMap` at `0x4696cb` (action 8) adds 1 and leaves the memory class as it is.
+- The save loader lowers it to the memory class when the saved value is higher (`0x4604ed`).
+
+The memory class is 8 in the History Edition. `Game_Entry` at `0x41da10` derives it from the size of the game buffer,
+with 8 as the highest class. `Platform_RunGame` at `0x407480` (**platform layer**) hands over a buffer of 4 MB, which
+reaches class 8.
+The manual names the same eight sizes (`THE SETTLERS - Manual-EN.pdf`, p. 101). The engine refuses any other value
+with a message and generates nothing.
+
+### The scan window
+
+**Status:** confirmed.
+
+The table `Map_ScanWindowTable` at `0x421d28` holds 16-bit words that `Map_SetGeometry` indexes by the size value. The
+words 1 to 8 are the scan windows of the table above. No size reads the word 0. The scan window is the number of
+buildings, and of flags, that the retry scan visits in one pass ([Settlers](settlers.md#the-retry-scan)).
 
 ## The original's layout
 
@@ -91,7 +118,7 @@ the number of draws, so a pass's draw count is part of what a digest line checks
 
 ## The passes
 
-**Status:** confirmed; every pass is **emulated** for the three sizes and three seeds in
+**Status:** confirmed; every pass is **emulated** for the eight sizes and three seeds in
 `OpenSettlers.Tests/map-digests.txt`. A `# <name> <command>` line above each size and seed names the `gen:` command that
 prints its 37 lines; the file's preamble states the rewriting below.
 
@@ -143,7 +170,9 @@ digests.
    the flooded tiles times 4 are at least the number of tiles, every unreached land tile gets height 0
    and terrain 0, and the triangles around it lose their terrain, and the pass clears byte 3 again. If
    not, the scan goes on from the next tile. No draw. **Stand-in:** where the scan runs through the map
-   twice without such a mass, the original scans without end; the engine refuses with an error.
+   twice without such a mass, the original scans without end; the engine refuses with an error. The original
+    floods from every land tile the scan meets. The engine skips a tile that an earlier flood of the pass reached.
+    The reason is that a flood from it reaches no new tile and stays below the quarter.
 10. **`MapGen_ScaleHeights`.** Replaces every height by its value plus 6, divided by 8, rounded down. No
     draw.
 
@@ -152,7 +181,7 @@ digests.
 **Status:** confirmed; every pass is **emulated** for the same sizes and seeds. `MapGen_PlaceTerrainAndObjects`
 at `0x42336d` runs passes 11 to 25 in this order and `MapGen_Generate` runs the two after it. The base count
 `P` of patches, clusters, and deposits is `Map_SetGeometry`'s columns divided by 32 times rows divided by 32
-(1, 2, and 4 for the three sizes). Terrain is two nibbles: the upper triangle in the high nibble. A tile
+(1, 2, 4, 8, 16, 32, 64, and 128 for the sizes 1 to 8). Terrain is two nibbles: the upper triangle in the high nibble. A tile
 position wraps at both edges.
 
 11. **`MapGen_GradeWaterDepth`.** Three `MapGen_ReplaceTerrainNear` runs, each with a target, a near, and a
@@ -249,9 +278,12 @@ beside it, `src/Domain/Owner.cs`, and `src/Domain/Transport/RoadSet.cs`), and `M
 through `Map.At`, the objects through `Map.Objects` (a column, a row, and an object for each node that holds one),
 and the deposits through `Map.Deposits`. The typed map keeps every bit of a layer as a named field or a raw value (an
 object code with no name, a terrain code, a deposit type), so the layers come back exactly. The lake detail and the
-deposit are one byte of the original, so the node holds them as one pair of values. The engine departs from the program in two places: it
-keeps columns and rows where the program keeps masked offsets, and it throws where the program would scan
-without end.
+deposit are one byte of the original, so the node holds them as one pair of values. The engine departs from the program as
+follows:
+
+- It keeps columns and rows where the program keeps masked offsets.
+- It floods no tile a second time in `MapGen_KeepMainLand`.
+- It throws where the program would scan without end.
 
 The harness command `gen:N:S0,S1,S2` in `tools/GhidraDump/EmulateMapStart.java` runs `MapGen_Generate`
 for the size value N and the map seed words from the original's size code through the end of
