@@ -144,6 +144,27 @@ public sealed class TakenDownSaveTests
         GoesOnFromASave(game);
     }
 
+    // The computer player captures the hut of player 0 while a carrier works the road of one step at its flag, and the capture takes the road down.
+    [TestMethod]
+    public void ACapturedHutWhoseFlagHadARoadOfOneStep()
+    {
+        var game = ComputerOpponentLayoutTests.Started(
+            Tables,
+            Layout.ReadFile(Path.Combine(LayoutFiles.Folder(), "computer-opponent.jsonc"))
+        );
+        // A road lets the hut ask the castle for knights, so it is built once the attack is on its way.
+        PlayUntil(game, () => game.History.Events.All.Any(entry => entry.Type == EventType.AttackLaunched));
+        Order(game, CommandKind.PlaceFlag, 14, 15);
+        Order(game, CommandKind.BuildRoad, 13, 15, directions: [0]);
+        Order(game, CommandKind.BuildRoad, 11, 11, directions: [0, 1, 1, 2, 2]);
+        var hut = game.Buildings.Single(building => building is { Player: 0, X: 12, Y: 14 });
+        PlayUntil(game, () => game.Flags[hut.Flag].Side(0).Carriers == 1);
+        PlayUntil(game, () => hut.Player == 1);
+
+        game.Network.RoadAt(hut.Flag, 0).Should().BeNull();
+        GoesOnFromASave(game);
+    }
+
     const string Castle = """
           "castle": {"x": 6, "y": 10, "stock": {"plank": 10, "stone": 10}}
         """;
