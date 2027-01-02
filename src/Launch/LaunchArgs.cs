@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using OpenSettlers.Application.Settlers;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.Launch;
@@ -124,11 +125,11 @@ public sealed class LaunchArgs
     /// <summary>The most seconds a measurement shows one zoom level.</summary>
     const int MaxMeasure = 600;
 
-    /// <summary>The highest start stock level the free-game screen's bar sets.</summary>
-    const int MaxStock = 40;
+    /// <summary>The highest start stock level the free-game screen's bar sets, which is the one of its settler rate.</summary>
+    const int MaxStock = SettlerSupply.HighestRate;
 
     /// <summary>The highest settler rate the free-game screen's bar sets.</summary>
-    const int MaxRate = 40;
+    const int MaxRate = SettlerSupply.HighestRate;
 
     /// <summary>The run's mode; <see cref="LaunchMode.Browser"/> when two different mode flags clash.</summary>
     public required LaunchMode Mode { get; init; }

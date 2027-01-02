@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using OpenSettlers.Application.Military;
+using OpenSettlers.Application.Settlers;
 using OpenSettlers.Domain.Computer;
 
 namespace OpenSettlers.Launch;
@@ -23,7 +24,7 @@ public static class Opponents
     const int LastCharacter = 10;
 
     /// <summary>The highest value the bars of the free-game screen set.</summary>
-    const int Highest = 40;
+    const int Highest = SettlerSupply.HighestRate;
 
     /// <summary>
     /// Reads the value into the setups of the players 1, 2, and 3 in turn. Each setup names its own start stock level and settler rate, because the

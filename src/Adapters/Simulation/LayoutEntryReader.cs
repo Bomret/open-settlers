@@ -455,10 +455,8 @@ sealed class LayoutEntryReader(LayoutProblems problems)
         return true;
     }
 
-    // The highest start stock level and settler rate: the free-game screen's bars set 0 to 40 (0x46919a).
-    const int HighestStartParameter = 40;
-
-    // The castle's stockLevel or rate key: a whole number from 0 to 40, or null where the entry does not name it.
+    // The castle's stockLevel or rate key: a whole number from 0 to 40, or null where the entry does not name it. The bars of the free-game screen set
+    // the stock level up to the highest settler rate too (0x46919a).
     bool ReadStartParameter(string name, JsonElement entry, string key, out byte? parameter)
     {
         parameter = null;
@@ -467,9 +465,9 @@ sealed class LayoutEntryReader(LayoutProblems problems)
             return true;
         }
 
-        if (!Whole(entry, key, out var value) || value is < 0 or > HighestStartParameter)
+        if (!Whole(entry, key, out var value) || value is < 0 or > SettlerSupply.HighestRate)
         {
-            Fail(name, $"{key} must be a whole number from 0 to {HighestStartParameter}");
+            Fail(name, $"{key} must be a whole number from 0 to {SettlerSupply.HighestRate}");
 
             return false;
         }
