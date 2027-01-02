@@ -114,13 +114,14 @@ public sealed class ViewAreaDrawsTests
     public void TheBuildMarkersOfAnAreaAreTheWholeMapsMarkersOfItsNodesInTheirOrder()
     {
         var game = Played.Value;
-        var whole = BuildMarkerDraws.Of(game, 0);
+        // Player 0 has no castle in this game, so no marker.
+        var whole = BuildMarkerDraws.Of(game, 1);
 
         whole.Should().NotBeEmpty();
         foreach (var area in Areas(game.Map))
         {
             BuildMarkerDraws
-                .Of(game, 0, area)
+                .Of(game, 1, area)
                 .Should()
                 .Equal(whole.Where(marker => area.Holds(marker.Column, marker.Row)));
         }
