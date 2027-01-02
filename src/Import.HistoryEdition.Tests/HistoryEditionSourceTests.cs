@@ -1311,7 +1311,7 @@ public sealed class HistoryEditionSourceTests
     }
 
     // The figure bytes 3 and 4 of the carrier's walk (steps 0 and 8) pick the figures 1950 and 1951, whose headers carry the
-    // same bytes: both second figures hang at the same place, so they answer one image and take one layer of the view.
+    // same bytes: both second figures hang at the same place, so they answer one image and take one place in the view.
     [TestMethod]
     public void SecondFiguresThatHangAtTheSamePlaceAnswerOneImageInstance()
     {
