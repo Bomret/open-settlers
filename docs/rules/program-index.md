@@ -809,7 +809,7 @@ nothing. The call order of `MapGen_Generate`:
 | Address | Name | Role | Status | Layer | Anchor |
 | --- | --- | --- | --- | --- | --- |
 | `0x42195c` | `Map_SetGeometry` | Derives the map masks, row stride, tile count, and neighbor steps from `Map_Width` and `Map_Height`; a tile is two 4-byte records, the second 4 times the columns after the first. It also sets the settler table's free count C (`+0x48`), B = C / 8 (`+0x58`), and K = C − B × p (`+0x4a`), p the players whose start byte is not 0; mission 6's second party has a start byte of 0 and is not in p. | confirmed | game | Called by `Game_Start`. |
-| `0x421530` | `MapGen_InitParams` | Sets the water level (20) and the lake radius (14) and clears other generator fields. | inferred | game | Called by `Game_Start`. Only the first two stores (water level, lake radius) are ported and emulated. |
+| `0x421530` | `MapGen_InitParams` | Sets the water level (20) and the lake radius (14) and clears other generator fields. It ends by taking the first slot of the flag, building, and settler tables for a dummy ([Item tables](item-tables.md#the-slot-limits), [Goods](goods.md)). | inferred | game | Called by `Game_Start`. Only the first two stores (water level, lake radius) are ported and emulated. |
 | `0x4216e9` | `MapGen_Generate` | Seeds the generator from `Map_Seed` and runs the generation passes. | confirmed | game | Called by `Game_Start` at `0x41eeb9`. |
 | `0x4218ca` | `MapGen_ResetProgress` | Zeroes the progress counter. | confirmed | game | Called by `MapGen_Generate`. |
 | `0x4218d8` | `MapGen_StepProgress` | Draws segments of the progress bar. | inferred | game | Called between the passes. |
