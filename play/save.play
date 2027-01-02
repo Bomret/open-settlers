@@ -3,10 +3,10 @@
 # with the install in SIEDLER_DIR:
 #   sh tools/play-run.sh save --layout layouts/computer-opponent.jsonc --content "$SIEDLER_DIR" --fps 10
 wait 0.3
-fast-forward until ticks >= 15300 max 16000
+fast-forward until ticks >= 16000 max 17000
 save 1 the attack
 press F5
 wait 0.3
 shot saved
-fast-forward until ticks >= 16000 max 17000
-expect digest = 582acc0717dbf758
+fast-forward until ticks >= 17000 max 18000
+expect digest = 62de81efb21e3adb

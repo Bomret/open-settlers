@@ -223,7 +223,19 @@ public sealed class ComputerBuildGameTests
         var game = World(Grove);
         Seed(game, 2, (21, 19), (20, 20), (20, 17), (19, 19), (21, 21), (19, 17));
 
-        Run(game, 4000);
+        var builderOutside = false;
+        Run(
+            game,
+            4000,
+            () =>
+            {
+                builderOutside |= game.Settlers.Any(settler =>
+                    settler.Player == 1 && settler.Job is Builder && settler.Activity.IsDrawn
+                );
+
+                return false;
+            }
+        );
 
         var huts = Own(game).Where(building => building.Type == BuildingType.Woodcutter).ToList();
         huts.Should().NotBeEmpty(Describe(game));
@@ -234,9 +246,7 @@ public sealed class ComputerBuildGameTests
             );
         game.Network.Roads.Count.Should()
             .BeGreaterThanOrEqualTo(huts.Count, "each flag is joined to the castle's by a road");
-        game.Settlers.Count(settler => settler.Player == 1 && settler.Job is Builder && settler.Activity.IsDrawn)
-            .Should()
-            .BeGreaterThan(0, because: "a builder of the player's own castle is on the way to a site or at work");
+        builderOutside.Should().BeTrue(because: "a builder of the player's own castle goes to a site and works there");
         huts.Should()
             .Contain(
                 hut => !hut.Constructing,

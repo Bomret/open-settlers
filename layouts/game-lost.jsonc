@@ -1,10 +1,10 @@
 // A computer player is above both marks of the win rule (docs/rules/statistics.md) from the start: player 1's castle at 10,8 and its seven large castles hold
 // the land and all knights, and player 0 has only its castle at 25,17, with no knight. A building that stands from the start adds nothing to the weight of its
 // player's buildings, so nobody wins before the weights reach 50. Player 1's castle holds builders, planks, and stones for the buildings it lacks. Play it with
-// play/basic-game-lost.play. layouts/game-won.jsonc is the same game with the two sides exchanged.
+// play/basic-game-lost.play. layouts/game-won.jsonc is the same game with the two sides exchanged and another seed.
 {
   "size": 1,
-  "seed": "4455544685788642",
+  "seed": "4568773463483187",
   "height": [
     "11111111111111111111111111111111",
     "11111111111111111111111111111111",

@@ -2,12 +2,12 @@
 # and the run ends at the tick and the digest the saved game ends at. Run play/save.play first, then this with the install in SIEDLER_DIR:
 #   sh tools/play-run.sh load --load 1 --saves play-out/save/saves --content "$SIEDLER_DIR" --fps 10
 wait 0.3
-expect ticks >= 15300
+expect ticks >= 16000
 shot opened
 name target 12 14 guard-hut
 expect target.player = 0
-fast-forward until ticks >= 16000 max 17000
+fast-forward until ticks >= 17000 max 18000
 expect target.player = 1
-expect digest = 582acc0717dbf758
+expect digest = 62de81efb21e3adb
 wait 0.3
 shot late

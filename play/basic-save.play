@@ -4,7 +4,7 @@
 #   sh tools/play-run.sh basic-save --layout layouts/computer-opponent.jsonc --content content/basic --fps 10
 wait 0.3
 name target 12 14 guard-hut
-fast-forward until ticks >= 2960 max 4000
+fast-forward until ticks >= 5310 max 6000
 expect-event target attack-launched
 save 1 the attack
 press P
@@ -28,4 +28,4 @@ wait 0.3
 shot no-slot
 press P
 fast-forward until ticks >= 19000 max 20000
-expect digest = 85e45ad827d263fd
+expect digest = 68651cfe9571354d

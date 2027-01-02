@@ -11,9 +11,9 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class ComputerBoatBuilderLayoutTests
 {
-    // The first boat reaches the castle of player 1 by tick 10484 on the basic set and by tick 110372 on the History Edition.
-    const int BasicBound = 11000;
-    const int HistoryEditionBound = 111000;
+    // The first boat reaches the castle of player 1 by tick 4757 on the basic set and by tick 7091 on the History Edition.
+    const int BasicBound = 5000;
+    const int HistoryEditionBound = 7500;
 
     // The stock of the layout's castle of player 1, which a test extends.
     const string Stock = "\"hammer\": 30";

@@ -22,11 +22,8 @@ parameter byte is 1 to 11, so the bit is the mark of a computer player ([INV-001
 fragment takes the position of the building's flag into the first empty entry. A full list drops the position. A person's capture
 reaches the test and records nothing.
 
-**Start state (stand-in):** no routine that sets the list when a game starts is located: the player setup `0x42055e` clears `+0x1b4`,
-`+0x19a`, and `+0x1a0`, and the program index names no write of `+0x1bc` besides the capture fragment and the task. The engine starts
-all 8 entries empty. The emulator verbs `capture` and `roadtask` write -1 into each entry before the run, which is the verbs' choice and
-no recovered fact. Where the original's block starts zeroed, an entry reads as the node 0,0 and the first run of the task would work
-through 8 of them. That is not confirmed either way.
+**Start state (confirmed):** the player setup `0x42055e` writes -1 into each of the 8 entries, so the list starts empty, as it does in the
+engine. The emulator verbs `capture` and `roadtask` write the same values before their runs.
 
 ## The task
 

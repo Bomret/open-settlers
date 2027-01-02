@@ -449,7 +449,7 @@
 //                            and f44= as that click does
 //   #tr=X0,Y0,X1,Y1,VALUE;...  the terrain byte of every node of the rectangle (corners included, decimal, the lower triangle
 //                            in the low nibble), written after the castle and before the flags and the roads, as a hand-drawn lake
-//   #stats=on                (the verbs that run simulationPass) runs the statistics routine 0x425cb9 at the end of each pass, as the main
+//   #stats=on                (the verbs that run simulationPass, and seeded) runs the statistics routine 0x425cb9 at the end of each pass, as the main
 //                            loop 0x425a10 does, and prints a line "stats" for each pass it recorded something in; see recordStatistics
 //   #stores=ENTRY;ENTRY...   storages. ENTRY is HEAD/STOCK/WAITING/SWITCHES: HEAD X,Y[,PLAYER] a new finished storehouse with its flag at X,Y (the
 //                            flag button of player 0 puts it where none stands), whose handler's first turn (0x42ecc7) and keeper's start (0x43cbac)
@@ -4133,6 +4133,10 @@ public class EmulateMapStart extends GhidraScript {
             call(0x46414d);
             call(0x42cb2d);
             call(0x42f3d9);
+            if (statistics) {
+                recordStatistics(pass[0]);
+                statisticsApplied = true;
+            }
             if (pass[0] % every == 0 || pass[0] == passes) {
                 StringBuilder out = new StringBuilder("EMU " + label + " pass=" + pass[0] + " phase=" + getWord(STATE + PHASE) + " rng="
                         + hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2))

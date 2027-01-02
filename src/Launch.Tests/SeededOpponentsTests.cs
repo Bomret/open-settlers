@@ -87,20 +87,28 @@ public sealed class SeededOpponentsTests
     }
 
     // The seed 8765432187654321 on size 1 with nobody's castle of the person: the players 3 and 1 place castles at the ticks 311 and 573, and their land
-    // leaves the player 2 no site. The first attack of one computer player on another is launched at 5525 on the basic set and at 11285 on the install.
+    // leaves the player 2 no site. The first attack of one computer player on another is launched at 8405 on the basic set. On the install the seed
+    // 8842267876268564 gives an earlier one: the castles come at 314 and 579, and the attack is launched at 12011.
     const string ThreeOpponents = "3:40:40:40,8:40:40:40,10:40:40:40";
+    const string Seed = "8765432187654321";
 
     [TestMethod]
     public void TheOpponentsPlaceCastlesBuildExpandAndAttackOnTheBasicSetBeforeThePersonHasACastle() =>
-        PlaysToItsFirstAttack(Basic(), bound: 6000, ThreeOpponents, castles: [1, 3]);
+        PlaysToItsFirstAttack(Basic(), bound: 8600, Seed, ThreeOpponents, castles: [1, 3]);
 
     [TestMethod]
     [TestCategory(Needs.Install)]
     public void TheOpponentsPlaceCastlesBuildExpandAndAttackOnTheInstallBeforeThePersonHasACastle() =>
-        PlaysToItsFirstAttack(ComputerOpponentLayoutTests.HistoryEdition(), 11300, ThreeOpponents, castles: [1, 3]);
+        PlaysToItsFirstAttack(
+            ComputerOpponentLayoutTests.HistoryEdition(),
+            bound: 12100,
+            "8842267876268564",
+            ThreeOpponents,
+            castles: [1, 3]
+        );
 
-    // The same seed with one computer player, whose castle stands at 18,10 from the tick 294, and a person who then places a castle and a guard hut
-    // near it. The attack on the hut is launched at 3181 on the basic set and at 7325 on the install.
+    // The seed 8765432187654321 with one computer player, whose castle stands at 18,10 from the tick 294, and a person who then places a castle and a
+    // guard hut near it. The attack on the hut is launched at 6140 on the basic set and at 20940 on the install.
     static readonly Command[] ThePersonsHut =
     [
         Persons(CommandKind.PlaceCastle, tick: 295, 25, 20),
@@ -116,14 +124,15 @@ public sealed class SeededOpponentsTests
 
     [TestMethod]
     public void AnOpponentAttacksThePersonsGuardHutOnTheBasicSet() =>
-        PlaysToItsFirstAttack(Basic(), bound: 3400, "3:40:40:40", castles: [0, 1], ThePersonsHut);
+        PlaysToItsFirstAttack(Basic(), bound: 6300, Seed, "3:40:40:40", castles: [0, 1], ThePersonsHut);
 
     [TestMethod]
     [TestCategory(Needs.Install)]
     public void AnOpponentAttacksThePersonsGuardHutOnTheInstall() =>
         PlaysToItsFirstAttack(
             ComputerOpponentLayoutTests.HistoryEdition(),
-            bound: 7500,
+            bound: 21000,
+            Seed,
             "3:40:40:40",
             castles: [0, 1],
             ThePersonsHut
@@ -142,6 +151,7 @@ public sealed class SeededOpponentsTests
     static void PlaysToItsFirstAttack(
         RuleTables tables,
         int bound,
+        string seed,
         string opponents,
         int[] castles,
         params Command[] commands
@@ -150,7 +160,7 @@ public sealed class SeededOpponentsTests
         var digests = new List<ulong>();
         for (var run = 0; run < 2; run++)
         {
-            var game = Started(tables, opponents, seedText: "8765432187654321");
+            var game = Started(tables, opponents, seed);
             foreach (var command in commands)
             {
                 game.Enqueue(command);

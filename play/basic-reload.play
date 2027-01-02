@@ -1,18 +1,18 @@
 # The run goes on in a game restored from the state of the running one (the reload step, ADR 0030), on layouts/computer-opponent.jsonc with the basic content set's
-# art and rules. The first reload comes while player 1's knights walk to attack player 0's guard hut at 12,14 (launched at tick 2919), the second in a
+# art and rules. The first reload comes while player 1's knights walk to attack player 0's guard hut at 12,14 (launched at tick 5286), the second in a
 # pause with the castle's storage panel open. The names stay, the pause and the panel stay, and the run ends at the tick and the digest
 # play/basic-computer-opponent.play ends at without a reload (ComputerOpponentLayoutTests pins it). Run it with no install:
 #   sh tools/play-run.sh basic-reload --layout layouts/computer-opponent.jsonc --content content/basic --fps 10
 wait 0.3
 name home 22 14 castle
 name target 12 14 guard-hut
-fast-forward until ticks >= 2950 max 4000
+fast-forward until ticks >= 5300 max 6000
 wait 0.3
 expect target.under-attack = true
 expect-event target attack-launched
 list before
 shot before 16 14 8
-fast-forward until ticks >= 2960 max 4000
+fast-forward until ticks >= 5310 max 6000
 list attack
 reload
 list attack-reloaded
@@ -29,7 +29,7 @@ fast-forward until ticks >= 13000 max 14000
 wait 0.3
 expect target.player = 1
 expect-event target captured
-name south 25 21 guard-hut
+name south 27 21 guard-hut
 expect south.knights >= 1
 shot captured 12 14 6
 
@@ -50,6 +50,6 @@ press P
 expect castle.player = 0
 expect south.player = 1
 fast-forward until ticks >= 19000 max 20000
-expect digest = 85e45ad827d263fd
+expect digest = 68651cfe9571354d
 wait 0.3
 shot late 22 8 8

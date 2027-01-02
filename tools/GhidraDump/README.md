@@ -246,7 +246,7 @@ marks both ends of every water road of ROADS as expecting its carrier. Then no f
 setting `castle=` enters takes no place in the castle's list of waiting boatmen, so a scenario records him from a storehouse.
 
 The setting `stats=on` runs the statistics routine `Stats_RecordHistory` (`0x425cb9`) at the end of each pass, as the main loop does. It applies to the verbs that run whole
-passes of a game, such as `remove` and `mine`, and adds a line `EMU stats` for each pass that recorded something. A command whose verb does not apply it ends with an error.
+passes of a game, such as `remove`, `mine`, and `seeded`, and adds a line `EMU stats` for each pass that recorded something. A command whose verb does not apply it ends with an error.
 `src/Adapters.Tests/statistics-games.txt` holds its games.
 
 The setting `down=PASS@X,Y;...` (the verbs `home` and `supply`) takes the building at the node X,Y down with `Building_Remove` (`0x4617fd`) before the pass PASS, after the settler was sent home where PASS is its `AT`.

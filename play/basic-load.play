@@ -4,8 +4,8 @@
 #   sh tools/play-run.sh basic-load --load 1 --saves play-out/basic-save/saves --content content/basic --fps 10
 dump opened
 wait 0.3
-expect ticks > 2960
-expect ticks < 3000
+expect ticks > 5310
+expect ticks < 5350
 shot opened
 name target 12 14 guard-hut
 expect-event target restored cause restore
@@ -14,6 +14,6 @@ wait 0.3
 expect target.player = 0
 shot refused-seed
 fast-forward until ticks >= 19000 max 20000
-expect digest = 85e45ad827d263fd
+expect digest = 68651cfe9571354d
 wait 0.3
 shot late

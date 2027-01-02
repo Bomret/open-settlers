@@ -1,7 +1,8 @@
 # The computer player builds boat builders (docs/rules/computer-build.md) on layouts/computer-boat-builder.jsonc: its castle holds planks, stones, and hammers
-# and no boat. Nobody gives a command for player 1. Its build task places a boat builder, the worker comes, and a boat reaches the castle. The History Edition
-# places the first one at tick 104003 and its boat is in the castle at 110372; the basic set does so at 7803 and 10484. Run it on the install and on the basic
-# set:
+# and no boat. Nobody gives a command for player 1. Its build task places a boat builder, the worker comes, and a boat reaches the castle. Both sets
+# place the first one at tick 2179, the History Edition at 25,11 and the basic set at 29,17. Its boat is in the castle at 7091 on the History Edition and at 4757
+# on the basic set. The script names no node of the boat builder, because the sets differ there. ComputerBoatBuilderLayoutTests checks that a command placed
+# it. Run it on the install and on the basic set:
 #   sh tools/play-run.sh computer-boat-builder --layout layouts/computer-boat-builder.jsonc --content "$SIEDLER_DIR" --fps 10
 #   sh tools/play-run.sh computer-boat-builder --layout layouts/computer-boat-builder.jsonc --content content/basic --fps 10
 wait 0.3
@@ -10,16 +11,12 @@ expect home.player = 1
 expect home.stock:boat = 0
 expect-count boat-builder = 0
 
-fast-forward until count boat-builder >= 1 max 120000
+fast-forward until count boat-builder >= 1 max 3000
 wait 0.3
-name hut 29 21 boat-builder
-expect hut.player = 1
-expect-event hut place-building cause placed
-shot site 29 21 2 4
+shot site 25 14 8 2
 
-fast-forward until ticks >= 111000 max 120000
+fast-forward until ticks >= 7500 max 8500
 wait 0.3
-expect hut.constructing = false
 expect home.stock:boat >= 1
-shot boats 29 21 3 4
+shot boats 25 14 8 2
 list boats

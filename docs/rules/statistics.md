@@ -6,7 +6,9 @@ names are in the [Program index](program-index.md#main-loop).
 **Emulated.** `src/Application.Tests/statistics.txt` holds the output of the verb `stats:` of `tools/GhidraDump/emulate.py` (ADR 0008), which runs
 `Stats_RecordHistory` (`0x425cb9`) once in each pass on player blocks it writes. One of its games runs 91000 passes, so the clock wraps at 16 bits
 and every ring wraps. `src/Adapters.Tests/statistics-games.txt` holds 17 games of the verbs `remove:` and `mine:` with the setting `stats=on`. Each has one
-worker who makes a good.
+worker who makes a good. `size1-characters-7-2-4-statistics` of `src/Adapters.Tests/Computer/seeded-castles.txt` is a seeded game of the verb
+`seeded:` with the same setting: three computer players over 3000 passes, whose land, buildings, strength, shares, and winner the engine's game
+matches at each of the 16 recorded checks (`SeededCastlesTests`).
 
 ## When the program records
 

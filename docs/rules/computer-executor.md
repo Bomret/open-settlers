@@ -138,7 +138,10 @@ The map wraps at its edges. The classes are the object class byte of the rule ta
 
 At phase 32 while the clock runs, after the settler caps and before the warnings, `0x42a74a` copies the clock units elapsed since its last call
 (`+0x288`, the passes times 8) into `+0x28a`, resets them, and calls `0x42a7ac` for each player block. For a block with bits 7 and 6 of byte 2 set (a
-computer player, INV-0019) the routine raises the 25 words `+0x402` to `+0x432` by a share of the elapsed units `c`, each saturating at `0xffff`:
+computer player, INV-0019) the routine raises the 25 words `+0x402` to `+0x432` by a share of the elapsed units `c`, each saturating at `0xffff`.
+The player setup `0x42055e` starts every one of them at `0xffff`, so no goal waits for its timer at the start of a game. **Emulated:**
+`size1-characters-7-2-4-statistics` of `seeded-castles.txt` holds the flags, the executors, and the statistics of a game with three computer players
+over 3000 passes, and the engine's game is the same (`SeededCastlesTests`).
 
 | Timer | Share |
 |---|---|

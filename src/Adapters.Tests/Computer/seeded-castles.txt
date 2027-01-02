@@ -5,7 +5,8 @@
 # start byte (12 for a person, 1 to 10 for a computer player's character), the start stock level, the intelligence, and the settler rate.
 # A line "castle" is a castle a computer player's executor places: the player, the pass, the clock, the phase, and the node. The other lines are the state
 # after every EVERY passes: the phase, the generator's words, the count of the flag table (with the dummy item the original's start takes), and each
-# computer player's executor state and count (hexadecimal).
+# computer player's executor state and count (hexadecimal). With the setting stats=on each pass ends with the statistics routine 0x425cb9, and a line
+# "stats" is a pass that recorded something, with the fields of src/Adapters.Tests/statistics-games.txt.
 # size1-characters-1-5-10 seeded:1:1234,5678,9ABC:12/0/40/0;1/20/20/20;5/10/40/20;10/30/10/30:1400:20
 start rng=DDEC,FD2A,75D1 flags=1
 pass=20 phase=20 rng=950D,B562,4544 flags=1 p1=0/0 p2=0/0 p3=0/0
@@ -217,6 +218,57 @@ pass=1120 phase=2 rng=3613,0113,B23A flags=5 p1=0/0 p2=2/2a p3=2/15
 pass=1140 phase=22 rng=7E0F,8B76,CBE8 flags=5 p1=0/0 p2=2/2a p3=2/15
 pass=1160 phase=1 rng=4B9D,4B33,0A2F flags=5 p1=0/0 p2=2/2e p3=2/19
 pass=1180 phase=21 rng=883F,5121,6842 flags=5 p1=0/0 p2=2/2e p3=2/19
+# size1-characters-7-2-4-statistics seeded:1:BEEF,0042,7777:12/0/40/0;7/40/0/40;2/0/40/0;4/5/30/10:3000:100#stats=on
+start rng=77F9,D108,3767 flags=1
+pass=100 phase=19 rng=9032,24E8,2A97 flags=1 p1=0/0 p2=0/0 p3=0/0
+stats pass=188 clock=1504 in=0,0,0,1024;0,0,0,1024;0,0,0,1024;0,0,0,1024 made=- marks=00 winner=-1 told=00 at=1,1,1,1,0 shares=0,0,0,0/0,0,0,0/0,0,0,0/0,0,0,0
+pass=200 phase=36 rng=2471,BF60,504E flags=1 p1=0/0 p2=0/0 p3=0/0
+pass=300 phase=11 rng=385E,C0DA,5473 flags=1 p1=0/0 p2=0/0 p3=0/0
+stats pass=375 clock=3000 in=0,0,0,1024;0,0,0,1024;0,0,0,1024;0,0,0,1024 made=- marks=00 winner=-1 told=00 at=2,1,1,1,0 shares=0,0,0,0/0,0,0,0/0,0,0,0/0,0,0,0
+pass=400 phase=27 rng=4CCB,B5BD,8A49 flags=1 p1=0/0 p2=0/0 p3=0/0
+castle=2 pass=448 clock=3584 phase=35 node=1,23
+pass=500 phase=3 rng=C77F,42BE,0456 flags=2 p1=0/0 p2=1/11 p3=0/0
+castle=3 pass=534 clock=4272 phase=40 node=9,14
+stats pass=563 clock=4504 in=0,0,0,1024;0,0,0,1024;217,20,3,1024;217,20,3,1024 made=- marks=00 winner=-1 told=00 at=3,1,1,1,0 shares=0,0,49,49/0,0,49,49/0,0,49,49/0,0,49,49
+pass=600 phase=19 rng=88F4,A0C7,84A2 flags=3 p1=0/0 p2=1/9 p3=1/13
+pass=700 phase=36 rng=C924,5258,5B25 flags=3 p1=0/0 p2=2/ffff p3=1/a
+stats pass=750 clock=6000 in=0,0,0,1024;0,0,0,1024;217,20,3,1024;217,20,3,1246 made=- marks=00 winner=-1 told=00 at=4,1,1,1,1 shares=0,0,49,49/0,0,49,49/0,0,49,49/0,0,49,49 produced=-
+pass=800 phase=10 rng=52FC,955B,EE29 flags=3 p1=0/0 p2=2/a p3=1/3
+pass=900 phase=25 rng=4BC0,D802,6E27 flags=4 p1=0/0 p2=2/12 p3=2/4
+stats pass=938 clock=7504 in=0,0,0,1024;0,0,0,1024;217,20,3,1024;217,20,3,1246 made=- marks=00 winner=-1 told=00 at=5,2,1,1,1 shares=0,0,49,49/0,0,49,49/0,0,49,49/0,0,49,49
+pass=1000 phase=4 rng=D422,B8E9,A22E flags=4 p1=0/0 p2=2/1e p3=2/b
+pass=1100 phase=24 rng=F398,73F0,A6FE flags=5 p1=0/0 p2=2/26 p3=2/11
+stats pass=1125 clock=9000 in=0,0,0,1024;0,0,0,1024;217,20,3,1024;217,20,3,1246 made=- marks=00 winner=-1 told=00 at=6,2,1,1,1 shares=0,0,49,49/0,0,49,49/0,0,49,49/0,0,49,49
+pass=1200 phase=47 rng=1CFA,8CE4,F0C5 flags=6 p1=0/0 p2=2/32 p3=2/1c
+pass=1300 phase=16 rng=8D9F,0724,F462 flags=6 p1=0/0 p2=2/3a p3=2/25
+stats pass=1313 clock=10504 in=0,0,0,1024;0,0,0,1024;217,20,4,1024;217,20,4,1246 made=- marks=00 winner=-1 told=00 at=7,2,1,1,1 shares=0,0,49,49/0,0,49,49/0,0,49,49/0,0,49,49
+castle=1 pass=1361 clock=10888 phase=42 node=23,31
+pass=1400 phase=36 rng=A90D,7A65,25BD flags=7 p1=1/18 p2=2/43 p3=2/2c
+stats pass=1500 clock=12000 in=0,0,0,1024;217,20,3,2136;217,20,4,1024;217,20,4,1246 made=- marks=00 winner=-1 told=00 at=8,2,1,1,2 shares=0,33,33,33/0,33,33,33/0,33,33,33/0,31,34,34 produced=-
+pass=1500 phase=12 rng=F32B,2FF9,2F56 flags=8 p1=1/16 p2=2/4e p3=2/34
+pass=1600 phase=29 rng=076D,17E6,8F81 flags=10 p1=1/14 p2=2/56 p3=2/3b
+stats pass=1688 clock=13504 in=0,0,0,1024;217,20,5,2136;217,20,4,1024;217,20,4,1246 made=- marks=00 winner=-1 told=00 at=9,3,1,1,2 shares=0,33,33,33/0,33,33,33/0,33,33,33/0,42,28,28
+pass=1700 phase=6 rng=5D8A,790E,40C1 flags=10 p1=1/12 p2=2/62 p3=2/45
+pass=1800 phase=26 rng=52E8,E34B,FBEE flags=10 p1=1/11 p2=2/6a p3=2/4a
+stats pass=1875 clock=15000 in=0,0,0,1024;217,20,5,2136;217,20,4,1024;217,20,4,1246 made=- marks=00 winner=-1 told=00 at=10,3,1,1,2 shares=0,33,33,33/0,33,33,33/0,33,33,33/0,42,28,28
+pass=1900 phase=3 rng=656A,36D0,C708 flags=12 p1=1/f p2=2/76 p3=2/54
+pass=2000 phase=21 rng=E1DA,1785,D774 flags=13 p1=1/e p2=2/7e p3=2/5b
+stats pass=2063 clock=16504 in=0,0,0,1024;217,20,6,2136;217,20,4,1024;217,20,4,1246 made=- marks=00 winner=-1 told=00 at=11,3,1,1,2 shares=0,33,33,33/0,33,33,33/0,33,33,33/0,47,26,26
+pass=2100 phase=43 rng=3566,A2DA,B2E0 flags=13 p1=1/b p2=2/89 p3=2/64
+pass=2200 phase=16 rng=111E,928E,C276 flags=14 p1=1/a p2=2/92 p3=2/6b
+stats pass=2250 clock=18000 in=0,0,0,1024;217,20,6,2136;217,20,4,1024;217,20,5,1246 made=- marks=00 winner=-1 told=00 at=12,3,1,1,3 shares=0,33,33,33/0,33,33,33/0,33,33,33/0,43,24,31 produced=-
+pass=2300 phase=32 rng=93AE,EE36,EFDC flags=14 p1=1/7 p2=2/9a p3=2/72
+pass=2400 phase=9 rng=DCD8,54B3,8203 flags=14 p1=1/6 p2=2/a6 p3=2/7d
+stats pass=2438 clock=19504 in=0,0,0,1024;217,20,6,2136;217,20,6,1024;217,20,5,1246 made=- marks=00 winner=-1 told=00 at=13,4,1,1,3 shares=0,33,33,33/0,33,33,33/0,33,33,33/0,39,32,28
+pass=2500 phase=26 rng=D723,FF89,0F07 flags=14 p1=1/4 p2=2/ae p3=2/84
+pass=2600 phase=6 rng=5BDD,70C0,B3A0 flags=15 p1=1/2 p2=2/ba p3=2/8b
+stats pass=2625 clock=21000 in=0,0,0,1024;217,20,7,2136;217,20,6,1024;217,20,5,1246 made=- marks=00 winner=-1 told=00 at=14,4,1,1,3 shares=0,33,33,33/0,33,33,33/0,33,33,33/0,42,30,26
+pass=2700 phase=21 rng=E561,7FA5,E941 flags=15 p1=2/1 p2=2/c2 p3=2/92
+pass=2800 phase=47 rng=DB99,ECAA,2215 flags=15 p1=2/2 p2=2/ce p3=2/9c
+stats pass=2813 clock=22504 in=0,0,0,1024;217,20,9,2136;217,20,7,1024;217,20,5,1246 made=- marks=00 winner=-1 told=00 at=15,4,1,1,3 shares=0,33,33,33/0,33,33,33/0,33,33,33/0,47,29,22
+pass=2900 phase=16 rng=78CA,099B,7A3C flags=15 p1=2/5 p2=2/d6 p3=2/a2
+stats pass=3000 clock=24000 in=0,0,0,1024;217,20,10,2136;217,20,7,1024;217,22,5,1246 made=- marks=00 winner=-1 told=00 at=16,4,1,1,4 shares=0,33,32,34/0,33,33,33/0,32,32,35/0,49,28,21 produced=-
+pass=3000 phase=35 rng=D88C,D361,0207 flags=15 p1=2/6 p2=2/df p3=2/aa
 # size1-character-10 seeded:1:3141,5926,5358:12/0/40/0;10/30/10/30:1300:20
 start rng=37C5,B5AF,281B flags=1
 pass=20 phase=20 rng=1A55,DD02,737E flags=1 p1=0/0
