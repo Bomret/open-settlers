@@ -5,7 +5,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace OpenSettlers.Tests;
 
 // The road network finds the road at a side of a flag by an index, because the searches of a late game ask for it many thousand times a tick.
-// The index must give the road a look through the whole list gives.
+// The index must give the road a look through the whole list gives. RoadNetworkTests in the domain's tests holds the index of a made-up list.
 [TestClass]
 public sealed class RoadNetworkIndexTests
 {
@@ -73,31 +73,5 @@ public sealed class RoadNetworkIndexTests
         var restored = GameFactory.Restore(tables, game.State());
         restored.Network.Roads.Should().NotBeEmpty();
         Differences(restored.Network, restored.Flags.Count).Should().Be(0);
-    }
-
-    // No rule puts two roads on one side of a flag. Where a list holds two, the first counts, and the second after the first is gone.
-    [TestMethod]
-    public void TheFirstOfTwoRoadsAtOneSideCountsAndTheSecondOnceItIsGone()
-    {
-        static Road From(int slot, int to) =>
-            new()
-            {
-                FromSlot = slot,
-                FromDirection = new Direction { Value = 2 },
-                ToSlot = to,
-                ToDirection = new Direction { Value = 5 },
-                Directions = [new Direction { Value = 2 }],
-                Water = false,
-            };
-        var (first, second) = (From(0, 1), From(0, 2));
-        var network = new RoadNetwork();
-        network.Add(first);
-        network.Add(second);
-
-        network.RoadAt(0, 2).Should().BeSameAs(first);
-        network.Remove(first);
-
-        network.RoadAt(0, 2).Should().BeSameAs(second);
-        network.RoadAt(1, 5).Should().BeNull();
     }
 }
