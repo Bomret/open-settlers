@@ -232,6 +232,11 @@ public partial class AssetBrowserView : Control
         {
             AddChild(new PlayDriver(view, script, folder!, args.Minimized));
         }
+
+        if (args.Measure is { } seconds)
+        {
+            AddChild(new MeasureDriver(view, seconds));
+        }
     }
 
     // A Godot callback exception does not set the exit code, so the check owns it.

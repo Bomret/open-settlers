@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Godot;
@@ -353,6 +354,30 @@ public partial class MapViewControl(
     /// </summary>
     public int ObjectHeadroom => _source?.ObjectHeadroom ?? 0;
 
+    /// <summary>The game the view shows; null in the map view and where none runs. A measurement reads it and ticks it while nothing is drawn.</summary>
+    public Game? Game => _gameView ? _game : null;
+
+    /// <summary>Takes the milliseconds of each tick the view runs; a measurement sets it.</summary>
+    public Action<double>? Ticked { get; set; }
+
+    /// <summary>The ticks the view dropped (<see cref="TickPacer.Dropped"/>).</summary>
+    public long DroppedTicks => _pacer.Dropped;
+
+    /// <summary>Shows the node at the middle of the view at this scale, as a measurement does in place of a player's keys.</summary>
+    public void Look(float scale, int column, int row)
+    {
+        _zoom.ByFactor(scale / _zoom.Scale, _camera, _canvas.Size.X, _canvas.Size.Y);
+        _camera.CenterOn(column, row);
+    }
+
+    /// <summary>Goes on with the game of the save slot and shows it, as the start of a view with <see cref="Load"/> does.</summary>
+    public void Open(int slot)
+    {
+        LoadGame(slot);
+        Redraw();
+        ShowMessage();
+    }
+
     /// <summary>What a play run observes of the view now, the things listed.</summary>
     public PlayState Snapshot() => Snapshot(true);
 
@@ -532,16 +557,19 @@ public partial class MapViewControl(
     /// A play run's <c>save</c> step: saves the game to the step's slot under its name and replaces the save there. Null when it is saved; else the
     /// problem.
     /// </summary>
-    public string? Save(SaveStep step)
+    public string? Save(SaveStep step) => Save(step.Slot, step.Name);
+
+    /// <summary>Saves the game to the slot under the name, as <see cref="Save(SaveStep)"/> does.</summary>
+    public string? Save(int slot, string name)
     {
         if (_game is null || !_gameView)
         {
             return "save: no game runs, use --game-view";
         }
 
-        var save = Saves.Save.Of(_state.SeedText, _game.State()) with { Name = step.Name };
+        var save = Saves.Save.Of(_state.SeedText, _game.State()) with { Name = name };
 
-        return Slots.Write(step.Slot, save, _game.Tables);
+        return Slots.Write(slot, save, _game.Tables);
     }
 
     // The F5 key: the game goes to the first empty slot, and the line under the seed bar says which, or why it went to none.
@@ -1025,7 +1053,9 @@ public partial class MapViewControl(
             // A tick moves the clock, so UpdateObjects below builds the settlers' new positions into the sprites.
             for (var due = _pacer.Due(delta); due > 0; due--)
             {
+                var start = Stopwatch.GetTimestamp();
                 _game.Tick();
+                Ticked?.Invoke(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             }
 
             _ticks.Text = SeedBarTime.Of(_game.TickCount, _pacer.Paused);
