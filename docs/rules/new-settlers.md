@@ -204,9 +204,10 @@ reads no rate, makes no new settler and digests as before.
   A try the cap bars makes nothing, and its period passes.
 - The digest mixes the supply's state where the game runs it, and each player 1 to 3 in the game with an economy adds its own.
 - The game view runs the supply in every game, its play runs included. The rate of a player whose setup names none is the launch flag `--rate`
-  (`LaunchArgs.Rate`), which stands in for the free-game screen's bar, or else the rate the seed draws
+  (`LaunchArgs.Rate`), which stands in for the free-game screen's bar. Without the flag, it is the rate the seed draws
   (`StartStock.SettlerRateOf`, `MapViewState.SettlerRate`). A layout's castle entry names its player's rate with `rate`
-  ([Layouts](layouts.md#the-castles-start-parameters)), and a player whose entry names none takes the rate of the layout's seed. The play-run
+  ([Layouts](layouts.md#the-castles-start-parameters)), and a player whose entry names none takes the one rate that the layout's seed draws
+  for player 0. The play-run
   wrapper takes no rate, so a play run takes the layout's rates or the seed's.
 - `SettlerSupplyRecordingTests` matches `settler-supply.txt` pass by pass: the new settlers' bytes, the timer, the stock of
   goods 25 and 26 (the recording's numbers, read through the History Edition catalog's entries), and the generator's words. `SettlerSupplyTests` holds the rules the recording does not reach.

@@ -174,9 +174,7 @@ The goal conditions read three fields of the player block: the words at `+0x368`
 (`OpponentFields`). The words start at 0. **Confirmed:** the player setup `0x42055e` stores the second byte of the player's start parameters (`+0x1d6 + 4 × player + 1`)
 at `+0x162`, for every player in the game, and nothing else writes it before the castle's placement reads it (`Castle_Place`, `0x442704`; [Castle](castle.md#the-start-stock)).
 The engine takes it from the setup (`PlayerSetup.StockLevel`, 0 to 49) into `OpponentFields.StartStock` of each computer player. **Stand-in:** where the setup names no
-level, the computer player takes the game's level (`GameFactory`'s `stockLevel`, from `--stock` or the layout's seed). The same level sets the goods of the player's castle, because the original has one byte for both the castle's
-goods and goal condition 24 (`0x478d97`: below 8 the factors of the first group, 8 to 14 the second, 15 and more none), so the opponent scores the castle that holds those goods. Where a layout's castle
-names its own goods (a **stand-in** of [Layouts](layouts.md#the-castles-goods)), the opponent still takes the level the castle's `stockLevel` names, or else the game's, so goal 24 weighs it as a castle of that level. The characters of a computer player do not reach the goal conditions: they read counters and these three fields only.
+level, the computer player takes the game's level (`GameFactory`'s `stockLevel`, from `--stock` or the layout's seed). The same level sets the goods of the player's castle. The reason is that the original has one byte for both the castle's goods and goal condition 24 (`0x478d97`: below 8 the factors of the first group, 8 to 14 the second, 15 and more none). So the opponent scores the castle that holds those goods. A layout's castle can name its own goods (a **stand-in** of [Layouts](layouts.md#the-castles-goods)). The opponent then still takes the level the castle's `stockLevel` names, or else the game's. So goal 24 weighs it as a castle of that level. The characters of a computer player do not reach the goal conditions: they read counters and these three fields only.
 
 ## In the engine
 
@@ -204,8 +202,8 @@ the nodes, the evaluator's verdict, byte 3 of the block, the generator words aft
 
 `Ai_UpdatePlayer` (`0x474da3`) is called for the player `phase & 3` by `Ai_PhaseUpdate` (`0x429580`) where the player's byte 2 holds bits 7 and 6 (the
 test of a computer player, INV-0019). `Sim_StepPhase` (`0x4291c2`) skips the whole per-player update while the flag table's count (`Table70_Count`,
-`+0x25e`, the table's high-water mark) is 50 or more (`0x42920e` to `0x429221`). The count holds the dummy that the game's start puts in the table's first
-slot (`0x421530`), so it is 50 once 49 slots are in use up to the last flag, the free slots between them included. The executor's own calls of the survey lie outside that check, so they go on at any count
+`+0x25e`, the table's high-water mark) is 50 or more (`0x42920e` to `0x429221`). The count holds the dummy that the game's start puts in the table's first slot (`0x421530`). So it is 50 once 49 slots are
+in use up to the last flag. The free slots between them count too. The executor's own calls of the survey lie outside that check, so they go on at any count
 ([Computer executor](computer-executor.md#the-executor)). The engine's table holds no dummy. `MainPass` adds it to `FlagTable.Count` and skips the survey of
 the phases 0 to 31 at the same count.
 

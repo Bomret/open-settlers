@@ -42,13 +42,13 @@ domain, and a conversion from or to the original's bytes goes in the adapters.
 ### Fields of the game state
 
 The domain, the application, and the adapters each have a test `TheStateHoldsEveryMutableFieldOf…`. It fails and names a
-mutable field of its library that the state leaves out. The test changes the field in a sample, restores the sample from its
-state, and compares the field, at every place that holds an object of the type. It covers these fields:
+mutable field of its library that the state leaves out. The test changes the field in a sample and restores the sample from
+its state. Then it compares the field at every place that holds an object of the type. It covers these fields:
 
 - An instance field that is not `readonly`, and a property with a `set` accessor, a private one included.
 - A parameter of a primary constructor that a method, a lambda, or an iterator writes.
-- A `readonly` field, a property without a `set` accessor, or a parameter that holds an array or a collection by a type that
-  can be written, such as `List<T>`, `HashSet<T>`, or `Queue<T>`. A tuple or an immutable list of such collections counts too.
+- A `readonly` field, a property without a `set` accessor, or a parameter that holds an array or a collection by a writable
+  type. Examples are `List<T>`, `HashSet<T>`, and `Queue<T>`. A tuple or an immutable list of such collections counts too.
 - The mutable fields of an object that a `readonly` field holds. Where another library declares the object's type, the
   type needs a public `State()` or a public member that can be set.
 - A `readonly` field that holds an object in the sample, and nothing or an object of another type in the restored sample.
@@ -75,8 +75,8 @@ The test does not see a field of these shapes:
 - A field that holds nothing to change at one place, such as an empty collection, and something at another place.
 - A `readonly` field that is null in the sample.
 - A `readonly` field that holds a plain value, such as a number, which the restored game is built with another value of.
-- A `readonly` field that holds an object of another library with neither a public `State()` nor a public member that can be
-  set, such as `Random` or `Lazy<T>`.
+- A `readonly` field that holds an object of another library, such as `Random` or `Lazy<T>`. The object has neither a public
+  `State()` nor a public member that can be set.
 - What an object of another library keeps without a public member that shows it, and what a base type of another library keeps.
 - A `readonly` field with the type of an interface that only reads, such as `IReadOnlyList<T>`, whose collection changes.
 - A `readonly` field with the type `object` or a type parameter that holds a collection, such as a `List<T>`.
@@ -89,8 +89,8 @@ The test does not see a field of these shapes:
 
 For a field of such a shape, do one of these:
 
-- Give it a shape that the test covers. Examples are a `List<T>` in place of an `IReadOnlyList<T>` as the type of a private
-  field, or a field in place of a local variable of a lambda.
+- Give it a shape that the test covers. For example, use a `List<T>` in place of an `IReadOnlyList<T>` as the type of a
+  private field. Or use a field in place of a local variable of a lambda.
 - Change the sample, so that it holds a value there that no new object has.
 - Write a test of the field itself: give it a value that no new object has, restore the object or the game from its state, and
   compare what the public members show. `AFreeSlotBetweenUsedOnesIsTheNextOneTakenAfterARestore` is an example.
@@ -100,8 +100,8 @@ steps go with it:
 
 - Give a whole number its range in `StateRanges`. A save with a number out of its range is refused when it is written and when it is loaded. A
   test names an `int` or `long` member without a range. Bind a slot by the length of its table only where a rule finds the thing by
-  it unchecked. A table gets shorter where its last thing goes, so a slot that is kept after its thing went takes the range the
-  table can ever hold (`FormerFlag`). Show with a test that the kept slot is saved and loaded.
+  it unchecked. A table gets shorter where its last thing goes. A slot that is kept after its thing went thus takes the range the table can
+  ever hold (`FormerFlag`). Show with a test that the kept slot is saved and loaded.
 - Raise `Envelope.Version` when a released engine wrote saves without the member. Do the same for every other change of the
   form of a save.
 

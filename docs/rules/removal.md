@@ -370,12 +370,12 @@ flag as a node of a road:
 - Else it takes down the roads of the lowest and the second direction, whether or not one of them leads to the lost flag. The far ends lose their road as on any take-down.
   The item of the flag itself keeps both roads: its status byte, its road bytes, and the directions of its goods stay (`kept-flag`).
 
-So a lost flag can still hold roads of one step when step 4 takes it down, and `Flag_TakeDown` joins the roads of its first and last direction, whatever their number:
+So a lost flag can still hold roads of one step when step 4 takes it down. `Flag_TakeDown` then joins the roads of its first and last direction, whatever their number:
 
 - **Two roads** become one (`lost-ends`). Its middle node lies on the lost land, so the road goes when one of its flags is taken down.
 - **One road** is the first and the last at once, and the original joins it with itself. Where the flag at its other end stays, that flag keeps a road bit and an item that
-  names itself as its own far end, and the lost node keeps its road bit. Where the flag at the other end is lost too, its own take-down follows a road with no end: the run did
-  not return, and it read memory of no item (from `0x463d43` on). In a row of three flags nothing of this is left, because the flag in the middle has two roads (`lost-chain`).
+  names itself as its own far end. The lost node keeps its road bit. Where the flag at the other end is lost too, its own take-down follows a road with no end. The run did not
+  return, and it read memory of no item (from `0x463d43` on). In a row of three flags nothing of this is left, because the flag in the middle has two roads (`lost-chain`).
 - **Three roads**: the one between the first and the last stays with no flag at its end. The run with all four flags on the lost land did not return either.
 
 The recordings hold the cases the original plays to a clean end. For the others the engine has a stand-in ([In the engine](#in-the-engine)).
@@ -410,9 +410,9 @@ the castle, the hut's flag, and a flag as a road, a node of no road, and a node 
 - **Stand-in** at [a road of one step at a lost flag](#a-road-of-one-step-at-a-lost-flag), for a defect of the original
   ([ADR 0026](../adr/0026-the-engine-does-not-reproduce-a-defect-of-the-original.md)): `Removal.TakeFlagDown` joins two roads alone. A single road is taken down
   with the flag, and of three or more the ones between the first and the last are. The original joins a single road with itself, and its game can hang at it.
-  Where `Removal.TakeRoadDownAt` takes two roads down at a flag, that flag's item loses them too, with the directions of its goods, where the original leaves them in.
-  A capture (`Removal.HandOver`) goes through the same routines. A road of one step from the captured building's flag to a flag with no other road stays there, as the
-  original's `Road_TakeDown` leaves it (**inferred**).
+  Where `Removal.TakeRoadDownAt` takes two roads down at a flag, that flag's item loses them too, with the directions of its goods. The original leaves them in.
+  A capture (`Removal.HandOver`) goes through the same routines. A road of one step from the captured building's flag to a flag with no other road stays there. The
+  original's `Road_TakeDown` leaves it too (**inferred**).
   Tests: `OneStepRoadRemovalTests` (the recordings) and `MilitaryRemovalLogicTests` (made-up tables). `play/basic-one-step-roads.play` shows it in the game view.
 - The goods a storage has handed out: `Removal.FreeStorage` counts the slots' goods lost, and `Removal.ReleaseGoodsFor` takes the released destination from the
   keeper's good and empties the slots. Tests: `SlotReleaseRecordingTests` (`slot-releases.txt`), `StorehouseTakeDownTests`, and `StorageSwitchCommandTests` (made-up tables).

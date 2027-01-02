@@ -2,8 +2,9 @@
 
 The operator runs two checks of the original in the Windows VM:
 
-- The map generator check. ADR 0008 asks for a run of the original in Windows under a debugger that
-  confirms the emulator's values for at least one seed and each of the map sizes 1 to 3. Its results go in
+- The map generator check. ADR 0008 asks for a run of the original in Windows under a debugger. The run
+  confirms the emulator's values for at least one seed and map size. This check covers one seed or more on
+  each of the map sizes 1 to 3. Its results go in
   `OpenSettlers.Tests/windows-run.txt`.
 - The elapsed-units probe (`elapsed-probe.ps1`, "The elapsed-units probe" below). It tallies the clock
   units of the main loop's passes for the measurement in

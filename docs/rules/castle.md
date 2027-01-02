@@ -44,15 +44,16 @@ the second equals the judged counts of the `pairs=` of its block in the first (`
   ([Flags](flags.md#the-limit)).
 - It sets bit 0 of the player block's byte 2, the castle bit, and bit 3 of its byte 3, and
   adds 20 to the player's weight counter (`+0x116`, [The weight counter](computer-executor.md#the-weight-counter)) that the first settlers (below) also draw on.
-- The castle's node takes the object code 4 and the flag bits 0x42 (ORed in), and its resource byte takes the
-  building's slot number, 0 for the first. A resource deposit or a lake detail on the node is lost.
+- The castle's node takes the object code 4 and the flag bits 0x42 (ORed in), and its resource byte takes the building's slot number. For the first castle that
+  is 1, because a dummy holds slot 0 (`0x421530`). The engine's building table has no dummy, so there it is 0. A resource deposit or a lake detail on the node
+  is lost.
 - The flag stands one column east and one row south of the castle: the object code 1, the flag bits 0x90 (ORed
   in), and the flag's slot number in the resource byte.
 - The node and its six neighbors take the height that the evaluator handed on (the low 5 bits of the height byte).
 - The player owns the castle's node and every node within 8 steps (the first 217 nodes of the spiral table): the
   top three bits of each unowned node's height byte become the player's number plus 4. The routines that do it are
   `0x45e375` ([Territory](territory.md)); the engine runs the same update (`Territory`) once the castle stands in the building table. A node another
-  player owns is not reached by this slice, which has one player.
+  player owns keeps its owner.
 - 20 settlers are created in the castle, one of each of these jobs: 1 of job byte 0x10, 5 of 0x54, 3 of 0x58, and
   one each of 0x48, 0x14, 0x18, 0x1c, 0x08, 0x0c, 0x2c, 0x50, 0x50, 0x24, 0x24 (as the emulator listed the first byte of
   each new item of the settler table, in the order of their slots). The engine creates them in that order with the
@@ -87,7 +88,7 @@ the stock the emulator leaves is the interpolated row less this; the levels from
 The mission start applies more changes by mission number (`+0x354`); the free game applies none.
 
 **Where the level comes from.** The level is the free-game setting byte at state `+0x37a`. `FreeGame_RandomizeOpponents`
-(`0x4692d4`) draws it whenever the free-game screen opens (`FreeGame_OpenScreen`, `0x4692aa`): the 19th of its draws, scaled to 0 to 40, is the
+(`0x4692d4`) draws it whenever the free-game screen opens (`FreeGame_OpenScreen`, `0x4692aa`). The 19th of its draws, scaled to 0 to 40, is the
 level of player 0 ([Map start](map-start.md#the-opponents-from-the-seed) lists the draws). **Emulated:** the harness (`opponents:S0,S1,S2`) gave the level for three seeds, which the engine's
 `StartStock.LevelOf` reproduces.
 
@@ -103,8 +104,8 @@ outside every function of the dump.
 
 `GameFactory.Create` takes the program's tables (`RuleTables`), the map, and the game's setup. Each player's castle holds the stock of
 the start stock level its setup names (`PlayerSetup.StockLevel`), which a layout's castle entry sets with `stockLevel`
-([Layouts](layouts.md#the-castles-start-parameters)). A player whose setup names none takes the game's level: the launch flag `--stock`
-(`LaunchArgs.Stock`), which stands in for the bar of the free-game screen, or else the level the seed draws
+([Layouts](layouts.md#the-castles-start-parameters)). A player whose setup names none takes the game's level. That is the launch flag
+`--stock` (`LaunchArgs.Stock`), which stands in for the bar of the free-game screen, or else the level the seed draws
 (`MapViewState.StockLevel`). Each computer player of a listed `--opponents` names its own level, and with
 `--opponents seed` the level comes from the seed's draws ([The opponents from the seed](map-start.md#the-opponents-from-the-seed)). `CommandKind.PlaceCastle`
 with the node in `Command.X` and `Command.Y` places the castle through `BuildSite.Evaluate` and

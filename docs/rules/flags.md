@@ -16,8 +16,8 @@ sound and changes nothing. A node state of 4 is a node on a road, and the placem
 condition, among them the spacing to other flags and objects:
 
 - A node that holds a flag, a building, a tree, or a stone gets no site, so no flag goes on it.
-- A node with a flag on one of its six neighbors does not get the site 1, the site for a flag alone. On a node that is not on a road the
-  evaluator still goes on to the sites 2 to 5, and a flag goes on each of them. So two flags stand next to each other where the
+- A node with a flag on one of its six neighbors does not get the site 1, the site for a flag alone. Such a node can still take the
+  sites 2 to 5 where it is not on a road. A flag goes on each of those sites. So two flags stand next to each other where the
   node would take a building ([Build sites](build-sites.md#the-site)). That needs, among the other conditions, no flag to the east, to the
   south, and on three nodes of the second ring. **Emulated:** in `flag-placements.txt` many of the tiles that take a flag have one to
   the west, the north-west, or the north.
@@ -45,7 +45,8 @@ castle, as [Castle](castle.md#where-the-castle-comes-from) states.
 For a node the evaluator allowed:
 
 1. The placement takes the first free slot of the flag table (`Table70`, allocator `0x45d7ad`). A full table ends
-   the placement with no change. The slot number is the flag's identity; the castle's flag takes the next free slot, slot 0 when the castle comes first.
+   the placement with no change. The slot number is the flag's identity. The castle's flag takes the next free slot too. When the castle comes first,
+   that is slot 1, because a dummy holds slot 0 ([The limit](#the-limit)). The engine's table has no dummy, so there it is slot 0.
 2. The node's flag byte takes the bit 0x80 (ORed in), and its object byte takes the code 1, a flag, and keeps bit 7
    (the water mark).
 3. The node's resource byte held a deposit or a lake detail. Its value moves to the nodes around, in the order east,
@@ -58,7 +59,7 @@ For a node the evaluator allowed:
    `0x44a0aa` runs with a carry of 0), and the move crosses the column wrap; both are read from the decompile, no
    emulator run backs them.
 4. The slot number is stored as the node's link, a 16-bit word (`0x4422c5`). Its low byte is the byte the resource layer shares (the same
-   byte as step 3), so the resource layer of a map holds the low byte of the slot number.
+   byte as step 3). So the resource layer of a map holds the low byte of the slot number.
 5. **A road under the node.** Where the evaluator's node state is 4, the placement ends with `Road_SplitAtFlag`
    (`0x4662e2`): the node's road becomes two roads that end at the new flag, the new flag's item takes the two roads'
    bits, lengths, links, and carriers, and the two old end flags link to the new flag. The flag button, a click in road
@@ -127,8 +128,7 @@ who owns its node (`ObjectSprites.Entry`), and the basic set colors its flag's c
 (`src/Application/Transport/FlagPlacement.cs`) writes it. `Game.Flags` lists the flags by table slot (`Flag(X, Y)`). The
 castle's flag is the first. The digest holds the flags (each one's two request words, the class and the rank, included) and the total of resource 1. A refused command changes no
 state. The map view's stand-in flag button (`src/Viewer/MapViewControl.cs`) turns a click into `PlaceFlag`;
-`ObjectDraws` draws the flags with the objects (a `MapObjectDraw` of the flag; the History Edition source picks the sprite `ObjectSprites.FlagEntry`). `FlagTable.Capacity` is the limit, and the three handlers that place a flag test
-`FlagTable.IsFull`: `PlaceFlagHandler`, `BuildingPlacement`, and `PlaceCastleHandler`. Departures: the table has no dummy
+`ObjectDraws` draws the flags with the objects (a `MapObjectDraw` of the flag; the History Edition source picks the sprite `ObjectSprites.FlagEntry`). `FlagTable.Capacity` is the limit, and the handlers that place a flag test `FlagTable.IsFull`: `PlaceFlagHandler`, `BuildingPlacement`, and `PlaceCastleHandler`. Departures: the table has no dummy
 ([Item tables](item-tables.md#in-the-engine)), the
 border bits that are not set anyway, the colour bits, the refusal before the castle, and the goods that wait.
 (The engine splits a road under the new flag, as `Game.PlaceFlag` and a building's flag do through `SplitRoad`: [Roads](roads.md#a-flag-on-a-road).)

@@ -38,8 +38,8 @@ These routines write that value:
 - The save loader lowers it to the memory class when the saved value is higher (`0x4604ed`).
 
 The memory class is 8 in the History Edition. `Game_Entry` at `0x41da10` derives it from the size of the game buffer,
-with 8 as the highest class, and `Platform_RunGame` at `0x407480` (**platform layer**) hands over a buffer of 4 MB,
-which reaches class 8.
+with 8 as the highest class. `Platform_RunGame` at `0x407480` (**platform layer**) hands over a buffer of 4 MB, which
+reaches class 8.
 The manual names the same eight sizes (`THE SETTLERS - Manual-EN.pdf`, p. 101). The engine refuses any other value
 with a message and generates nothing.
 
@@ -171,8 +171,8 @@ digests.
    and terrain 0, and the triangles around it lose their terrain, and the pass clears byte 3 again. If
    not, the scan goes on from the next tile. No draw. **Stand-in:** where the scan runs through the map
    twice without such a mass, the original scans without end; the engine refuses with an error. The original
-    floods from every land tile the scan meets. The engine skips a tile that an earlier flood of the pass reached,
-    because a flood from it reaches no new tile and stays below the quarter.
+    floods from every land tile the scan meets. The engine skips a tile that an earlier flood of the pass reached.
+    The reason is that a flood from it reaches no new tile and stays below the quarter.
 10. **`MapGen_ScaleHeights`.** Replaces every height by its value plus 6, divided by 8, rounded down. No
     draw.
 
@@ -278,9 +278,12 @@ beside it, `src/Domain/Owner.cs`, and `src/Domain/Transport/RoadSet.cs`), and `M
 through `Map.At`, the objects through `Map.Objects` (a column, a row, and an object for each node that holds one),
 and the deposits through `Map.Deposits`. The typed map keeps every bit of a layer as a named field or a raw value (an
 object code with no name, a terrain code, a deposit type), so the layers come back exactly. The lake detail and the
-deposit are one byte of the original, so the node holds them as one pair of values. The engine departs from the program in three
-places: it keeps columns and rows where the program keeps masked offsets, it floods no tile a second time in
-`MapGen_KeepMainLand`, and it throws where the program would scan without end.
+deposit are one byte of the original, so the node holds them as one pair of values. The engine departs from the program as
+follows:
+
+- It keeps columns and rows where the program keeps masked offsets.
+- It floods no tile a second time in `MapGen_KeepMainLand`.
+- It throws where the program would scan without end.
 
 The harness command `gen:N:S0,S1,S2` in `tools/GhidraDump/EmulateMapStart.java` runs `MapGen_Generate`
 for the size value N and the map seed words from the original's size code through the end of

@@ -80,9 +80,9 @@ round, so a cycle's draws depend on the phase it starts from.
   computer player on tables with none (`PlayerBlocks`).
 - `PlayerBlocks` marks the player a computer player from the setup (`PlayerSetup.Computer`): `IsComputer`, `ComputerOf`, `Threshold`,
   `WordsOf`, `ExecutorState`, and `PhaseCount` (33 or 49). A layout names a computer player on its castle entry
-  ([Players](layouts.md#players)). In a seeded game the launch flag `--opponents` names them (`LaunchArgs.Opponents`), each with its character,
-  intelligence, start stock level, and settler rate, or takes them from the world number with the value `seed`
-  ([The opponents from the seed](map-start.md#the-opponents-from-the-seed)), and each sites its own castle ([The castle's siting](computer-executor.md#the-castles-siting)).
+  ([Players](layouts.md#players)). In a seeded game the launch flag `--opponents` names them (`LaunchArgs.Opponents`), each with its character, intelligence, start stock
+  level, and settler rate. The value `seed` takes them from the seed ([The opponents from the seed](map-start.md#the-opponents-from-the-seed)). Each sites its own castle
+  ([The castle's siting](computer-executor.md#the-castles-siting)).
   Only players 1 to 3 can be computer players: player 0 is played by a person.
 - `ComputerPhases` (`src/Application/Computer/ComputerPhases.cs`) runs the routines of phases 33 to 48. `MainPass` runs them where the game has a
   computer player and calls the survey entry in the per-player update of phases 0 to 31 (`MainPass.Survey`) and the executor entry

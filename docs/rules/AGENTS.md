@@ -179,5 +179,5 @@ When the dump is missing, build it before you investigate.
 - [The emergency program](emergency-program.md): the flags of the player block's byte `+0x163` that the player check sets when the castle runs out of planks or stones, what they change in the building pass, the digger, the toolmaker, and the mines, and the rules of the game's pass that run for computer players alone.
 - [Computer survey](computer-survey.md): the counters of a computer player's survey, the ring searches that fill them, the goal lists, and the attack scorers.
 - [Storehouse](storehouse.md): the storehouse handler's first turn and its requests, the keeper, a settler waiting in the storage, and the take-down loop of a castle or a storehouse.
-- [Statistics and the winner](statistics.md): the players' shares of the land, the buildings, and the strength, their history, the count of the goods made, and how a game gets its winner.
+- [Statistics and the winner](statistics.md): the players' shares of the land, the buildings, and the strength, their history, and the count of the goods made. It also covers how a game gets its winner.
 - [Layouts](layouts.md): how a layout starts settlers and puts goods on flags, and the entry states the engine allows.

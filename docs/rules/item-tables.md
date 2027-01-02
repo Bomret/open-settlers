@@ -35,8 +35,8 @@ code writes `Table70` and `Table18` as their own records and turns their links i
 **Status:** confirmed. **Emulated** for `Table70`.
 
 `0x41dbea` computes the slot limits once, at the start of the program. They depend on the memory class of the game buffer alone.
-They are the same for every map size. Each limit is the number of whole slots that fit into the memory of the table, where a slot takes the
-bytes of its item and one bit of the bitmap. The division works on eight slots at a time. For `Table70` the
+They are the same for every map size. Each limit is the number of whole slots that fit into the memory of the table. A slot takes the bytes
+of its item and one bit of the bitmap. The division works on eight slots at a time. For `Table70` the
 steps are these:
 
 - The table has 8980 bytes at the memory class 1, and twice as many for each further class. `Game_Entry` (`0x41da10`) lays the tables out with
@@ -51,8 +51,8 @@ writes the limits of `Table18` (`+0x25a`), `Table16` (`+0x25c`), and `Table120` 
 castles' flags and the buildings' flags included. The allocator (`0x45d7ad`) takes the slot 16390 as the last one. Then it reports a full table and
 changes nothing. The effect on each placement is in [Flags](flags.md#the-limit).
 
-**Emulated:** the harness verb `flaglimit:4194304:SLOTS` runs `Game_Entry` on a buffer of 4 MB, the size that `Platform_RunGame` hands over,
-then the allocator at the limit, then the flag pass. `FlagLimitTests` compares its recording
+**Emulated:** the harness verb `flaglimit:4194304:SLOTS` runs `Game_Entry` on a buffer of 4 MB, the size that `Platform_RunGame` hands over. It
+then runs the allocator at the limit, and then the flag pass. `FlagLimitTests` compares its recording
 (`src/Application.Tests/Transport/flag-limit.txt`) with the engine.
 
 ## Roles
@@ -100,5 +100,5 @@ the castle's node are state of the player (`PlayerBlocks`), apart from the castl
 ([Settlers](settlers.md#the-pass)), and `CarrierBehavior.FlagPass` walks the flag table.
 
 `FlagTable` (`src/Domain/Transport/FlagTable.cs`) holds 16390 flags (`FlagTable.Capacity`). **Departure:** it has no dummy. So its slot n is the
-program's slot n + 1, and its count is one less than the program's `+0x25e`. The flag pass groups the engine's own slots, so the flag in the
+program's slot n + 1, and its count is one less than the program's `+0x25e`. The flag pass groups the engine's own slots. So the flag in the
 program's slot 32, 64, and so on gets its turn one phase earlier than in the program.

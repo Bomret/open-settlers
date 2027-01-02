@@ -94,8 +94,8 @@ geologist's need is never held back by it where the original's word, if above th
 Goal numbers here are the entry's: 1 to 23 the building types, 24 the geologist, 25 the flag. The goal picks the list (the flag's list 0, the
 geologist's list 25, a building's list by its code), a mode, and a site-class mask: the flag takes mode -1 and mask 2. The geologist, with the castle bit
 (byte 2 bit 0) set, takes mode 0 and mask 4. Goals 5 to 8 take mode 2 and mask 4. Goals 10, 12 to 14, and 16 to 23 take mode 3 and mask 0x10. The others take
-mode 2 and mask 0x18. Without the castle bit goal 24 takes mode 3 and mask 0x10, a castle; **the engine does not place a castle** and the entry's goal 24 does
-nothing then.
+mode 2 and mask 0x18. Without the castle bit goal 24 takes mode 3 and mask 0x10, a castle; **the engine's build task places no castle** and the entry's goal
+24 does nothing then.
 
 The loop picks the list entry with the greatest score (the first of equals), clears its score, evaluates the node, and goes on where the evaluator's
 state is at least 5 and the site class is in the mask. A military building (goals 11, 21, 22) is skipped where player byte 3 bit 0 is set. It runs the ring

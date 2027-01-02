@@ -55,8 +55,8 @@ off. The Remove and Geologist buttons share a row, and the Attack button shares 
 
 ### Flag
 
-A click puts a flag on the node. The node must lie in the castle's territory and allow a flag: for example, a flag
-does not go on a tree or a stone, and it goes next to another flag only where a building could stand. A flag on a node of a road splits the road into two roads
+A click puts a flag on the node. The node must lie in the castle's territory and allow a flag. For example, a flag does not go on a tree or a stone. It goes
+next to another flag only where a building could stand. A flag on a node of a road splits the road into two roads
 that meet at the new flag. The carrier of the old road keeps one half, and the other half waits for a carrier
 to come from a storage.
 
@@ -143,7 +143,14 @@ and nothing on or around the node south-east of it but such a flag. Connect the 
 building site has no worker. A finished guard hut, watchtower, or large castle asks your storages for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). An occupied building
 then asks your storages for gold up to the room of its type and keeps what arrives ([Gold and morale](rules/military-gold.md)). The list of the things names each
-military building's `gold` and `gold-coming`, and the game's dump ends with the player's `morale`, `gold-total`, and `strength`, then `phases` (33, or 49 in a game with a computer player), a `computer-N` line for each computer player with its character, intelligence, and executor state, and `winner`. The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
+military building's `gold` and `gold-coming`. The game's dump ends with these fields:
+
+- the player's `morale`, `gold-total`, and `strength`
+- `phases` (33, or 49 in a game with a computer player)
+- a `computer-N` line for each computer player, with its character, intelligence, and executor state
+- `winner`.
+
+The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
 The History Edition set has the 23 building buttons above, in that order. A content set that adds building types has one more
 button for each. The added buttons follow Boat builder, sorted among themselves by stable name. A button's text is the stable
@@ -200,7 +207,8 @@ on a military building there. The basic set draws a cross of its own.
 
 ### Geologist
 
-The Geologist button stands below Remove. A click on a flag of yours sends a geologist to it ([The geologist](rules/geologist.md)).
+The Geologist button stands beside Remove. A click on a flag of yours sends a geologist to it
+([The geologist](rules/geologist.md)).
 A geologist who waits in a storage goes first. Otherwise a settler without a job and a hammer becomes one.
 
 The geologist tests the mountain nodes around the flag and puts a sign on each. The sign's color shows the deposit's type.
@@ -320,14 +328,14 @@ counts. The game runs on from the tick it stopped at and does not catch up on th
 
 ### Save and load
 
-Press `F5` to save the game. It goes to the first empty one of ten save slots, and its name is the world number with the game time,
+Press `F5` to save the game. It goes to the first empty one of ten save slots, and its name is the seed with the game time,
 as in `1234567812345678, 1:20.00`. A line under the seed bar shows the slot and the name for 10 seconds. When all ten slots
-hold a save, the line says so, and no save is replaced. Delete a slot's file to empty the slot. When the file cannot be written, or the game is in a state
-that no load would take, the line says why, and the earlier saves stay. Saving changes nothing in the game. It works in a pause too, and the orders you gave in the pause are saved with the
+hold a save, the line says so, and no save is replaced. Delete a slot's file to empty the slot. The line says why when the file cannot be written, or when no load would take the game's
+state. The earlier saves stay. Saving changes nothing in the game. It works in a pause too, and the orders you gave in the pause are saved with the
 game. The key does nothing while the seed field has the focus. The map view has no game to save.
 
-Start the game view with `--load <1..10>` to go on with the game of a slot. The game goes on exactly as the saved one would have: its
-fights, boats, waiting orders, computer players, statistics, settings, and winner are as they were. It starts unpaused and at 1x, with the view on
+Start the game view with `--load <1..10>` to go on with the game of a slot. The game goes on exactly as the saved one would have. Its fights,
+boats, waiting orders, computer players, statistics, settings, and winner are as they were. It starts unpaused and at 1x, with the view on
 your castle, or on the middle of the map if you have none. Its seed and size cannot change, as on a layout. A save needs a content set with the
 same rules as the one it was made with. [README](../README.md#save-slots) says where the slots lie and which saves are refused.
 

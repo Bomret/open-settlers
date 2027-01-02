@@ -25,16 +25,17 @@ The count word wraps at 16 bits. The task of a turn runs in place of the survey 
 
 **Engine rule:** a game without a computer player never runs the executor.
 
-The executor calls the survey by itself, so its surveys run at every count of the flag table. The limit of the flag table's count, which 49 slots
-in use up to the last flag reach, stops the surveys of the phases 0 to 31 alone ([Computer survey](computer-survey.md#the-survey)). **Emulated:** the recordings
+The executor calls the survey by itself, so its surveys run at every count of the flag table. The limit of the flag table's count stops the surveys of the
+phases 0 to 31 alone ([Computer survey](computer-survey.md#the-survey)). The count reaches it when 49 slots are in use up to the last flag. **Emulated:** the
+recordings
 `cycle-48-standing-flags` and `cycle-49-standing-flags`. With 49 the phases 0 to 31 draw nothing, and the turns of the executor survey and draw as they do
 with 48.
 
 ## The castle's siting
 
-**Status:** confirmed. **Emulated:** `seeded-castles.txt` records five seeded free games with computer players, on the sizes 1 to 3 and with each of the
-characters 1 to 10. Each castle stands in the same pass and on the same node as in the engine, with the same generator words, flag count, and executor
-state after every recorded pass.
+**Status:** confirmed. **Emulated:** `seeded-castles.txt` records seeded free games with computer players, on the sizes 1 to 3 and with each of the
+characters 1 to 10. Each castle stands in the same pass and on the same node as in the engine. The generator words, the flag count, and the executor
+state also match after every recorded pass.
 
 `Ai_SiteCastle` (`0x474bf4`) is the turn of a computer player in state 0:
 
@@ -61,8 +62,8 @@ state after every recorded pass.
 tries again in its later turns without an end. A site whose land another player took in the meantime fails step 4, and the player takes its next best
 site or ends the turn. In both cases the game runs on, and a player that never finds a site never builds.
 
-**Oddity:** after step 5 the original compares the new score with the list's word that step 3 cleared, and would take another site where the new score is
-lower (`0x474d51` to `0x474d7c`). A score is never below 0, so it never does.
+**Oddity:** after step 5 the original compares the new score with the list's word that step 3 cleared. Where the new score is lower, it would take
+another site (`0x474d51` to `0x474d7c`). A score is never below 0, so it never does.
 
 **In the engine:** `CastleSiting` runs the turn, and `ComputerExecutor` calls it in the state `ComputerExecutor.Siting`. It places the castle through the
 [command sink](#the-command-sink) with `PlaceCastle`, the command of a person's castle, and the cause "castle siting". `SeededCastlesTests` replays the
@@ -141,7 +142,7 @@ At phase 32 while the clock runs, after the settler caps and before the warnings
 computer player, INV-0019) the routine raises the 25 words `+0x402` to `+0x432` by a share of the elapsed units `c`, each saturating at `0xffff`.
 The player setup `0x42055e` starts every one of them at `0xffff`, so no goal waits for its timer at the start of a game. **Emulated:**
 `size1-characters-7-2-4-statistics` of `seeded-castles.txt` holds the flags, the executors, and the statistics of a game with three computer players
-over 3000 passes, and the engine's game is the same (`SeededCastlesTests`).
+over 3000 passes. The engine's game is the same (`SeededCastlesTests`).
 
 | Timer | Share |
 |---|---|

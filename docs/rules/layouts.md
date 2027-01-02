@@ -97,7 +97,8 @@ bars set from 0 to 40 ([Castle](castle.md#the-start-stock), [New settlers](new-s
   and the goal condition still reads `stockLevel`.
 - `rate` sets how often the player's settler supply makes a settler.
 
-Each player has its own values. Without a key the player takes the value that the layout's seed draws. Any other value fails the read with
+Each player has its own values. Without a key the player takes the one value that the layout's seed draws for player 0, whatever its
+number. Any other value fails the read with
 `<file>: <entry>: stockLevel must be a whole number from 0 to 40`, or the same for `rate`, and no game starts. The keys are taken on
 the castle entry only. A flag entry that names one fails as an unknown key. `layouts/start-parameters.jsonc` and
 `play/basic-start-parameters.play` show three players with their own values.
@@ -196,8 +197,10 @@ game's content catalog. The reason is that the catalog is unknown while the file
 build-panel name, a number, or the name of the castle is refused with
 `<file>: buildings[i]: the building type <as written> is no stable name of a building type of this content set, use <names>`.
 The entry stands with its flag south-east of it. The entry state is the building the original's mission start leaves:
-`0x41f2d2` places it through `Building_Place` (`0x449a63`, at `0x41f2f6`) and finishes it ([Build
-sites](build-sites.md#the-building-types)). The placement and its refusals are those of the building site, since the
+`0x41f2d2` places it through `Building_Place` (`0x449a63`, at `0x41f2f6`) and finishes it
+([Build sites](build-sites.md#the-building-types)). The entry adds nothing to the player's weight counter
+([The weight counter](computer-executor.md#the-weight-counter)). The placement and its refusals are those of the building
+site, since the
 evaluator judges the node the same way. A node that holds no site for the type's size, or no room for the flag, fails
 the load with the entry named.
 

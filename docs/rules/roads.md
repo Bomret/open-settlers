@@ -503,8 +503,8 @@ the road being drawn is a white line. `RoadPlanner.Verdicts` gives the road curs
 `RoadBuilding.Verdicts` and the same `Allowed` the click uses, with the road's bits in the map and taken back after.
 `RoadMarkerDraws` (`src/MapView/Drawing/RoadMarkerDraws.cs`) turns the verdicts into the road markers. It makes the end mark.
 It makes a `RoadMarker` term for each neighbor: blocked, way back, or the slope of the height difference. Each stands
-at the unwrapped node raised by its height. The control draws the markers above the build markers and the white line
-in every copy of the map. It draws them again after each click and each change of the game it draws. The History
+at the unwrapped node raised by its height. The control draws the markers above the build markers, and the white line, in
+every copy of the map the view shows. It draws them again after each click and each change of the game it draws. The History
 Edition source answers a road marker with the entries of "The road markers" above. The basic set answers with its own
 images for the end, blocked, and way-back marks and the slopes from -4 to 4. The engine updates the markers on a
 change of the game, where the original waits for the next click. `RoadPlanner.Verdicts` walks the whole road again from
@@ -521,7 +521,8 @@ the nodes on its west side, each pass down from row 0. The History Edition sourc
 rebuilds what it shows, the road pass and so the posts included, in the frame after the castle stands, because its
 per-frame check sees a castle that it has not drawn (`MapViewControl.Redraw`).
 
-**Inferred** departure in the order: the engine builds one mesh of the map's nodes in and around the view and draws it in every copy of the map the view shows.
+**Inferred** departure in the order: the engine builds one mesh of the map's nodes in and around the view. It draws that mesh in every copy of the map the view
+shows.
 Its walk starts at the map's west-most of these nodes and at row 0. The original's starts at the view's west edge and top row.
 The engine draws the east edges of every row, where the original leaves out those of the view's top row. Where two
 posts or a post and a strip overlap across the map's seam or the view's edge, the engine's order can differ.

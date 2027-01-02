@@ -28,8 +28,10 @@ Readiness is the wrapper's exit, since a play run ends by itself:
 
 - `0`: the run finished, and every `expect` held.
 - `1`: a failed `expect`, or a problem in the script. Read the output for the step.
-- `2`: bad arguments. `3`: the build failed, and its output is printed. `4`: the window started at a size other
-  than 1280 x 720, and nothing is stored. `6`: the run outlasted its timeout and was stopped, and nothing is stored.
+- `2`: bad arguments. `3`: the build failed, and its output is printed. `4`: the window started at a size other than
+  1280 x 720, or `--opponents` has a bad value or stands without `--game-view` or with a layout. Nothing is stored.
+  `6`: the run outlasted its timeout and was stopped, and nothing is stored. `7`: the save slot of `--load` is empty
+  or its save is refused, and nothing is stored.
 
 A code-style violation fails the build with exit 3 (`docs/agents/verification.md`).
 

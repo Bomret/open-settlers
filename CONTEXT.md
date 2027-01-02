@@ -230,8 +230,8 @@ It makes no new settlers and counts in no share of the players in the game.
 _Avoid_: dummy player, enemy (an enemy is any other player)
 
 **Computer player**
-A player in the game, 1 to 3, whose commands the computer opponent sends. A layout marks it on its castle entry, and
-in a seeded game the launch flag `--opponents` names it or takes it from the seed, each with its character and its intelligence. A game with a computer player runs 49 phases instead of 33.
+A player in the game, 1 to 3, whose commands the computer opponent sends. A layout marks it on its castle entry. In a seeded game the launch flag `--opponents` names it or takes it from
+the seed. Both give its character and its intelligence. A game with a computer player runs 49 phases instead of 33.
 _Avoid_: AI player, bot, CPU
 
 **Computer opponent**
@@ -343,9 +343,14 @@ The game state and the rules that advance it, independent of rendering, input de
 _Avoid_: game logic, model, world
 
 **Game state**
-Everything the simulation needs to go on from a moment between two ticks: the map, the random generator, the clock, the
-settlers, buildings, flags, and roads, the players, the waiting commands, the statistics, and what the game was started
-with. A game gives its state as values (`GameState`), and a game restored from them goes on exactly as the first one. The
+Everything the simulation needs to go on from a moment between two ticks. It holds:
+
+- the map, the random generator, and the clock
+- the settlers, buildings, flags, and roads
+- the players, the waiting commands, and the statistics
+- what the game was started with.
+
+A game gives its state as values (`GameState`), and a game restored from them goes on exactly as the first one. The
 game history is no part of it (INV-0007). A save is the file that holds the game state of one game.
 _Avoid_: capture (an attacker captures a military building), snapshot (a snapshot shows one thing for inspection)
 
@@ -475,8 +480,8 @@ overall value that joins the three. It is a whole number from 0 to 99, and a pla
 _Avoid_: score, percentage, ranking
 
 **Share check**
-The moment, every 1500 clock units (15 seconds), when the game takes each player's shares, writes them into the share
-rings, and looks for a winner.
+The moment every 1500 clock units (15 seconds) when the game takes each player's shares. The game writes them into
+the share rings and looks for a winner.
 _Avoid_: statistics tick, snapshot, evaluation
 
 **Share ring**
@@ -485,8 +490,9 @@ Each category has four share rings, with 15 seconds, 1 minute, 5 minutes, and 25
 _Avoid_: graph, curve, log
 
 **Winner**
-The player who won the game: the first one with a share of 75 or more of the land and of the strength at the same share
-check, once the weights of all players' buildings sum to 50. A winner stays the winner, and the game goes on. In a game
+The player who won the game. It is the player with a share of 75 or more of the land and of the strength at the same
+share check. Only one player can hold both shares. The weights of all players' buildings must sum to 50 or more first.
+A winner stays the winner, and the game goes on. In a game
 without an opponent, player 0 is the winner from the start.
 _Avoid_: victor, champion, leader
 
@@ -611,12 +617,19 @@ _Avoid_: goods priority, transport order
 
 ## Ui
 
+This section also names parts of the original's interface that the engine does not have: the start
+menu, the frame, the panels, the developer bar, the minimap, the messages, and the reminders.
+[ADR 0029](docs/adr/0029-the-game-shows-the-original-s-interface-and-opens-on-its-start-menu.md)
+decides that the game takes that interface. The engine has the world number, the result message, the
+save, and the save slot.
+
 **Start menu**
 The screen a person sets up or loads a game on, before any game runs: world number, map size, and computer opponents.
 _Avoid_: start screen, main menu, launcher
 
 **World number**
-The 16 digits from 1 to 8 that a person types on the start menu and that fix the map.
+The seed of a game: the 16 digits from 1 to 8 that fix the map. A person types them on the start
+menu, and in the seed field of the map view and the game view.
 _Avoid_: map code, seed number
 
 **Frame**
@@ -640,7 +653,8 @@ A notice to one player that something happened in the game, with its kind, place
 _Avoid_: notification, alert, event (an event is a record of the game history)
 
 **Result message**
-The line of text in the game view that tells the person once that the game is won or lost, for 10 seconds of real time.
+The line of text in the game view that tells the person once that the game is won or lost. It shows for 10 seconds of
+real time.
 _Avoid_: end screen, game over, message (a message is a notice about one happening in the game)
 
 **Reminder**

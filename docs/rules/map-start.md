@@ -90,8 +90,14 @@ generator from the seed words with the masks of the [map seed](#from-the-seed-to
 Seat 1 is therefore always filled, and seat 2 is never empty while seat 3 is filled. An empty seat has the character 0 and keeps
 its other three settings, which no rule reads.
 
-The settings are bytes of the game state: the four characters from `+0x36a`, the intelligences from `+0x36e`, the stock levels
-from `+0x372`, and the rates from `+0x376`, each in the order of the seats. The persons' stock levels of the players 0 and 1 are at
+The settings are bytes of the game state. Each group lies in the order of the seats:
+
+- the characters from `+0x36a`
+- the intelligences from `+0x36e`
+- the stock levels from `+0x372`
+- the rates from `+0x376`.
+
+The persons' stock levels of the players 0 and 1 are at
 `+0x37a` and `+0x37b`, and their rates at `+0x37c` and `+0x37d`. `Game_SetStartParams` (`0x468717`) copies the settings of the seats 1 to 3
 into the start parameters of the players 1 to 3 ([The player setup](computer-player.md#the-player-setup)). In a game of one person, player 0
 takes the person's stock level and rate, and no rule reads the seat 0's own settings. Where the word
@@ -101,8 +107,8 @@ The routine also sets bit 1 of `+0x37e`. **Inferred:** the bit turns on the star
 opponents come from the same number (`THE SETTLERS - Manual-EN.pdf`, p. 94).
 
 **Emulated:** the emulator verb `opponents:S0,S1,S2` runs the routine and prints the 20 bytes.
-`src/Adapters.Tests/Computer/free-game-opponents.txt` holds its output for eight seeds. Three of them fill every seat, three leave seat 3
-empty, and two leave the seats 2 and 3 empty.
+`src/Adapters.Tests/Computer/free-game-opponents.txt` holds its output for the seeds in the file. Some of them fill every seat, some
+leave seat 3 empty, and some leave the seats 2 and 3 empty.
 
 **In the engine:** `DerivedOpponents.Of` (`src/Adapters/Simulation/DerivedOpponents.cs`) gives the setups of the filled seats, and
 `StartStock.LevelOf` and `StartStock.SettlerRateOf` give the person's stock level and rate ([Castle](castle.md#the-start-stock),
